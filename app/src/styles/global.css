@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+@import "@fontsource/manrope/300.css";
+@import "@fontsource/manrope/400.css";
+@import "@fontsource/manrope/500.css";
+@import "@fontsource/manrope/600.css";
+@import "@fontsource/manrope/700.css";
+@import "@fontsource/manrope/800.css";
+
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+@import "@fontsource/jetbrains-mono/600.css";
+
+/*
+  MOCTI design tokens. Carried over from the static prototype at
+  :reference/digital_delivery_tracker.html. Names match the brief, section 7.
+  Tailwind v4 generates utility classes for every --color-* token: e.g.
+  bg-bg, text-text-2, border-border-soft, ring-accent, text-status-blocked.
+*/
+@theme {
+  --color-bg: #0a0c10;
+  --color-surface: #13161c;
+  --color-surface-2: #1a1e26;
+  --color-surface-3: #20252e;
+  --color-border: #252a33;
+  --color-border-soft: #1d2129;
+  --color-text: #ebe9e3;
+  --color-text-2: #b8bbc1;
+  --color-muted: #6e747e;
+  --color-dim: #464a52;
+  --color-accent: #f5b800;
+  --color-status-on-track: #4ec97a;
+  --color-status-at-risk: #f5b800;
+  --color-status-blocked: #e8645d;
+  --color-status-done: #5db7e8;
+
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --tracking-display: -0.02em;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: var(--tracking-display);
+    font-weight: 600;
+  }
+}
+
+@layer components {
+  /*
+    Kicker / all-caps label used throughout the prototype.
+    JetBrains Mono, 10.5px, 0.10em tracking. Section 7 of the brief.
+  */
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.10em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+}

@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Delivery Tracker / MOCTI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #13161c;
+    --surface-2: #1a1e26;
+    --surface-3: #20252e;
+    --border: #252a33;
+    --border-soft: #1d2129;
+    --text: #ebe9e3;
+    --text-2: #b8bbc1;
+    --muted: #6e747e;
+    --dim: #464a52;
+    --accent: #f5b800;
+    --accent-soft: rgba(245, 184, 0, 0.10);
+    --accent-line: rgba(245, 184, 0, 0.35);
+    --green: #4ec97a;
+    --amber: #f5b800;
+    --red: #e8645d;
+    --blue: #5db7e8;
+    --violet: #b48ce8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { background: var(--bg); }
+
+  body {
+    color: var(--text);
+    font-family: 'Manrope', sans-serif;
+    font-weight: 400;
+    line-height: 1.5;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  .container {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0 32px;
+  }
+
+  /* ============ TOP BAR ============ */
+  .topbar {
+    border-bottom: 1px solid var(--border);
+    padding: 16px 0;
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(8px);
+  }
+  .topbar .inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .brand .mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--bg);
+    font-weight: 800;
+    font-size: 13px;
+  }
+  .brand .title {
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+  }
+  .brand .crumb {
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    margin-left: 4px;
+  }
+  .topbar nav {
+    display: flex;
+    gap: 4px;
+  }
+  .topbar nav a {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--text-2);
+    text-decoration: none;
+    padding: 8px 14px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    transition: all 0.15s ease;
+  }
+  .topbar nav a:hover { background: var(--surface); color: var(--text); }
+  .topbar .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+  }
+  .topbar .meta .live {
+    color: var(--green);
+  }
+  .topbar .meta .live::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    margin-right: 6px;
+    vertical-align: middle;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ============ HEADER / KPI ============ */
+  .hero {
+    padding: 48px 0 28px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero h1 {
+    font-size: 44px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+    margin-bottom: 12px;
+  }
+  .hero h1 .light {
+    color: var(--muted);
+    font-weight: 300;
+  }
+  .hero .lede {
+    color: var(--text-2);
+    font-size: 15px;
+    max-width: 720px;
+    line-height: 1.55;
+  }
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    margin-top: 36px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .kpi {
+    background: var(--surface);
+    padding: 20px 22px 22px;
+  }
+  .kpi .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+  }
+  .kpi .value {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--text);
+  }
+  .kpi .value .unit {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 400;
+    margin-left: 6px;
+  }
+  .kpi .delta {
+    margin-top: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+  }
+  .kpi .delta.flat { color: var(--muted); }
+
+  /* ============ SECTION ============ */
+  section {
+    padding: 56px 0 40px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 28px;
+  }
+  .section-head .title {
+    font-size: 24px;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+  .section-head .kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    margin-bottom: 8px;
+  }
+  .section-head .right {
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+  }
+
+  /* ============ PILLAR KANBAN ============ */
+  .kanban {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .col {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .col-head {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--surface-2);
+  }
+  .col-head .name {
+    font-weight: 600;
+    font-size: 13.5px;
+    letter-spacing: -0.005em;
+  }
+  .col-head .name .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    margin-right: 8px;
+    letter-spacing: 0.05em;
+  }
+  .col-head .count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--bg);
+    padding: 2px 8px;
+    border-radius: 12px;
+  }
+  .col-body {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 220px;
+  }
+  .card {
+    background: var(--surface-2);
+    border: 1px solid var(--border-soft);
+    border-left: 2px solid var(--dim);
+    border-radius: 3px;
+    padding: 12px 13px 13px;
+    transition: all 0.15s ease;
+    cursor: default;
+  }
+  .card:hover {
+    background: var(--surface-3);
+    border-left-color: var(--accent);
+  }
+  .card.s-ontrack { border-left-color: var(--green); }
+  .card.s-risk { border-left-color: var(--amber); }
+  .card.s-blocked { border-left-color: var(--red); }
+  .card.s-done { border-left-color: var(--blue); }
+
+  .card .title {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+  .card .meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+  }
+  .card .owner {
+    color: var(--text-2);
+    background: var(--bg);
+    padding: 2px 7px;
+    border-radius: 3px;
+  }
+  .card .owner.tbc { color: var(--muted); }
+  .card .due { color: var(--muted); }
+  .card .status-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 2px 6px;
+    border-radius: 2px;
+    display: inline-block;
+    margin-bottom: 8px;
+  }
+  .status-pill.s-ontrack { color: var(--green); background: rgba(78, 201, 122, 0.08); }
+  .status-pill.s-risk { color: var(--amber); background: rgba(245, 184, 0, 0.10); }
+  .status-pill.s-blocked { color: var(--red); background: rgba(232, 100, 93, 0.10); }
+  .status-pill.s-done { color: var(--blue); background: rgba(93, 183, 232, 0.10); }
+
+  /* ============ PIPELINE TABLE ============ */
+  .pipeline {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .pipe-row {
+    display: grid;
+    grid-template-columns: 1.4fr 0.7fr 1.4fr 1fr 0.9fr 1.5fr 0.7fr;
+    gap: 16px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border-soft);
+    align-items: center;
+  }
+  .pipe-row:last-child { border-bottom: 0; }
+  .pipe-row.head {
+    background: var(--surface-2);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    padding: 12px 20px;
+  }
+  .pipe-row .funder {
+    font-weight: 600;
+    font-size: 13.5px;
+  }
+  .pipe-row .funder .ta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9.5px;
+    color: var(--blue);
+    background: rgba(93, 183, 232, 0.10);
+    padding: 1px 5px;
+    margin-left: 6px;
+    border-radius: 2px;
+    vertical-align: middle;
+    letter-spacing: 0.05em;
+  }
+  .track-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    padding: 3px 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text-2);
+    display: inline-block;
+    letter-spacing: 0.04em;
+  }
+  .stages {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .stages .seg {
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 1px;
+  }
+  .stages .seg.on { background: var(--accent); }
+  .stages .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-left: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .pipe-row .lead {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    color: var(--text-2);
+  }
+  .pipe-row .lead.tbc { color: var(--muted); }
+  .pipe-row .next {
+    font-size: 12.5px;
+    color: var(--text-2);
+  }
+  .pipe-row .updated {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* ============ NETWORK ============ */
+  .network-wrap {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 16px;
+  }
+  .net-stage {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+    min-height: 620px;
+  }
+  .filter-bar {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 5;
+    display: flex;
+    gap: 4px;
+    background: rgba(10, 12, 16, 0.7);
+    padding: 4px;
+    border-radius: 4px;
+    border: 1px solid var(--border-soft);
+    backdrop-filter: blur(8px);
+  }
+  .filter-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    background: transparent;
+    border: 0;
+    padding: 6px 12px;
+    cursor: pointer;
+    border-radius: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    transition: all 0.15s ease;
+  }
+  .filter-chip:hover { color: var(--text); }
+  .filter-chip.on {
+    background: var(--accent);
+    color: var(--bg);
+    font-weight: 600;
+  }
+
+  .legend {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    z-index: 5;
+    background: rgba(10, 12, 16, 0.7);
+    padding: 12px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--border-soft);
+    backdrop-filter: blur(8px);
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .legend .item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--text-2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .legend .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 1px solid;
+  }
+  .legend .dot.partner { background: var(--accent); border-color: var(--accent); }
+  .legend .dot.pillar { background: var(--surface-3); border-color: var(--text); }
+  .legend .dot.track { background: var(--blue); border-color: var(--blue); }
+  .legend .dot.theme { background: var(--surface-2); border-color: var(--muted); }
+
+  #network-svg {
+    display: block;
+    width: 100%;
+    height: 620px;
+    cursor: grab;
+  }
+  #network-svg:active { cursor: grabbing; }
+
+  .net-svg-node circle {
+    transition: stroke-width 0.15s ease, filter 0.15s ease;
+  }
+  .net-svg-node text {
+    font-family: 'Manrope', sans-serif;
+    font-weight: 500;
+    pointer-events: none;
+    user-select: none;
+    fill: var(--text);
+  }
+  .net-svg-node.partner text { font-weight: 600; }
+  .net-svg-node.dim circle { opacity: 0.18; }
+  .net-svg-node.dim text { opacity: 0.18; }
+  .net-svg-node.active circle { stroke-width: 2.5px; filter: drop-shadow(0 0 12px rgba(245, 184, 0, 0.55)); }
+  .net-link.dim { opacity: 0.07; }
+  .net-link.bright { stroke: var(--accent); stroke-opacity: 0.7; }
+
+  /* Side panel */
+  .net-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    overflow-y: auto;
+    max-height: 620px;
+  }
+  .panel-empty {
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .panel-empty .head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 12px;
+  }
+  .panel-empty ul {
+    margin-top: 12px;
+    list-style: none;
+    padding: 0;
+  }
+  .panel-empty li {
+    padding: 6px 0;
+    border-top: 1px dashed var(--border-soft);
+    font-size: 12px;
+  }
+  .panel-empty li::before {
+    content: "→ ";
+    color: var(--accent);
+    margin-right: 4px;
+  }
+
+  .panel-card .type-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .panel-card h3 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.1;
+    margin-bottom: 16px;
+  }
+  .panel-card .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border-soft);
+    font-size: 12.5px;
+  }
+  .panel-card .row .k {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    flex-shrink: 0;
+    padding-top: 1px;
+  }
+  .panel-card .row .v {
+    color: var(--text);
+    text-align: right;
+    line-height: 1.45;
+  }
+  .panel-card .v.bad { color: var(--red); }
+  .panel-card .v.good { color: var(--green); }
+  .panel-card .v.warn { color: var(--amber); }
+  .panel-card .v.ta { color: var(--blue); }
+
+  .panel-card .connections {
+    margin-top: 16px;
+  }
+  .panel-card .connections .head {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 10px;
+  }
+  .panel-card .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .panel-card .chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    padding: 4px 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text-2);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .panel-card .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  .panel-card .note {
+    margin-top: 18px;
+    padding: 12px 14px;
+    background: var(--surface-2);
+    border-left: 2px solid var(--accent);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--text-2);
+  }
+
+  /* ============ FOOTER ============ */
+  footer.foot {
+    padding: 32px 0 48px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 1100px) {
+    .kanban { grid-template-columns: repeat(2, 1fr); }
+    .network-wrap { grid-template-columns: 1fr; }
+    .net-stage { min-height: 480px; }
+    #network-svg { height: 480px; }
+    .net-panel { max-height: none; }
+    .pipe-row { grid-template-columns: 1fr 1fr; }
+    .pipe-row.head { display: none; }
+    .pipe-row { padding: 14px 16px; }
+  }
+  @media (max-width: 700px) {
+    .container { padding: 0 16px; }
+    .kanban { grid-template-columns: 1fr; }
+    .kpi-row { grid-template-columns: repeat(2, 1fr); }
+    .hero h1 { font-size: 32px; }
+    .topbar nav { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== TOP BAR ===== -->
+<div class="topbar">
+  <div class="container inner">
+    <div class="brand">
+      <div class="mark">⌬</div>
+      <div>
+        <div class="title">Digital Delivery Tracker</div>
+      </div>
+      <div class="crumb">/ MOCTI / TBI Tech</div>
+    </div>
+    <nav>
+      <a href="#pillars">Pillars</a>
+      <a href="#pipeline">Pipeline</a>
+      <a href="#network">Network</a>
+    </nav>
+    <div class="meta">
+      <div class="live">LIVE</div>
+      <div>v0.1 / 18 May 2026</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== HERO ===== -->
+<div class="container">
+  <div class="hero">
+    <h1>Where the work stands. <span class="light">Who's moving it. What's next.</span></h1>
+    <p class="lede">
+      One view across the four pillars, the fundraising pipeline, and the partner network. Updated as the team works. Built to be opened during stand-ups and shared in briefings.
+    </p>
+
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="label">Active Funders</div>
+        <div class="value">6</div>
+        <div class="delta">+1 since April</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Workstreams in Flight</div>
+        <div class="value">17</div>
+        <div class="delta flat">3 at risk · 2 blocked</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Pipeline Engagements</div>
+        <div class="value">11</div>
+        <div class="delta">3 active · 6 engaged · 2 mapped</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Days to Dec 2027</div>
+        <div class="value">593<span class="unit">days</span></div>
+        <div class="delta flat">Target outcome window</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PILLAR KANBAN ===== -->
+<section id="pillars">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="kicker">01 · Pillar Workplan</div>
+        <div class="title">Active workstreams across the four pillars</div>
+      </div>
+      <div class="right">17 workstreams · 4 owners · weekly review</div>
+    </div>
+
+    <div class="kanban">
+      <!-- PILLAR 1: FUNDRAISING -->
+      <div class="col">
+        <div class="col-head">
+          <div class="name"><span class="num">P1</span>Fundraising</div>
+          <div class="count">5</div>
+        </div>
+        <div class="col-body">
+          <div class="card s-ontrack">
+            <div class="status-pill s-ontrack">On Track</div>
+            <div class="title">Gates AI partnership pitch</div>
+            <div class="meta">
+              <span class="owner">Akwasi</span>
+              <span class="due">DUE 30 MAY</span>
+            </div>
+          </div>
+          <div class="card s-risk">
+            <div class="status-pill s-risk">At Risk</div>
+            <div class="title">Mastercard youth digital pitch</div>
+            <div class="meta">
+              <span class="owner tbc">Owner TBC</span>
+              <span class="due">DUE 15 JUN</span>
+            </div>
+          </div>
+          <div class="card s-ontrack">
+            <div class="status-pill s-ontrack">On Track</div>
+            <div class="title">World Bank DPI alignment note</div>
+            <div class="meta">
+              <span class="owner tbc">Owner TBC</span>
+              <span class="due">ONGOING</span>
+            </div>
+          </div>
+          <div class="card s-blocked">
+            <div class="status-pill s-blocked">Blocked</div>
+            <div class="title">TBI Reimagined State definition for SL track</div>
+            <div class="meta">
+              <span class="owner tbc">Owner TBC</span>
+              <span class="due">INTERNAL</span>
+            </div>
+          </div>
+          <div class="card s-blocked">
+            <div class="status-pill s-blocked">Blocked</div>
+            <div class="title">Sub-track naming (AI / DPG / DPI)</div>
+            <div class="meta">
+              <span class="owner">Team</span>
+              <span class="due">INTERNAL</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PILLAR 2: PARTNER COORDINATION -->
+      <div class="col">
+        <div class="col-head">
+          <div class="name"><span class="num">P2</span>Partner Coordination</div>
+          <div class="count">4</div>
+        </div>
+        <div class="col-body">
+          <div class="card s-ontrack">
+            <div class="status-pill s-ontrack">On Track</div>
+            <div class="title">Close full partner roster</div>
+            <div class="meta">
+              <span class="owner">Mariama</span>
+              <span class="due">DUE 25 MAY</span>
+            </div>
+          </div>
+          <div class="card s-ontrack">
+            <div class="status-pill s-ontrack">On Track</div>
+            <div class="title">Convening concept note</div>
+            <div class="meta">
+              <span class="owner">Idris</span>
+              <span class="due">DUE 5 JUN</span>
+            </div>
+          </div>
+          <div class="card s-risk">
+            <div class="status-pill s-risk">At Risk</div>
+            <div class="title">Council snapshot review (IEAC)</div>
+            <div class="meta">
+              <span class="owner tbc">Owner TBC</span>
+              <span class="due">DUE 30 JUN</span>
+            </div>
+          </div>
+          <div class="card s-blocked">
+            <div class="status-pill s-blocked">Blocked</div>
+            <div class="title">Dec 2027 outcome statement</div>
+            <div class="meta">
+              <span class="owner">Akwasi</span>
+              <span class="due">INTERNAL</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PILLAR 3: STRATEGIC COMMS -->
+      <div class="col">
+        <div class="col-head">
+          <div class="name"><span class="num">P3</span>Strategic Comms</div>
+          <div class="count">4</div>
+        </div>
+        <div class="col-body">
+          <div class="card s-ontrack">
+            <div class="status-pill s-ontrack">On Track</div>
+            <div class="title">Recognised days publishing calendar</div>
+            <div class="meta">
+              <span class="owner tbc">Owner TBC</span>
+              <span class="due">DUE 22 MAY</span>
+            </div>
+          </div>
+          <div class="card s-ontrack">
+            <div class="status-pill s-ontrack">On Track</div>
+            <div class="title">Three-Year Look-Back product</div>
+            <div class="meta">
+              <span class="owner tbc">Owner TBC</span>
+              <span class="due">DUE 30 JUL</span>
+            </div>
+          </div>
+          <div class="card s-ontrack">
+            <div class="status-pill s-ontrack">On Track</div>
+            <div class="title">Forward Plan product</div>
+            <div class="meta">
+              <span class="owner tbc">Owner TBC</span>
+              <span class="due">DUE 30 JUL</span>
+            </div>
+          </div>
+          <div class="card s-ontrack">
+            <div class="status-pill s-ontrack">On Track</div>
+            <div class="title">Standing formats library (video / pack / bubble / card)</div>
+            <div class="meta">
+              <span class="owner tbc">Owner TBC</span>
+              <span class="due">DUE 30 MAY</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PILLAR 4: ADVOCACY -->
+      <div class="col">
+        <div class="col-head">
+          <div class="name"><span class="num">P4</span>Advocacy</div>
+          <div class="count">4</div>
+        </div>
+        <div class="col-body">
+          <div class="card s-ontrack">
+            <div class="status-pill s-ontrack">On Track</div>
+            <div class="title">IGF talking points (Minister, VP, CM)</div>
+            <div class="meta">
+              <span class="owner">Hafsatu</span>
+              <span class="due">DUE 20 MAY</span>
+            </div>
+          </div>
+          <div class="card s-risk">
+            <div class="status-pill s-risk">At Risk</div>
+            <div class="title">Digital Justice thematic list</div>
+            <div class="meta">
+              <span class="owner">Hafsatu</span>
+              <span class="due">DUE 25 MAY</span>
+            </div>
+          </div>
+          <div class="card s-ontrack">
+            <div class="status-pill s-ontrack">On Track</div>
+            <div class="title">UNDP / ECOWAS Digital Justice proposal</div>
+            <div class="meta">
+              <span class="owner">Hafsatu + Akwasi</span>
+              <span class="due">DUE 30 JUN</span>
+            </div>
+          </div>
+          <div class="card s-ontrack">
+            <div class="status-pill s-ontrack">On Track</div>
+            <div class="title">Principals' calendar tracker</div>
+            <div class="meta">
+              <span class="owner">Hafsatu</span>
+              <span class="due">ONGOING</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PIPELINE TABLE ===== -->
+<section id="pipeline">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="kicker">02 · Fundraising Pipeline</div>
+        <div class="title">Funder engagements by sub-track</div>
+      </div>
+      <div class="right">Stages: Mapped → Engaged → Pitched → Committed → Active</div>
+    </div>
+
+    <div class="pipeline">
+      <div class="pipe-row head">
+        <div>Funder</div>
+        <div>Track</div>
+        <div>Stage</div>
+        <div>Status</div>
+        <div>Lead</div>
+        <div>Next Action</div>
+        <div style="text-align:right;">Updated</div>
+      </div>
+
+      <div class="pipe-row">
+        <div class="funder">Gates Foundation</div>
+        <div><span class="track-tag">AI</span></div>
+        <div class="stages">
+          <div class="seg on"></div><div class="seg on"></div><div class="seg on"></div><div class="seg on"></div><div class="seg on"></div>
+          <span class="label">Active</span>
+        </div>
+        <div><span class="status-pill s-ontrack">Active</span></div>
+        <div class="lead">AKW</div>
+        <div class="next">Q3 grant proposal in draft</div>
+        <div class="updated">12 MAY</div>
+      </div>
+
+      <div class="pipe-row">
+        <div class="funder">Gates Foundation</div>
+        <div><span class="track-tag">DPI</span></div>
+        <div class="stages">
+          <div class="seg on"></div><div class="seg on"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div>
+          <span class="label">Engaged</span>
+        </div>
+        <div><span class="status-pill s-ontrack">Active</span></div>
+        <div class="lead">AKW</div>
+        <div class="next">Joint scoping note with Gates DPI team</div>
+        <div class="updated">8 MAY</div>
+      </div>
+
+      <div class="pipe-row">
+        <div class="funder">Gates Foundation</div>
+        <div><span class="track-tag">Digital ID</span></div>
+        <div class="stages">
+          <div class="seg on"></div><div class="seg on"></div><div class="seg on"></div><div class="seg"></div><div class="seg"></div>
+          <span class="label">Pitched</span>
+        </div>
+        <div><span class="status-pill s-ontrack">Active</span></div>
+        <div class="lead">AKW</div>
+        <div class="next">Awaiting response from Gates programme</div>
+        <div class="updated">2 MAY</div>
+      </div>
+
+      <div class="pipe-row">
+        <div class="funder">Mastercard Foundation</div>
+        <div><span class="track-tag">Digital Skills</span></div>
+        <div class="stages">
+          <div class="seg on"></div><div class="seg on"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div>
+          <span class="label">Engaged</span>
+        </div>
+        <div><span class="status-pill s-ontrack">Active</span></div>
+        <div class="lead tbc">TBC</div>
+        <div class="next">Pitch deck v2 with revised numbers</div>
+        <div class="updated">14 MAY</div>
+      </div>
+
+      <div class="pipe-row">
+        <div class="funder">Mastercard Foundation</div>
+        <div><span class="track-tag">EdTech</span></div>
+        <div class="stages">
+          <div class="seg on"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div>
+          <span class="label">Mapped</span>
+        </div>
+        <div><span class="status-pill s-risk">Exploratory</span></div>
+        <div class="lead tbc">TBC</div>
+        <div class="next">Discovery call to be set up</div>
+        <div class="updated">—</div>
+      </div>
+
+      <div class="pipe-row">
+        <div class="funder">Mastercard Foundation</div>
+        <div><span class="track-tag">Youth Employment</span></div>
+        <div class="stages">
+          <div class="seg on"></div><div class="seg on"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div>
+          <span class="label">Engaged</span>
+        </div>
+        <div><span class="status-pill s-ontrack">Active</span></div>
+        <div class="lead tbc">TBC</div>
+        <div class="next">Concept note draft</div>
+        <div class="updated">10 MAY</div>
+      </div>
+
+      <div class="pipe-row">
+        <div class="funder">UNDP <span class="ta">TA</span></div>
+        <div><span class="track-tag">Fundraising</span></div>
+        <div class="stages">
+          <div class="seg on"></div><div class="seg on"></div><div class="seg on"></div><div class="seg on"></div><div class="seg on"></div>
+          <span class="label">Active</span>
+        </div>
+        <div><span class="status-pill s-done">TA Live</span></div>
+        <div class="lead">AKW</div>
+        <div class="next">Workplan agreed, milestones being set</div>
+        <div class="updated">16 MAY</div>
+      </div>
+
+      <div class="pipe-row">
+        <div class="funder">UNIDO <span class="ta">TA</span></div>
+        <div><span class="track-tag">AI</span></div>
+        <div class="stages">
+          <div class="seg on"></div><div class="seg on"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div>
+          <span class="label">Engaged</span>
+        </div>
+        <div><span class="status-pill s-done">TA Scoping</span></div>
+        <div class="lead tbc">TBC</div>
+        <div class="next">Scoping conversation in progress</div>
+        <div class="updated">5 MAY</div>
+      </div>
+
+      <div class="pipe-row">
+        <div class="funder">World Bank</div>
+        <div><span class="track-tag">DPI</span></div>
+        <div class="stages">
+          <div class="seg on"></div><div class="seg on"></div><div class="seg on"></div><div class="seg on"></div><div class="seg on"></div>
+          <span class="label">Active</span>
+        </div>
+        <div><span class="status-pill s-ontrack">Active</span></div>
+        <div class="lead tbc">TBC</div>
+        <div class="next">Co-design session for DTP next phase</div>
+        <div class="updated">15 MAY</div>
+      </div>
+
+      <div class="pipe-row">
+        <div class="funder">UNICEF</div>
+        <div><span class="track-tag">EdTech</span></div>
+        <div class="stages">
+          <div class="seg on"></div><div class="seg on"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div>
+          <span class="label">Engaged</span>
+        </div>
+        <div><span class="status-pill s-ontrack">Active</span></div>
+        <div class="lead tbc">TBC</div>
+        <div class="next">Joint pilot scoping</div>
+        <div class="updated">9 MAY</div>
+      </div>
+
+      <div class="pipe-row">
+        <div class="funder">UNICEF</div>
+        <div><span class="track-tag">Digital Skills</span></div>
+        <div class="stages">
+          <div class="seg on"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div><div class="seg"></div>
+          <span class="label">Mapped</span>
+        </div>
+        <div><span class="status-pill s-risk">Exploratory</span></div>
+        <div class="lead tbc">TBC</div>
+        <div class="next">Intro meeting to be arranged</div>
+        <div class="updated">—</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PARTNER NETWORK ===== -->
+<section id="network">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <div class="kicker">03 · Partner Network</div>
+        <div class="title">Who is connected to what</div>
+      </div>
+      <div class="right">Click any node for details</div>
+    </div>
+
+    <div class="network-wrap">
+      <div class="net-stage">
+        <div class="filter-bar">
+          <button class="filter-chip on" data-filter="all">All</button>
+          <button class="filter-chip" data-filter="partner">Partners</button>
+          <button class="filter-chip" data-filter="track">Tracks</button>
+          <button class="filter-chip" data-filter="theme">Themes</button>
+          <button class="filter-chip" data-filter="pillar">Pillars</button>
+        </div>
+
+        <svg id="network-svg"></svg>
+
+        <div class="legend">
+          <div class="item"><span class="dot partner"></span>Partner</div>
+          <div class="item"><span class="dot track"></span>Sub-Track</div>
+          <div class="item"><span class="dot theme"></span>Theme</div>
+          <div class="item"><span class="dot pillar"></span>Pillar</div>
+        </div>
+      </div>
+
+      <div class="net-panel" id="net-panel">
+        <div class="panel-empty">
+          <div class="head">▸ Quick Read</div>
+          <p>This is a live map of every partner, every funding track, every focus area, and the four pillars they connect to.</p>
+          <ul>
+            <li>Click any node to inspect it</li>
+            <li>Drag nodes to reposition</li>
+            <li>Use the filter chips to focus</li>
+            <li>Click empty space to reset</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer class="foot">
+  <div class="container" style="display:flex;justify-content:space-between;width:100%;">
+    <div>MOCTI / TBI · Digital Delivery Tracker · v0.1</div>
+    <div>Updated 18 MAY 2026 · Working document</div>
+  </div>
+</footer>
+
+<script>
+  // ============ DATA ============
+  const data = {
+    nodes: [
+      // Pillars
+      { id: 'p1', name: 'Fundraising', type: 'pillar', size: 26 },
+      { id: 'p2', name: 'Partner Coord.', type: 'pillar', size: 26 },
+      { id: 'p3', name: 'Strategic Comms', type: 'pillar', size: 26 },
+      { id: 'p4', name: 'Advocacy', type: 'pillar', size: 26 },
+
+      // Sub-tracks
+      { id: 't1', name: 'AI', type: 'track', size: 22 },
+      { id: 't2', name: 'DPG', type: 'track', size: 22 },
+      { id: 't3', name: 'DPI', type: 'track', size: 22 },
+
+      // Themes
+      { id: 'th1', name: 'Financial Inclusion', type: 'theme', size: 14 },
+      { id: 'th2', name: 'Digital ID', type: 'theme', size: 14 },
+      { id: 'th3', name: 'Data Exchange', type: 'theme', size: 14 },
+      { id: 'th4', name: 'Digital Skills', type: 'theme', size: 14 },
+      { id: 'th5', name: 'Youth Employment', type: 'theme', size: 14 },
+      { id: 'th6', name: 'Digital Access', type: 'theme', size: 14 },
+      { id: 'th7', name: 'EdTech', type: 'theme', size: 14 },
+      { id: 'th8', name: 'Digital Economy', type: 'theme', size: 14 },
+      { id: 'th9', name: 'Digital Justice', type: 'theme', size: 16 },
+
+      // Partners
+      { id: 'pa1', name: 'Gates Foundation', type: 'partner', size: 32,
+        status: 'Active', stage: 'Active', lead: 'Akwasi',
+        focus: ['AI', 'Financial Inclusion', 'Digital ID', 'DPI', 'Data Exchange'],
+        note: 'Anchor strategic partner. Three engagements in flight across AI, DPI and Digital ID.' },
+      { id: 'pa2', name: 'Mastercard Foundation', type: 'partner', size: 30,
+        status: 'Active', stage: 'Engaged', lead: 'TBC',
+        focus: ['Digital Skills', 'Youth Employment', 'Digital Access & Connectivity', 'EdTech', 'Digital Economy & Innovation'],
+        note: 'Focused on the youth-digital nexus. Three of five tracks engaged.' },
+      { id: 'pa3', name: 'UNDP', type: 'partner', size: 22, ta: true,
+        status: 'TA Live', stage: 'Active', lead: 'Akwasi',
+        focus: ['Fundraising', 'Advocacy'],
+        note: 'Technical assistance partner, not a direct funder. Workplan agreed.' },
+      { id: 'pa4', name: 'UNIDO', type: 'partner', size: 22, ta: true,
+        status: 'TA Scoping', stage: 'Engaged', lead: 'TBC',
+        focus: ['AI'],
+        note: 'Technical assistance partner. Scoping conversation underway on AI track.' },
+      { id: 'pa5', name: 'World Bank', type: 'partner', size: 30,
+        status: 'Active', stage: 'Active', lead: 'TBC',
+        focus: ['DPI', 'DPG'],
+        note: 'Active partner via the Digital Transformation Project. DPI co-design in flight.' },
+      { id: 'pa6', name: 'UNICEF', type: 'partner', size: 24,
+        status: 'Active', stage: 'Engaged', lead: 'TBC',
+        focus: ['EdTech', 'Digital Skills'],
+        note: 'Two engagements: EdTech joint pilot scoping, Digital Skills at intro stage.' },
+    ],
+    links: [
+      // Gates Foundation
+      { source: 'pa1', target: 't1' },
+      { source: 'pa1', target: 'th1' },
+      { source: 'pa1', target: 'th2' },
+      { source: 'pa1', target: 't3' },
+      { source: 'pa1', target: 'th3' },
+
+      // Mastercard
+      { source: 'pa2', target: 'th4' },
+      { source: 'pa2', target: 'th5' },
+      { source: 'pa2', target: 'th6' },
+      { source: 'pa2', target: 'th7' },
+      { source: 'pa2', target: 'th8' },
+
+      // UNDP, UNIDO
+      { source: 'pa3', target: 'p1' },
+      { source: 'pa3', target: 'p4' },
+      { source: 'pa4', target: 't1' },
+
+      // World Bank, UNICEF
+      { source: 'pa5', target: 't3' },
+      { source: 'pa5', target: 't2' },
+      { source: 'pa6', target: 'th7' },
+      { source: 'pa6', target: 'th4' },
+
+      // Themes → Tracks
+      { source: 'th1', target: 't1' },
+      { source: 'th2', target: 't3' },
+      { source: 'th3', target: 't3' },
+      { source: 'th4', target: 't2' },
+      { source: 'th7', target: 't2' },
+      { source: 'th8', target: 't2' },
+      { source: 'th5', target: 't2' },
+      { source: 'th6', target: 't3' },
+
+      // Tracks → Fundraising pillar
+      { source: 't1', target: 'p1' },
+      { source: 't2', target: 'p1' },
+      { source: 't3', target: 'p1' },
+
+      // Digital Justice → Advocacy
+      { source: 'th9', target: 'p4' },
+    ],
+  };
+
+  // ============ SETUP ============
+  const svgEl = document.getElementById('network-svg');
+  const panel = document.getElementById('net-panel');
+  const width = svgEl.clientWidth;
+  const height = svgEl.clientHeight;
+
+  const svg = d3.select('#network-svg')
+    .attr('viewBox', `0 0 ${width} ${height}`)
+    .attr('preserveAspectRatio', 'xMidYMid meet');
+
+  // Subtle dotted grid background
+  const defs = svg.append('defs');
+  const pattern = defs.append('pattern')
+    .attr('id', 'gridDots')
+    .attr('width', 28)
+    .attr('height', 28)
+    .attr('patternUnits', 'userSpaceOnUse');
+  pattern.append('circle')
+    .attr('cx', 1).attr('cy', 1).attr('r', 0.8)
+    .attr('fill', '#1c2128');
+  svg.append('rect')
+    .attr('width', width)
+    .attr('height', height)
+    .attr('fill', 'url(#gridDots)');
+
+  // Resolve link sources/targets to node refs
+  const nodeById = Object.fromEntries(data.nodes.map(n => [n.id, n]));
+  const links = data.links.map(l => ({
+    source: nodeById[l.source],
+    target: nodeById[l.target],
+  }));
+
+  // ============ SIM ============
+  const simulation = d3.forceSimulation(data.nodes)
+    .force('link', d3.forceLink(links).distance(d => {
+      // partner→theme links a bit longer; theme→track shorter
+      if (d.source.type === 'partner') return 110;
+      if (d.target.type === 'pillar') return 80;
+      return 70;
+    }).strength(0.65))
+    .force('charge', d3.forceManyBody().strength(d => {
+      if (d.type === 'partner') return -520;
+      if (d.type === 'pillar') return -380;
+      return -240;
+    }))
+    .force('center', d3.forceCenter(width / 2, height / 2))
+    .force('collide', d3.forceCollide().radius(d => d.size + 14))
+    .force('x', d3.forceX(width / 2).strength(0.04))
+    .force('y', d3.forceY(height / 2).strength(0.04));
+
+  // ============ LINKS ============
+  const linkSel = svg.append('g')
+    .attr('class', 'net-links')
+    .selectAll('line')
+    .data(links)
+    .join('line')
+    .attr('class', 'net-link')
+    .attr('stroke', '#2a313b')
+    .attr('stroke-width', 1)
+    .attr('stroke-opacity', 0.55);
+
+  // ============ NODES ============
+  const colorFor = (t) => {
+    if (t === 'partner') return '#f5b800';
+    if (t === 'pillar') return '#20252e';
+    if (t === 'track') return '#5db7e8';
+    return '#1a1e26';
+  };
+  const strokeFor = (t) => {
+    if (t === 'partner') return '#f5b800';
+    if (t === 'pillar') return '#ebe9e3';
+    if (t === 'track') return '#5db7e8';
+    return '#6e747e';
+  };
+  const labelColor = (t) => {
+    if (t === 'partner') return '#0a0c10';
+    if (t === 'track') return '#0a0c10';
+    return '#ebe9e3';
+  };
+
+  const nodeG = svg.append('g')
+    .attr('class', 'net-nodes')
+    .selectAll('g')
+    .data(data.nodes)
+    .join('g')
+    .attr('class', d => `net-svg-node ${d.type}`)
+    .style('cursor', 'pointer')
+    .call(d3.drag()
+      .on('start', dragStart)
+      .on('drag', dragged)
+      .on('end', dragEnd));
+
+  nodeG.append('circle')
+    .attr('r', d => d.size)
+    .attr('fill', d => colorFor(d.type))
+    .attr('stroke', d => strokeFor(d.type))
+    .attr('stroke-width', d => d.type === 'pillar' ? 1.5 : 1.5)
+    .attr('fill-opacity', d => d.type === 'theme' ? 0.8 : 1);
+
+  // Labels: partners and pillars inside, others below
+  nodeG.append('text')
+    .attr('text-anchor', 'middle')
+    .attr('dy', d => {
+      if (d.type === 'partner' || d.type === 'pillar' || d.type === 'track') return 4;
+      return d.size + 14;
+    })
+    .attr('font-size', d => {
+      if (d.type === 'partner') return 11.5;
+      if (d.type === 'pillar') return 10.5;
+      if (d.type === 'track') return 12;
+      return 10.5;
+    })
+    .attr('fill', d => {
+      if (d.type === 'partner' || d.type === 'track') return labelColor(d.type);
+      return '#b8bbc1';
+    })
+    .text(d => {
+      // Shorten long partner names inside the circle
+      if (d.type === 'partner') {
+        if (d.name === 'Gates Foundation') return 'GATES';
+        if (d.name === 'Mastercard Foundation') return 'MASTERCARD';
+        if (d.name === 'World Bank') return 'WORLD BANK';
+        return d.name.toUpperCase();
+      }
+      if (d.type === 'pillar') return d.name;
+      if (d.type === 'track') return d.name;
+      return d.name;
+    });
+
+  // ============ TICK ============
+  simulation.on('tick', () => {
+    // Constrain to viewport
+    data.nodes.forEach(d => {
+      d.x = Math.max(d.size + 8, Math.min(width - d.size - 8, d.x));
+      d.y = Math.max(d.size + 8, Math.min(height - d.size - 8, d.y));
+    });
+
+    linkSel
+      .attr('x1', d => d.source.x)
+      .attr('y1', d => d.source.y)
+      .attr('x2', d => d.target.x)
+      .attr('y2', d => d.target.y);
+
+    nodeG.attr('transform', d => `translate(${d.x},${d.y})`);
+  });
+
+  // ============ DRAG ============
+  function dragStart(event, d) {
+    if (!event.active) simulation.alphaTarget(0.3).restart();
+    d.fx = d.x; d.fy = d.y;
+  }
+  function dragged(event, d) {
+    d.fx = event.x; d.fy = event.y;
+  }
+  function dragEnd(event, d) {
+    if (!event.active) simulation.alphaTarget(0);
+    d.fx = null; d.fy = null;
+  }
+
+  // ============ INTERACTION ============
+  let activeNodeId = null;
+
+  function neighborsOf(nodeId) {
+    const set = new Set([nodeId]);
+    links.forEach(l => {
+      if (l.source.id === nodeId) set.add(l.target.id);
+      if (l.target.id === nodeId) set.add(l.source.id);
+    });
+    return set;
+  }
+
+  function highlight(nodeId) {
+    activeNodeId = nodeId;
+    const keep = neighborsOf(nodeId);
+    nodeG.classed('dim', d => !keep.has(d.id));
+    nodeG.classed('active', d => d.id === nodeId);
+    linkSel
+      .classed('dim', l => !(l.source.id === nodeId || l.target.id === nodeId))
+      .classed('bright', l => l.source.id === nodeId || l.target.id === nodeId);
+  }
+
+  function clearHighlight() {
+    activeNodeId = null;
+    nodeG.classed('dim', false).classed('active', false);
+    linkSel.classed('dim', false).classed('bright', false);
+    renderEmptyPanel();
+  }
+
+  nodeG.on('click', (event, d) => {
+    event.stopPropagation();
+    highlight(d.id);
+    renderPanel(d);
+  });
+
+  svg.on('click', () => clearHighlight());
+
+  // ============ PANEL ============
+  function renderEmptyPanel() {
+    panel.innerHTML = `
+      <div class="panel-empty">
+        <div class="head">▸ Quick Read</div>
+        <p>This is a live map of every partner, every funding track, every focus area, and the four pillars they connect to.</p>
+        <ul>
+          <li>Click any node to inspect it</li>
+          <li>Drag nodes to reposition</li>
+          <li>Use the filter chips to focus</li>
+          <li>Click empty space to reset</li>
+        </ul>
+      </div>`;
+  }
+
+  function renderPanel(d) {
+    if (d.type === 'partner') {
+      renderPartnerPanel(d);
+    } else {
+      renderGenericPanel(d);
+    }
+  }
+
+  function renderPartnerPanel(d) {
+    const statusClass = d.ta ? 'ta' : (d.status === 'Active' ? 'good' : 'warn');
+    const focusChips = d.focus.map(f => `<span class="chip">${f}</span>`).join('');
+    panel.innerHTML = `
+      <div class="panel-card">
+        <div class="type-tag">PARTNER ${d.ta ? '· TA' : ''}</div>
+        <h3>${d.name}</h3>
+        <div class="row">
+          <div class="k">Status</div>
+          <div class="v ${statusClass}">${d.status}</div>
+        </div>
+        <div class="row">
+          <div class="k">Stage</div>
+          <div class="v">${d.stage}</div>
+        </div>
+        <div class="row">
+          <div class="k">Lead</div>
+          <div class="v ${d.lead === 'TBC' ? 'warn' : ''}">${d.lead}</div>
+        </div>
+        <div class="connections">
+          <div class="head">Focus Areas</div>
+          <div class="chips">${focusChips}</div>
+        </div>
+        <div class="note">${d.note}</div>
+      </div>`;
+  }
+
+  function renderGenericPanel(d) {
+    const typeLabel = d.type === 'pillar' ? 'PILLAR' : d.type === 'track' ? 'SUB-TRACK' : 'THEME';
+
+    // Find connected partners
+    const connectedPartners = [];
+    links.forEach(l => {
+      if (l.source.id === d.id && l.target.type === 'partner') connectedPartners.push(l.target);
+      if (l.target.id === d.id && l.source.type === 'partner') connectedPartners.push(l.source);
+    });
+
+    // Find indirect partners (via themes if this is a track)
+    const indirectPartners = new Set();
+    if (d.type === 'track') {
+      links.forEach(l => {
+        if (l.source.id === d.id && l.target.type === 'theme') {
+          const themeId = l.target.id;
+          links.forEach(l2 => {
+            if (l2.target.id === themeId && l2.source.type === 'partner') indirectPartners.add(l2.source.name);
+            if (l2.source.id === themeId && l2.target.type === 'partner') indirectPartners.add(l2.target.name);
+          });
+        }
+        if (l.target.id === d.id && l.source.type === 'theme') {
+          const themeId = l.source.id;
+          links.forEach(l2 => {
+            if (l2.target.id === themeId && l2.source.type === 'partner') indirectPartners.add(l2.source.name);
+            if (l2.source.id === themeId && l2.target.type === 'partner') indirectPartners.add(l2.target.name);
+          });
+        }
+      });
+    }
+
+    const partnersChips = connectedPartners.map(p => `<span class="chip">${p.name}</span>`).join('');
+    const indirectChips = [...indirectPartners].map(n => `<span class="chip">${n}</span>`).join('');
+
+    panel.innerHTML = `
+      <div class="panel-card">
+        <div class="type-tag">${typeLabel}</div>
+        <h3>${d.name}</h3>
+        ${connectedPartners.length ? `
+          <div class="connections">
+            <div class="head">Direct Partner Links</div>
+            <div class="chips">${partnersChips}</div>
+          </div>` : ''}
+        ${indirectChips ? `
+          <div class="connections">
+            <div class="head">Via Connected Themes</div>
+            <div class="chips">${indirectChips}</div>
+          </div>` : ''}
+        ${!connectedPartners.length && !indirectChips ? `
+          <div class="note">No direct partner engagement yet on this node. Open for development.</div>` : ''}
+      </div>`;
+  }
+
+  // ============ FILTERS ============
+  document.querySelectorAll('.filter-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      const f = btn.dataset.filter;
+      if (f === 'all') {
+        nodeG.style('opacity', 1);
+        linkSel.style('opacity', 1);
+      } else {
+        nodeG.style('opacity', d => d.type === f ? 1 : 0.18);
+        linkSel.style('opacity', l => l.source.type === f || l.target.type === f ? 0.8 : 0.08);
+      }
+    });
+  });
+
+  // ============ INIT ============
+  renderEmptyPanel();
+</script>
+
+</body>
+</html>

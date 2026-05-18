@@ -1,0 +1,53 @@
+---
+import AppLayout from '../layouts/AppLayout.astro';
+---
+
+<AppLayout title="MOCTI Delivery Tracker">
+  <main class="mx-auto max-w-5xl px-8 py-16">
+    <p class="kicker mb-3">MOCTI / TECH AND INNOVATION</p>
+
+    <h1 class="font-sans text-4xl font-semibold text-text mb-3">
+      Digital Delivery Tracker
+    </h1>
+    <p class="text-text-2 max-w-2xl mb-10">
+      Placeholder page. The four-pillar workplan, the fundraising pipeline, and
+      the partner network graph will render here in Step 4. This page exists to
+      confirm the design tokens and fonts are loading correctly.
+    </p>
+
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <article class="rounded border border-border bg-surface p-5">
+        <p class="kicker mb-2">Token check</p>
+        <p class="font-mono text-sm text-text-2">font-sans = Manrope</p>
+        <p class="font-mono text-sm text-text-2">font-mono = JetBrains Mono</p>
+        <p class="font-mono text-sm text-text-2">bg = #0a0c10</p>
+        <p class="font-mono text-sm text-text-2">surface = #13161c</p>
+        <p class="font-mono text-sm text-text-2">accent = #f5b800</p>
+      </article>
+
+      <article class="rounded border border-border bg-surface p-5">
+        <p class="kicker mb-2">Status swatches</p>
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center gap-3">
+            <span class="inline-block h-2.5 w-2.5 rounded-full bg-status-on-track"></span>
+            <span class="font-mono text-xs text-text-2">on track</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="inline-block h-2.5 w-2.5 rounded-full bg-status-at-risk"></span>
+            <span class="font-mono text-xs text-text-2">at risk</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="inline-block h-2.5 w-2.5 rounded-full bg-status-blocked"></span>
+            <span class="font-mono text-xs text-text-2">blocked</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="inline-block h-2.5 w-2.5 rounded-full bg-status-done"></span>
+            <span class="font-mono text-xs text-text-2">done</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <p class="kicker mt-10">Step 1 / 10 complete</p>
+  </main>
+</AppLayout>
