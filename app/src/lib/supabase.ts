@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from './database.types';
 
 const url = import.meta.env.PUBLIC_SUPABASE_URL;
 const publishableKey = import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -9,4 +10,4 @@ if (!url || !publishableKey) {
   );
 }
 
-export const supabase: SupabaseClient = createClient(url, publishableKey);
+export const supabase: SupabaseClient<Database> = createClient<Database>(url, publishableKey);
