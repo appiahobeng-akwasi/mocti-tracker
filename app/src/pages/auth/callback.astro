@@ -21,38 +21,67 @@ import AppLayout from '../../layouts/AppLayout.astro';
   import { supabase } from '../../lib/supabase';
 
   /*
-    Magic link callback handler.
+    Magic link callback handler (implicit flow).
 
-    PKCE flow: Supabase redirects here with ?code=... in the query. We
-    exchange it for a session, then send the user on to /tracker.
+    Supabase redirects here with the access and refresh tokens in the URL
+    fragment, for example:
+      /auth/callback#access_token=...&refresh_token=...&type=magiclink
 
-    Errors (expired link, bad code, etc) bounce back to /login with an
-    encoded error message that LoginForm displays.
+    The supabase client with detectSessionInUrl: true reads the fragment on
+    init and fires a SIGNED_IN auth state change once the session is stored.
+    We listen for that event and redirect to /tracker. A timeout fallback
+    handles links that arrive with an error or that the client cannot parse.
   */
   async function handleCallback() {
     const url = new URL(window.location.href);
 
+    // Surface explicit errors from the URL (expired link, revoked, etc).
     const errorDescription =
       url.searchParams.get('error_description') ||
       url.hash.match(/error_description=([^&]+)/)?.[1];
     if (errorDescription) {
-      window.location.href = '/login?error=' + encodeURIComponent(decodeURIComponent(errorDescription));
+      window.location.href =
+        '/login?error=' + encodeURIComponent(decodeURIComponent(errorDescription));
       return;
     }
 
-    const code = url.searchParams.get('code');
-    if (code) {
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (error) {
-        window.location.href = '/login?error=' + encodeURIComponent(error.message);
-        return;
+    let redirected = false;
+    const goToTracker = () => {
+      if (redirected) return;
+      redirected = true;
+      window.location.href = '/tracker';
+    };
+    const goToLoginWithError = (message: string) => {
+      if (redirected) return;
+      redirected = true;
+      window.location.href = '/login?error=' + encodeURIComponent(message);
+    };
+
+    // Race: SIGNED_IN event from URL-fragment detection vs a session that
+    // is already present in storage vs a four-second timeout.
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session) {
+        sub.subscription.unsubscribe();
+        goToTracker();
       }
-    }
+    });
 
     const { data } = await supabase.auth.getSession();
-    window.location.href = data.session
-      ? '/tracker'
-      : '/login?error=' + encodeURIComponent('Could not establish a session. Try requesting a new magic link.');
+    if (data.session) {
+      sub.subscription.unsubscribe();
+      goToTracker();
+      return;
+    }
+
+    setTimeout(async () => {
+      sub.subscription.unsubscribe();
+      const { data: again } = await supabase.auth.getSession();
+      if (again.session) {
+        goToTracker();
+      } else {
+        goToLoginWithError('Could not establish a session. Try requesting a new magic link.');
+      }
+    }, 4000);
   }
 
   handleCallback();
