@@ -1,0 +1,59 @@
+---
+import AppLayout from '../../layouts/AppLayout.astro';
+---
+
+<AppLayout title="Signing you in">
+  <div class="mx-auto max-w-md px-8 py-24 text-center">
+    <p class="kicker mb-3">PLEASE WAIT</p>
+    <h1 class="text-2xl font-semibold mb-3 text-text">Signing you in</h1>
+    <p class="text-text-2 text-sm">
+      If this takes more than a few seconds, your link may have expired.
+    </p>
+    <noscript>
+      <p class="mt-6 text-sm text-status-blocked">
+        JavaScript is required to complete sign in. Please enable it and reopen the link.
+      </p>
+    </noscript>
+  </div>
+</AppLayout>
+
+<script>
+  import { supabase } from '../../lib/supabase';
+
+  /*
+    Magic link callback handler.
+
+    PKCE flow: Supabase redirects here with ?code=... in the query. We
+    exchange it for a session, then send the user on to /tracker.
+
+    Errors (expired link, bad code, etc) bounce back to /login with an
+    encoded error message that LoginForm displays.
+  */
+  async function handleCallback() {
+    const url = new URL(window.location.href);
+
+    const errorDescription =
+      url.searchParams.get('error_description') ||
+      url.hash.match(/error_description=([^&]+)/)?.[1];
+    if (errorDescription) {
+      window.location.href = '/login?error=' + encodeURIComponent(decodeURIComponent(errorDescription));
+      return;
+    }
+
+    const code = url.searchParams.get('code');
+    if (code) {
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error) {
+        window.location.href = '/login?error=' + encodeURIComponent(error.message);
+        return;
+      }
+    }
+
+    const { data } = await supabase.auth.getSession();
+    window.location.href = data.session
+      ? '/tracker'
+      : '/login?error=' + encodeURIComponent('Could not establish a session. Try requesting a new magic link.');
+  }
+
+  handleCallback();
+</script>
