@@ -6,6 +6,7 @@ import { KanbanBoard } from './tracker/KanbanBoard';
 import { PipelineTable } from './tracker/PipelineTable';
 import { PartnerNetwork } from './tracker/PartnerNetwork';
 import { SectionHead } from './tracker/StatusPill';
+import { UpcomingPanel } from './advocacy/UpcomingPanel';
 import { useAuth } from './AuthGate';
 
 /*
@@ -18,6 +19,10 @@ export function TrackerPage() {
     <PageShell active="tracker">
       <div className="px-8 py-8">
         <Hero />
+
+        <div className="mt-8">
+          <UpcomingPanel />
+        </div>
 
         <SectionWrap id="pillars">
           <SectionHead
