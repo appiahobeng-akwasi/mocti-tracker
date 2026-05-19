@@ -11,7 +11,7 @@ export function AdminPage() {
         <p className="text-[14px] text-text-2">Welcome, admin,</p>
         <h1 className="text-[34px] font-extrabold tracking-[-0.02em] text-text">Admin</h1>
         <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-text-2">
-          Tools that only admins can see. Workstreams and pipeline rows are edited
+          Tools that only admins can see. Activities and pipeline rows are edited
           inline on the tracker; anything that affects the network graph happens here.
         </p>
 
@@ -23,8 +23,10 @@ export function AdminPage() {
             available
           />
           <AdminCard
-            title="User management"
-            description="Promote viewers to admin. Lands once the four seed users are wired in."
+            href="/admin/users"
+            title="User assignments"
+            description="Add users to the whitelist, set their role, and assign them to one or more workstreams. Drives the per-user weekly briefing."
+            available
           />
           <AdminCard
             href="/advocacy/calendar"

@@ -12,11 +12,12 @@ import type { Tables } from '../../../lib/database.types';
   - Vercel attaches Authorization: Bearer <CRON_SECRET> so we can confirm
     the call really came from the platform.
   - The endpoint queries Supabase for:
-      * recognised days in the next 14 days
-      * principal moments in the next 21 days
-      * workstreams at_risk or blocked across the four pillars
-  - It composes a single HTML+text payload and sends one email per admin
-    profile via Resend, writing a row into alert_log for each.
+      * recognised days in the next 14 days  (cross-cutting, everyone gets them)
+      * principal moments in the next 21 days (cross-cutting, everyone gets them)
+      * activities at_risk or blocked         (filtered per recipient to their
+        assigned workstreams in public.profile_workstreams)
+  - For each profile we compose a per-recipient HTML + text payload, send via
+    Resend, and log to public.alert_log.
 
   Local testing: hit the endpoint with the right Authorization header. The
   endpoint is also reachable in dev via `pnpm dev` because Astro server
@@ -69,7 +70,7 @@ export const GET: APIRoute = async ({ request }) => {
   const plus14 = format(addDays(today, 14), 'yyyy-MM-dd');
   const plus21 = format(addDays(today, 21), 'yyyy-MM-dd');
 
-  const [daysR, momentsR, atRiskR, pillarsR, adminsR] = await Promise.all([
+  const [daysR, momentsR, atRiskR, pillarsR, profilesR, assignmentsR] = await Promise.all([
     supabaseAdmin
       .from('recognised_days')
       .select('*')
@@ -89,14 +90,17 @@ export const GET: APIRoute = async ({ request }) => {
       .order('pillar_id')
       .order('sort_order'),
     supabaseAdmin.from('pillars').select('*').order('id'),
-    supabaseAdmin
-      .from('profiles')
-      .select('id,email,full_name,role')
-      .eq('role', 'admin'),
+    supabaseAdmin.from('profiles').select('id,email,full_name,role'),
+    supabaseAdmin.from('profile_workstreams').select('profile_id, pillar_id'),
   ]);
 
   const firstError =
-    daysR.error ?? momentsR.error ?? atRiskR.error ?? pillarsR.error ?? adminsR.error;
+    daysR.error ??
+    momentsR.error ??
+    atRiskR.error ??
+    pillarsR.error ??
+    profilesR.error ??
+    assignmentsR.error;
   if (firstError) {
     return new Response(JSON.stringify({ ok: false, error: firstError.message }), {
       status: 500,
@@ -104,45 +108,70 @@ export const GET: APIRoute = async ({ request }) => {
     });
   }
 
-  const data = {
+  // Build per-profile workstream lookup.
+  const wsByProfile = new Map<string, Set<string>>();
+  for (const row of assignmentsR.data ?? []) {
+    const set = wsByProfile.get(row.profile_id) ?? new Set<string>();
+    set.add(row.pillar_id);
+    wsByProfile.set(row.profile_id, set);
+  }
+
+  const shared = {
     today: todayIso,
     weekOf: format(today, 'd MMMM yyyy'),
     days: daysR.data ?? [],
     moments: momentsR.data ?? [],
-    needAttention: atRiskR.data ?? [],
+    allAttention: atRiskR.data ?? [],
     pillars: pillarsR.data ?? [],
-    admins: (adminsR.data ?? []) as Profile[],
   };
 
-  const subject = `MOCTI Advocacy Week of ${data.weekOf}`;
-  const html = renderHtml(data);
-  const text = renderText(data);
-
+  const profiles = (profilesR.data ?? []) as Profile[];
+  const subject = `MOCTI Advocacy Week of ${shared.weekOf}`;
   const resendKey = import.meta.env.RESEND_API_KEY;
   const fromAddress = import.meta.env.RESEND_FROM_EMAIL ?? 'onboarding@resend.dev';
 
-  // If the Resend key is not configured (e.g. during local development),
-  // return the payload so the operator can eyeball it without sending mail.
+  // Compose per-recipient payloads.
+  const payloads = profiles
+    .filter((p) => p.email)
+    .map((p) => {
+      const assigned = wsByProfile.get(p.id) ?? new Set<string>();
+      const needAttention =
+        assigned.size === 0
+          ? []
+          : shared.allAttention.filter((w) => assigned.has(w.pillar_id));
+      const data: DigestData = {
+        recipient: p,
+        assignedPillarIds: [...assigned],
+        ...shared,
+        needAttention,
+      };
+      return { profile: p, data };
+    });
+
+  // Dry-run mode when Resend isn't configured: return what would have been sent.
   if (!resendKey) {
     return new Response(
       JSON.stringify({
         ok: true,
         dryRun: true,
-        reason: 'RESEND_API_KEY is not set; email was composed but not sent.',
+        reason: 'RESEND_API_KEY is not set; emails were composed but not sent.',
         subject,
-        recipients: data.admins.map((a) => a.email),
-        textPreview: text,
+        recipients: payloads.map((x) => ({
+          email: x.profile.email,
+          assigned: x.data.assignedPillarIds,
+          activitiesShown: x.data.needAttention.length,
+        })),
       }),
       { headers: { 'content-type': 'application/json' } },
     );
   }
 
-  if (data.admins.length === 0) {
+  if (payloads.length === 0) {
     return new Response(
       JSON.stringify({
         ok: true,
         sent: 0,
-        reason: 'No admin recipients in public.profiles.',
+        reason: 'No profiles to email.',
       }),
       { headers: { 'content-type': 'application/json' } },
     );
@@ -152,26 +181,29 @@ export const GET: APIRoute = async ({ request }) => {
   const sentTo: string[] = [];
   const errors: { email: string; error: string }[] = [];
 
-  for (const admin of data.admins) {
-    if (!admin.email) continue;
+  for (const { profile, data } of payloads) {
+    const html = renderHtml(data);
+    const text = renderText(data);
+
     const { error } = await resend.emails.send({
       from: fromAddress,
-      to: admin.email,
+      to: profile.email,
       subject,
       html,
       text,
     });
     if (error) {
-      errors.push({ email: admin.email, error: error.message ?? String(error) });
+      errors.push({ email: profile.email, error: error.message ?? String(error) });
       continue;
     }
-    sentTo.push(admin.email);
+    sentTo.push(profile.email);
     await supabaseAdmin.from('alert_log').insert({
-      user_id: admin.id,
+      user_id: profile.id,
       alert_type: 'weekly_digest',
       payload: {
         subject,
         weekOf: data.weekOf,
+        assigned: data.assignedPillarIds,
         counts: {
           days: data.days.length,
           moments: data.moments.length,
@@ -192,13 +224,15 @@ export const GET: APIRoute = async ({ request }) => {
 // -----------------------------------------------------------------------------
 
 interface DigestData {
+  recipient: Profile;
+  assignedPillarIds: string[];
   today: string;
   weekOf: string;
   days: RecognisedDay[];
   moments: PrincipalMoment[];
-  needAttention: Workstream[];
+  allAttention: Workstream[]; // unfiltered, for diagnostic
+  needAttention: Workstream[]; // filtered to the recipient's workstreams
   pillars: Pillar[];
-  admins: Profile[];
 }
 
 function siteUrl(): string {
@@ -214,8 +248,23 @@ function escapeHtml(s: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function workstreamsTagline(d: DigestData): string {
+  const pillarById = new Map(d.pillars.map((p) => [p.id, p]));
+  if (d.assignedPillarIds.length === 0) {
+    return 'No workstreams assigned yet — visit /account to set them.';
+  }
+  const names = d.assignedPillarIds
+    .map((id) => pillarById.get(id)?.name)
+    .filter(Boolean) as string[];
+  return `Your workstreams: ${names.join(' · ')}`;
+}
+
 function renderHtml(d: DigestData): string {
   const site = siteUrl();
+  const greeting = d.recipient.full_name
+    ? `Hi ${escapeHtml(d.recipient.full_name.split(' ')[0])},`
+    : 'Hi,';
+
   const dayRows = d.days
     .map((day) => {
       const formats = (day.product_formats ?? [])
@@ -278,6 +327,11 @@ function renderHtml(d: DigestData): string {
     })
     .join('');
 
+  const attentionEmpty =
+    d.assignedPillarIds.length === 0
+      ? `<p style="margin:0 0 8px;color:#5b6478;font-size:13px;">You don't have any workstreams assigned yet. <a href="${site}/account" style="color:#2563eb;">Visit /account</a> to pick the streams you're on.</p>`
+      : `<p style="margin:0 0 8px;color:#5b6478;font-size:13px;">No activities flagged in your workstreams. Nice.</p>`;
+
   return `<!doctype html>
 <html><body style="margin:0;padding:0;background:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,'Manrope',sans-serif;color:#1c2434;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f6fb;padding:32px 16px;">
@@ -288,6 +342,7 @@ function renderHtml(d: DigestData): string {
             <td style="padding:24px 28px;border-bottom:1px solid #e4e7ef;background:#1b2a4e;color:#e8ecf4;">
               <p style="margin:0 0 4px;font-family:monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:#a3acc4;">MOCTI · Sierra Leone</p>
               <h1 style="margin:0;font-size:22px;font-weight:700;letter-spacing:-0.01em;">Advocacy Week of ${escapeHtml(d.weekOf)}</h1>
+              <p style="margin:8px 0 0;font-size:12.5px;color:#a3acc4;">${escapeHtml(greeting)} ${escapeHtml(workstreamsTagline(d))}</p>
             </td>
           </tr>
 
@@ -302,8 +357,8 @@ function renderHtml(d: DigestData): string {
           </td></tr>
 
           <tr><td style="padding:24px 28px;">
-            <h2 style="margin:0 0 12px;font-size:14px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#1c2434;">Workstreams needing attention</h2>
-            ${attentionRows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #eef0f5;">${attentionRows}</table>` : `<p style="margin:0 0 8px;color:#5b6478;font-size:13px;">No workstreams flagged as at risk or blocked. Nice.</p>`}
+            <h2 style="margin:0 0 12px;font-size:14px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#1c2434;">Activities needing attention</h2>
+            ${attentionRows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #eef0f5;">${attentionRows}</table>` : attentionEmpty}
           </td></tr>
 
           <tr><td style="padding:8px 28px 24px;">
@@ -312,7 +367,7 @@ function renderHtml(d: DigestData): string {
           </td></tr>
 
           <tr><td style="padding:14px 28px;border-top:1px solid #e4e7ef;background:#f0f3f9;font-family:monospace;font-size:11px;color:#8d97ac;">
-            Weekly digest · sent every Monday 07:00 Africa/Freetown.
+            Weekly digest · sent every Monday 07:00 Africa/Freetown. Update your workstreams at <a href="${site}/account" style="color:#5b6478;">/account</a>.
           </td></tr>
         </table>
       </td>
@@ -325,6 +380,8 @@ function renderText(d: DigestData): string {
   const site = siteUrl();
   const lines: string[] = [];
   lines.push(`MOCTI Advocacy · Week of ${d.weekOf}`);
+  const tagline = workstreamsTagline(d);
+  if (tagline) lines.push(tagline);
   lines.push('');
 
   lines.push('RECOGNISED DAYS · next 14 days');
@@ -358,8 +415,10 @@ function renderText(d: DigestData): string {
   }
   lines.push('');
 
-  lines.push('WORKSTREAMS NEEDING ATTENTION');
-  if (d.needAttention.length === 0) {
+  lines.push('ACTIVITIES NEEDING ATTENTION (your workstreams)');
+  if (d.assignedPillarIds.length === 0) {
+    lines.push('  (no workstreams assigned — set them at /account)');
+  } else if (d.needAttention.length === 0) {
     lines.push('  (none, nice)');
   } else {
     const pillarById = new Map(d.pillars.map((p) => [p.id, p]));
@@ -374,5 +433,6 @@ function renderText(d: DigestData): string {
 
   lines.push(`Tracker:  ${site}/tracker`);
   lines.push(`Calendar: ${site}/advocacy/calendar`);
+  lines.push(`Account:  ${site}/account`);
   return lines.join('\n');
 }

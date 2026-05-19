@@ -1,7 +1,7 @@
 // =============================================================================
 // Auto-generated types for the mocti-tracker Supabase project.
 //
-// Source: `mcp__supabase__generate_typescript_types` on 2026-05-18.
+// Source: `mcp__supabase__generate_typescript_types` on 2026-05-19.
 // To refresh after a schema change, run the MCP tool again or
 //   `supabase gen types typescript --project-id oijfuzxtewsszbuehojo > app/src/lib/database.types.ts`
 // using the Supabase CLI. Do not edit by hand.
@@ -16,6 +16,8 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "14.5"
   }
@@ -52,6 +54,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      allowed_emails: {
+        Row: {
+          created_at: string
+          default_workstreams: string[]
+          email: string
+          full_name: string | null
+          note: string | null
+          role: string
+        }
+        Insert: {
+          created_at?: string
+          default_workstreams?: string[]
+          email: string
+          full_name?: string | null
+          note?: string | null
+          role?: string
+        }
+        Update: {
+          created_at?: string
+          default_workstreams?: string[]
+          email?: string
+          full_name?: string | null
+          note?: string | null
+          role?: string
+        }
+        Relationships: []
       }
       network_links: {
         Row: {
@@ -267,6 +296,39 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      profile_workstreams: {
+        Row: {
+          created_at: string
+          pillar_id: string
+          profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          pillar_id: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          pillar_id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_workstreams_pillar_id_fkey"
+            columns: ["pillar_id"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_workstreams_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {

@@ -18,6 +18,7 @@ export function TrackerPage() {
   return (
     <PageShell active="tracker">
       <div className="px-8 py-8">
+        <AssignmentNag />
         <Hero />
 
         <div className="mt-8">
@@ -26,9 +27,9 @@ export function TrackerPage() {
 
         <SectionWrap id="pillars">
           <SectionHead
-            kicker="01 · Pillar Workplan"
-            title="Active workstreams across the four pillars"
-            meta="Switch views: pillar · status · list · timeline · owner"
+            kicker="01 · Workstreams"
+            title="Active activities across the four workstreams"
+            meta="Switch views: workstream · status · list · timeline · owner"
           />
           <WorkplanView />
         </SectionWrap>
@@ -46,7 +47,7 @@ export function TrackerPage() {
           <SectionHead
             kicker="03 · Partner Ecosystem"
             title="Who is connected to what"
-            meta="65 partners across the four pillars"
+            meta="65 partners across the four workstreams"
           />
           <PartnerSection />
         </SectionWrap>
@@ -65,6 +66,47 @@ function SectionWrap({ children, id }: { children: ReactNode; id?: string }) {
     <section id={id} className="mt-12 first:mt-0">
       {children}
     </section>
+  );
+}
+
+function AssignmentNag() {
+  const { workstreams } = useAuth();
+  if (workstreams.length > 0) return null;
+  return (
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-accent/30 bg-accent/5 px-4 py-3">
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+          </svg>
+        </span>
+        <div>
+          <p className="text-[13.5px] font-bold text-text">Pick your workstreams</p>
+          <p className="text-[12.5px] leading-relaxed text-text-2">
+            Tell us which of the four workstreams you're on, and we'll only alert you
+            about activities in those streams.
+          </p>
+        </div>
+      </div>
+      <a
+        href="/account"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-[12.5px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
+      >
+        Open account
+      </a>
+    </div>
   );
 }
 
@@ -125,7 +167,7 @@ function Hero() {
         <p className="text-[14px] text-text-2">Welcome back, {greetingName},</p>
         <h1 className="text-[34px] font-extrabold tracking-[-0.02em] text-text">Digital Delivery Tracker</h1>
         <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-text-2">
-          One view across the four pillars, the fundraising pipeline, and the partner
+          One view across the four workstreams, the fundraising pipeline, and the partner
           network. Updated as the team works.
         </p>
       </div>
@@ -138,7 +180,7 @@ function Hero() {
           icon={<HandshakeIcon />}
         />
         <KpiCard
-          label="Workstreams in Flight"
+          label="Activities in Flight"
           value={kpis?.workstreamsInFlight}
           gradient="from-emerald-400 to-green-600"
           icon={<BriefcaseIcon />}
@@ -223,7 +265,7 @@ function HandshakeIcon() {
 }
 
 function BriefcaseIcon() {
-  // Activity / pulse — workstreams in flight = work with a heartbeat.
+  // Activity / pulse — activities in flight = work with a heartbeat.
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d="M22 12h-4l-3 9L9 3l-3 9H2" />

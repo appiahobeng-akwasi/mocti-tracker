@@ -38,3 +38,34 @@ export async function fetchRole(userId: string): Promise<Role> {
   if (error || !data) return 'viewer';
   return data.role === 'admin' ? 'admin' : 'viewer';
 }
+
+/*
+  Looks up the calling user's profile row. Returns null if no profile exists,
+  which is the signal that the email is not on the whitelist (the
+  handle_new_user trigger only creates a profile for allowed emails).
+*/
+export async function fetchProfile(userId: string) {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('id, email, full_name, role')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return data;
+}
+
+/*
+  Pulls the workstreams (pillar ids) assigned to a profile. Returns an empty
+  array if none are assigned; callers can use that to show the first-sign-in
+  nag.
+*/
+export async function fetchAssignedWorkstreams(userId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('profile_workstreams')
+    .select('pillar_id')
+    .eq('profile_id', userId);
+
+  if (error || !data) return [];
+  return data.map((r) => r.pillar_id);
+}

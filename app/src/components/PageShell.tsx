@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AuthGate, useAuth } from './AuthGate';
 import { NavSidebar } from './NavSidebar';
+import { ThemeToggle } from './ThemeToggle';
 
-type ActiveNav = 'tracker' | 'advocacy' | 'admin';
+type ActiveNav = 'tracker' | 'advocacy' | 'admin' | 'account';
 
 interface PageShellProps {
   children: ReactNode;
@@ -122,6 +123,7 @@ function TopBar({
           >
             {role}
           </span>
+          <ThemeToggle />
         </div>
       </div>
     </header>

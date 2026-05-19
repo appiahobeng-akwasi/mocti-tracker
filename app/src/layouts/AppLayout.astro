@@ -18,6 +18,26 @@ const { title = 'MOCTI Delivery Tracker' } = Astro.props;
     <title>{title}</title>
 
     <!--
+      Theme bootstrap. Reads the persisted preference from localStorage (or
+      falls back to the OS preference) and slaps the `dark` class onto
+      <html> before React mounts. Inlined to avoid a flash of the wrong
+      theme on first paint.
+    -->
+    <script is:inline>
+      (function () {
+        try {
+          var pref = localStorage.getItem('mocti-theme') || 'system';
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var dark = pref === 'dark' || (pref === 'system' && prefersDark);
+          if (dark) document.documentElement.classList.add('dark');
+          else document.documentElement.classList.remove('dark');
+        } catch (e) {
+          // localStorage might throw in private mode; just no-op.
+        }
+      })();
+    </script>
+
+    <!--
       Fonts: Manrope (sans) + JetBrains Mono (mono), loaded from the Google
       Fonts CDN. The preconnect hints shave a round-trip off the first
       load; display=swap renders fallback text while the webfont downloads.

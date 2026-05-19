@@ -8,11 +8,18 @@
 */
 
 /*
-  MOCTI design tokens. As of the Step 4 review Akwasi pivoted the visual
-  language from the prototype's dark/amber aesthetic to a Logistix-style
-  light theme with a dark navy sidebar. Token names are kept stable so the
-  component tree did not need a sweep of class renames; only the values
-  flipped. New tokens were added for the sidebar surfaces and KPI gradients.
+  Class-based dark mode. AppLayout.astro adds the `dark` class to <html>
+  before any React mounts, so we never get a flash of the wrong theme.
+*/
+@variant dark (&:where(.dark, .dark *));
+
+/*
+  MOCTI design tokens. Originally pivoted from the prototype's dark/amber
+  aesthetic to a Logistix-style light theme with a dark navy sidebar. Token
+  names are kept stable so the component tree didn't need a sweep of class
+  renames; only the values flip. Dark-mode overrides live in the .dark block
+  below; the sidebar is intentionally identical in both modes because it's a
+  "permanent dark surface" by design.
 */
 @theme {
   /* Surfaces */
@@ -39,7 +46,7 @@
   --color-status-blocked: #ef4444;
   --color-status-done: #3b82f6;
 
-  /* Dark navy sidebar */
+  /* Dark navy sidebar (same in light + dark mode) */
   --color-sidebar: #1b2a4e;
   --color-sidebar-2: #243358;
   --color-sidebar-text: #e8ecf4;
@@ -51,6 +58,29 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   --tracking-display: -0.02em;
+}
+
+/*
+  Dark mode overrides. We flip the bg / surface / text / border tokens and
+  leave the brand + status palette alone. The sidebar already lives in a
+  dark navy so its tokens are unchanged.
+*/
+:where(.dark) {
+  --color-bg: #0c1424;
+  --color-surface: #151d33;
+  --color-surface-2: #1c2745;
+  --color-surface-3: #243156;
+  --color-border: #2a385f;
+  --color-border-soft: #1f2b4a;
+
+  --color-text: #f1f4fb;
+  --color-text-2: #b5bed5;
+  --color-muted: #7782a0;
+  --color-dim: #4c5673;
+
+  /* The brand accent stays vivid; the secondary accent gets a touch brighter
+     so links on the dark canvas don't go washed out. */
+  --color-accent-2: #5bc8ff;
 }
 
 @layer base {
@@ -104,5 +134,8 @@
     border: 1px solid var(--color-border);
     border-radius: 8px;
     box-shadow: 0 1px 2px rgba(28, 36, 52, 0.04), 0 1px 1px rgba(28, 36, 52, 0.02);
+  }
+  :where(.dark) .card {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 1px rgba(0, 0, 0, 0.2);
   }
 }

@@ -32,3 +32,7 @@ pnpm-debug.log*
 # Supabase local dev
 **/supabase/.branches
 **/supabase/.temp
+
+# Stray source assets that ended up at the repo root during logo work.
+# The shipped logo lives at app/public/mocti-logo.png.
+mcti-logo-full-landscape-png-*.png

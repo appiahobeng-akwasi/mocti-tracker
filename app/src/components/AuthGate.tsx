@@ -1,11 +1,14 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-import { fetchRole, signOut, type Role } from '../lib/auth';
+import { fetchAssignedWorkstreams, fetchProfile, signOut, type Role } from '../lib/auth';
 
 interface AuthState {
   session: Session;
   role: Role;
+  fullName: string | null;
+  workstreams: string[];
+  refreshWorkstreams: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -24,18 +27,35 @@ interface AuthGateProps {
   requireAdmin?: boolean;
 }
 
+interface CoreAuth {
+  session: Session;
+  role: Role;
+  fullName: string | null;
+  workstreams: string[];
+}
+
 /*
   AuthGate is the top-level wrapper for every protected page. On mount it
   checks the Supabase session, redirects unauthenticated users to /login,
-  fetches their role from public.profiles, and provides the {session, role,
-  signOut} tuple to the page via the AuthContext.
+  fetches their profile from public.profiles, and exposes session + role +
+  workstream assignments via AuthContext.
 
-  Pass requireAdmin to show a friendly 403 to viewer-role users (used on
-  /admin and on admin-only sub-routes in later steps).
+  Whitelist enforcement lives here: the handle_new_user trigger only creates
+  a profile for emails listed in public.allowed_emails, so a signed-in user
+  without a profile is treated as "not allowed". They see a friendly screen
+  and are signed out.
 */
 export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
   const [loading, setLoading] = useState(true);
-  const [authState, setAuthState] = useState<AuthState | null>(null);
+  const [core, setCore] = useState<CoreAuth | null>(null);
+  const [denied, setDenied] = useState<{ email: string } | null>(null);
+
+  const refreshWorkstreams = useCallback(async () => {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) return;
+    const ws = await fetchAssignedWorkstreams(data.session.user.id);
+    setCore((prev) => (prev ? { ...prev, workstreams: ws } : prev));
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,10 +69,24 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
         return;
       }
 
-      const role = await fetchRole(data.session.user.id);
+      const profile = await fetchProfile(data.session.user.id);
       if (cancelled) return;
 
-      setAuthState({ session: data.session, role, signOut });
+      if (!profile) {
+        setDenied({ email: data.session.user.email ?? '' });
+        setLoading(false);
+        return;
+      }
+
+      const workstreams = await fetchAssignedWorkstreams(data.session.user.id);
+      if (cancelled) return;
+
+      setCore({
+        session: data.session,
+        role: profile.role === 'admin' ? 'admin' : 'viewer',
+        fullName: profile.full_name,
+        workstreams,
+      });
       setLoading(false);
     }
 
@@ -72,7 +106,7 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
     };
   }, []);
 
-  if (loading || !authState) {
+  if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg">
         <p className="kicker text-muted">Loading</p>
@@ -80,7 +114,50 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
     );
   }
 
-  if (requireAdmin && authState.role !== 'admin') {
+  if (denied) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-bg px-8">
+        <div className="card max-w-md px-10 py-12 text-center">
+          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-status-blocked/10 text-status-blocked">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </div>
+          <p className="kicker mb-2">No access</p>
+          <h1 className="mb-3 text-[22px] font-extrabold text-text">This email isn't on the list</h1>
+          <p className="mb-7 text-[13px] leading-relaxed text-text-2">
+            You signed in with{' '}
+            <span className="font-mono text-text">{denied.email}</span>, but that address has not
+            been added to the MOCTI Tracker whitelist. Ask Akwasi to add you.
+          </p>
+          <div className="flex items-center justify-center gap-5">
+            <button
+              type="button"
+              onClick={signOut}
+              className="kicker text-muted transition-colors hover:text-accent"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!core) return null;
+
+  if (requireAdmin && core.role !== 'admin') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg px-8">
         <div className="card max-w-md px-10 py-12 text-center">
@@ -105,7 +182,7 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
           <h1 className="mb-3 text-[22px] font-extrabold text-text">Admin access required</h1>
           <p className="mb-7 text-[13px] leading-relaxed text-text-2">
             You are signed in as{' '}
-            <span className="font-mono text-text">{authState.session.user.email}</span>{' '}
+            <span className="font-mono text-text">{core.session.user.email}</span>{' '}
             with the viewer role. Ask an admin to elevate your account, or sign out below to
             switch users.
           </p>
@@ -115,7 +192,7 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
             </a>
             <button
               type="button"
-              onClick={() => authState.signOut()}
+              onClick={signOut}
               className="kicker text-muted transition-colors hover:text-accent"
             >
               Sign out
@@ -126,5 +203,6 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
     );
   }
 
-  return <AuthContext.Provider value={authState}>{children}</AuthContext.Provider>;
+  const value: AuthState = { ...core, refreshWorkstreams, signOut };
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

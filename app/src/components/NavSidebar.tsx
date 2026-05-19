@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { Role } from '../lib/auth';
 import { MoctiMark } from './MoctiMark';
 
-type ActiveNav = 'tracker' | 'advocacy' | 'admin';
+type ActiveNav = 'tracker' | 'advocacy' | 'admin' | 'account';
 
 interface NavSidebarProps {
   email: string;
@@ -77,6 +77,9 @@ export function NavSidebar({
         </NavItem>
         <NavItem href="/advocacy" active={active === 'advocacy'} icon={<AdvocacyIcon />}>
           Advocacy
+        </NavItem>
+        <NavItem href="/account" active={active === 'account'} icon={<AccountIcon />}>
+          Account
         </NavItem>
         {role === 'admin' && (
           <NavItem href="/admin" active={active === 'admin'} icon={<AdminIcon />}>
@@ -184,6 +187,25 @@ function AdminIcon() {
     >
       <path d="M12 3 4 6v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V6l-8-3Z" />
       <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+function AccountIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />
     </svg>
   );
 }
