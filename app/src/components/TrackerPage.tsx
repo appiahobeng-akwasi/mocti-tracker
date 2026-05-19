@@ -4,7 +4,7 @@ import { PageShell } from './PageShell';
 import { supabase } from '../lib/supabase';
 import { WorkplanView } from './tracker/workplan/WorkplanView';
 import { PipelineTable } from './tracker/PipelineTable';
-import { PartnerNetwork } from './tracker/PartnerNetwork';
+import { PartnerSection } from './tracker/PartnerSection';
 import { SectionHead } from './tracker/StatusPill';
 import { UpcomingPanel } from './advocacy/UpcomingPanel';
 import { useAuth } from './AuthGate';
@@ -44,11 +44,11 @@ export function TrackerPage() {
 
         <SectionWrap id="network">
           <SectionHead
-            kicker="03 · Partner Network"
+            kicker="03 · Partner Ecosystem"
             title="Who is connected to what"
-            meta="Click any node for details"
+            meta="65 partners across the four pillars"
           />
-          <PartnerNetwork />
+          <PartnerSection />
         </SectionWrap>
 
         <footer className="flex flex-wrap items-center justify-between gap-3 py-6 font-mono text-[11px] text-muted">
