@@ -88,7 +88,7 @@ function NetworkEditor() {
   return (
     <div className="px-8 py-8">
       <p className="text-[14px] text-text-2">Admin · Network editor</p>
-      <h1 className="text-[34px] font-bold tracking-[-0.02em] text-text">
+      <h1 className="text-[34px] font-extrabold tracking-[-0.02em] text-text">
         Manage the partner network
       </h1>
       <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-text-2">

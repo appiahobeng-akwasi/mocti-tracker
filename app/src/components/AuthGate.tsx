@@ -102,7 +102,7 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
             </svg>
           </div>
           <p className="kicker mb-2">403 · Restricted</p>
-          <h1 className="mb-3 text-[22px] font-semibold text-text">Admin access required</h1>
+          <h1 className="mb-3 text-[22px] font-extrabold text-text">Admin access required</h1>
           <p className="mb-7 text-[13px] leading-relaxed text-text-2">
             You are signed in as{' '}
             <span className="font-mono text-text">{authState.session.user.email}</span>{' '}

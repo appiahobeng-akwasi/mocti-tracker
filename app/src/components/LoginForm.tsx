@@ -45,7 +45,7 @@ export function LoginForm() {
           ) : (
             <>
               <p className="kicker mb-2 text-center">Sign in</p>
-              <h2 className="mb-8 text-center text-[20px] font-semibold text-text">
+              <h2 className="mb-8 text-center text-[20px] font-bold text-text">
                 Welcome back
               </h2>
 
@@ -110,7 +110,7 @@ function SentState({ email, onReset }: { email: string; onReset: () => void }) {
         </svg>
       </div>
       <p className="kicker mb-2">Check your inbox</p>
-      <h2 className="mb-3 text-[20px] font-semibold text-text">Magic link sent</h2>
+      <h2 className="mb-3 text-[20px] font-bold text-text">Magic link sent</h2>
       <p className="mb-6 text-[13.5px] leading-relaxed text-text-2">
         Tap the link we sent to <strong className="font-mono text-text">{email}</strong>.
         It signs you in for the next session and expires in an hour.

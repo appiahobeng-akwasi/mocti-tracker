@@ -111,7 +111,7 @@ function DayDetail() {
     return (
       <div className="px-8 py-12">
         <p className="kicker mb-2">404</p>
-        <h1 className="mb-3 text-[24px] font-semibold text-text">Recognised day not found</h1>
+        <h1 className="mb-3 text-[24px] font-extrabold text-text">Recognised day not found</h1>
         <p className="mb-6 text-[13.5px] text-text-2">
           The id in the URL did not match any recognised day in the database.
         </p>
@@ -168,7 +168,7 @@ function DayDetail() {
           <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-accent">
             {format(parseISO(day.date), 'EEEE · d MMMM yyyy')}
           </p>
-          <h1 className="mt-2 text-[34px] font-bold leading-tight tracking-[-0.02em] text-text">
+          <h1 className="mt-2 text-[34px] font-extrabold leading-tight tracking-[-0.02em] text-text">
             {day.name}
           </h1>
           <p className="mt-1 font-mono text-[11px] text-muted">{remainingLabel}</p>

@@ -114,7 +114,7 @@ export function SectionHead({ kicker, title, meta, id }: SectionHeadProps) {
     <div className="mb-7 flex items-end justify-between" id={id}>
       <div>
         <p className="kicker mb-2 text-accent tracking-[0.14em]">{kicker}</p>
-        <h2 className="text-2xl font-semibold tracking-[-0.015em] text-text">{title}</h2>
+        <h2 className="text-2xl font-bold tracking-[-0.015em] text-text">{title}</h2>
       </div>
       {meta && (
         <p className="font-mono text-[11px] text-muted text-right">{meta}</p>

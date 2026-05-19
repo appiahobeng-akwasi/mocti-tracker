@@ -70,11 +70,22 @@
     text-rendering: optimizeLegibility;
   }
 
-  h1,
+  /*
+    Heading weight ladder, set in the base layer so it applies across the
+    app even where component-level Tailwind classes don't override.
+      h1 -> extrabold (800), main headings
+      h2 -> bold (700), section headings
+      h3 -> bold (700), sub headings
+    Body weights default to 400 (set by font-family on body).
+  */
+  h1 {
+    letter-spacing: var(--tracking-display);
+    font-weight: 800;
+  }
   h2,
   h3 {
     letter-spacing: var(--tracking-display);
-    font-weight: 600;
+    font-weight: 700;
   }
 }
 

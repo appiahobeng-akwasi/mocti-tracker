@@ -9,7 +9,7 @@ export function AdminPage() {
     <PageShell active="admin" requireAdmin>
       <div className="px-8 py-8">
         <p className="text-[14px] text-text-2">Welcome, admin,</p>
-        <h1 className="text-[34px] font-bold tracking-[-0.02em] text-text">Admin</h1>
+        <h1 className="text-[34px] font-extrabold tracking-[-0.02em] text-text">Admin</h1>
         <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-text-2">
           Tools that only admins can see. Workstreams and pipeline rows are edited
           inline on the tracker; anything that affects the network graph happens here.
@@ -63,7 +63,7 @@ function AdminCard({
           </span>
         )}
       </div>
-      <h3 className="mt-3 text-[18px] font-semibold text-text">{title}</h3>
+      <h3 className="mt-3 text-[18px] font-bold text-text">{title}</h3>
       <p className="mt-1.5 text-[13px] leading-relaxed text-text-2">{description}</p>
     </>
   );

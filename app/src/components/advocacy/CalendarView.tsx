@@ -138,7 +138,7 @@ function CalendarContent() {
           >
             ← Back to advocacy
           </a>
-          <h1 className="text-[34px] font-bold tracking-[-0.02em] text-text">Calendar</h1>
+          <h1 className="text-[34px] font-extrabold tracking-[-0.02em] text-text">Calendar</h1>
           <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-text-2">
             Recognised days for the next 12 months. Tier is shown by the dots
             before each title (●●● big, ●● medium, ● small). Click any event for

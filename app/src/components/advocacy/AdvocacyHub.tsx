@@ -28,7 +28,7 @@ function AdvocacyContent() {
       <p className="text-[14px] text-text-2">Welcome back, {greetingName},</p>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[34px] font-bold tracking-[-0.02em] text-text">
+          <h1 className="text-[34px] font-extrabold tracking-[-0.02em] text-text">
             Advocacy
           </h1>
           <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-text-2">

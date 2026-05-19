@@ -108,7 +108,7 @@ function MomentDetail() {
     return (
       <div className="px-8 py-12">
         <p className="kicker mb-2">404</p>
-        <h1 className="mb-3 text-[24px] font-semibold text-text">Principal moment not found</h1>
+        <h1 className="mb-3 text-[24px] font-extrabold text-text">Principal moment not found</h1>
         <a href="/advocacy/calendar" className="kicker text-accent hover:opacity-80">
           Back to calendar →
         </a>
@@ -156,7 +156,7 @@ function MomentDetail() {
           <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-accent">
             {dateLabel}
           </p>
-          <h1 className="mt-2 text-[34px] font-bold leading-tight tracking-[-0.02em] text-text">
+          <h1 className="mt-2 text-[34px] font-extrabold leading-tight tracking-[-0.02em] text-text">
             {moment.event_name}
           </h1>
           <p className="mt-1 text-[15px] text-text-2">{moment.principal}</p>

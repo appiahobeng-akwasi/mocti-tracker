@@ -123,7 +123,7 @@ function Hero() {
     <div>
       <div className="flex flex-col gap-1">
         <p className="text-[14px] text-text-2">Welcome back, {greetingName},</p>
-        <h1 className="text-[34px] font-bold tracking-[-0.02em] text-text">Digital Delivery Tracker</h1>
+        <h1 className="text-[34px] font-extrabold tracking-[-0.02em] text-text">Digital Delivery Tracker</h1>
         <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-text-2">
           One view across the four pillars, the fundraising pipeline, and the partner
           network. Updated as the team works.

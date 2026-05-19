@@ -77,7 +77,7 @@ export function Modal({ open, onClose, title, subtitle, children, size = 'md' }:
       >
         <header className="flex items-start justify-between gap-4 border-b border-border bg-surface-2 px-6 py-4">
           <div className="min-w-0">
-            <h2 id="modal-title" className="text-[18px] font-semibold text-text">
+            <h2 id="modal-title" className="text-[18px] font-bold text-text">
               {title}
             </h2>
             {subtitle && (
