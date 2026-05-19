@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { addDays, format, parseISO, subDays } from 'date-fns';
 import { PageShell } from '../PageShell';
+import { useAuth } from '../AuthGate';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
+import { PrincipalMomentEditModal } from '../admin/PrincipalMomentEditModal';
 
 type PrincipalMoment = Tables<'principal_moments'>;
 type RecognisedDay = Tables<'recognised_days'>;
@@ -23,10 +25,67 @@ export function MomentDetailPage() {
 }
 
 function MomentDetail() {
+  const { role } = useAuth();
+  const isAdmin = role === 'admin';
   const [moment, setMoment] = useState<PrincipalMoment | null>(null);
   const [related, setRelated] = useState<RecognisedDay[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+
+  const load = useCallback(async (momentId: string) => {
+    const { data, error } = await supabase
+      .from('principal_moments')
+      .select('*')
+      .eq('id', momentId)
+      .maybeSingle();
+    if (error) {
+      setError(error.message);
+      return;
+    }
+    if (!data) {
+      setNotFound(true);
+      return;
+    }
+    setMoment(data);
+
+    // Pull days within +/- 7 days of the moment date, plus any explicitly
+    // linked via related_day_ids. Merge and dedupe.
+    const from = format(subDays(parseISO(data.date), 7), 'yyyy-MM-dd');
+    const to = format(addDays(parseISO(data.date), 7), 'yyyy-MM-dd');
+    const ids = data.related_day_ids ?? [];
+
+    const windowR = await supabase
+      .from('recognised_days')
+      .select('*')
+      .gte('date', from)
+      .lte('date', to)
+      .order('date');
+    if (windowR.error) {
+      setError(windowR.error.message);
+      return;
+    }
+
+    let linkedRows: RecognisedDay[] = [];
+    if (ids.length > 0) {
+      const linkedR = await supabase.from('recognised_days').select('*').in('id', ids);
+      if (linkedR.error) {
+        setError(linkedR.error.message);
+        return;
+      }
+      linkedRows = linkedR.data ?? [];
+    }
+
+    const seen = new Set<string>();
+    const merged: RecognisedDay[] = [];
+    for (const d of [...(windowR.data ?? []), ...linkedRows]) {
+      if (seen.has(d.id)) continue;
+      seen.add(d.id);
+      merged.push(d);
+    }
+    merged.sort((a, b) => a.date.localeCompare(b.date));
+    setRelated(merged);
+  }, []);
 
   useEffect(() => {
     const id = new URL(window.location.href).searchParams.get('id');
@@ -34,41 +93,16 @@ function MomentDetail() {
       setNotFound(true);
       return;
     }
-    let cancelled = false;
-    async function load(momentId: string) {
-      const { data, error } = await supabase
-        .from('principal_moments')
-        .select('*')
-        .eq('id', momentId)
-        .maybeSingle();
-      if (cancelled) return;
-      if (error) {
-        setError(error.message);
-        return;
-      }
-      if (!data) {
-        setNotFound(true);
-        return;
-      }
-      setMoment(data);
-
-      // Related recognised days: ±7 days around the moment's start date.
-      const from = format(subDays(parseISO(data.date), 7), 'yyyy-MM-dd');
-      const to = format(addDays(parseISO(data.date), 7), 'yyyy-MM-dd');
-      const daysR = await supabase
-        .from('recognised_days')
-        .select('*')
-        .gte('date', from)
-        .lte('date', to)
-        .order('date');
-      if (cancelled) return;
-      setRelated(daysR.data ?? []);
-    }
     load(id);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  }, [load]);
+
+  function handleSaved(savedId?: string) {
+    if (!savedId) {
+      window.location.href = '/advocacy/calendar';
+      return;
+    }
+    load(savedId);
+  }
 
   if (notFound) {
     return (
@@ -117,11 +151,35 @@ function MomentDetail() {
         ← Calendar
       </a>
 
-      <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-accent">{dateLabel}</p>
-      <h1 className="mt-2 text-[34px] font-bold leading-tight tracking-[-0.02em] text-text">
-        {moment.event_name}
-      </h1>
-      <p className="mt-1 text-[15px] text-text-2">{moment.principal}</p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-accent">
+            {dateLabel}
+          </p>
+          <h1 className="mt-2 text-[34px] font-bold leading-tight tracking-[-0.02em] text-text">
+            {moment.event_name}
+          </h1>
+          <p className="mt-1 text-[15px] text-text-2">{moment.principal}</p>
+        </div>
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => setEditOpen(true)}
+            className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-sm shadow-accent/30 transition-opacity hover:opacity-90"
+          >
+            <PencilIcon />
+            Edit
+          </button>
+        )}
+      </div>
+
+      <PrincipalMomentEditModal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        mode="edit"
+        moment={moment}
+        onSaved={handleSaved}
+      />
 
       <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="space-y-6">
@@ -190,5 +248,24 @@ function DetailRow({
         {value}
       </span>
     </div>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+      <path d="m15 5 4 4" />
+    </svg>
   );
 }

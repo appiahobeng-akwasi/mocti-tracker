@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import listPlugin from '@fullcalendar/list';
@@ -6,8 +6,11 @@ import multiMonthPlugin from '@fullcalendar/multimonth';
 import interactionPlugin from '@fullcalendar/interaction';
 import type { EventInput, EventClickArg } from '@fullcalendar/core';
 import { PageShell } from '../PageShell';
+import { useAuth } from '../AuthGate';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
+import { RecognisedDayEditModal } from '../admin/RecognisedDayEditModal';
+import { PrincipalMomentEditModal } from '../admin/PrincipalMomentEditModal';
 
 type RecognisedDay = Tables<'recognised_days'>;
 type PrincipalMoment = Tables<'principal_moments'>;
@@ -56,32 +59,32 @@ export function CalendarPage() {
 }
 
 function CalendarContent() {
+  const { role } = useAuth();
+  const isAdmin = role === 'admin';
   const [days, setDays] = useState<RecognisedDay[] | null>(null);
   const [moments, setMoments] = useState<PrincipalMoment[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<ViewKey>('dayGridMonth');
   const [showMoments, setShowMoments] = useState(true);
+  const [addDayOpen, setAddDayOpen] = useState(false);
+  const [addMomentOpen, setAddMomentOpen] = useState(false);
+
+  const load = useCallback(async () => {
+    const [daysR, momentsR] = await Promise.all([
+      supabase.from('recognised_days').select('*').order('date'),
+      supabase.from('principal_moments').select('*').order('date'),
+    ]);
+    if (daysR.error || momentsR.error) {
+      setError(daysR.error?.message ?? momentsR.error?.message ?? 'Unknown error');
+      return;
+    }
+    setDays(daysR.data ?? []);
+    setMoments(momentsR.data ?? []);
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      const [daysR, momentsR] = await Promise.all([
-        supabase.from('recognised_days').select('*').order('date'),
-        supabase.from('principal_moments').select('*').order('date'),
-      ]);
-      if (cancelled) return;
-      if (daysR.error || momentsR.error) {
-        setError(daysR.error?.message ?? momentsR.error?.message ?? 'Unknown error');
-        return;
-      }
-      setDays(daysR.data ?? []);
-      setMoments(momentsR.data ?? []);
-    }
     load();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  }, [load]);
 
   const events = useMemo<EventInput[]>(() => {
     const dayEvents: EventInput[] =
@@ -143,7 +146,7 @@ function CalendarContent() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex gap-1 rounded-md border border-border bg-surface p-1">
             {VIEW_BUTTONS.map((b) => (
               <button
@@ -170,8 +173,40 @@ function CalendarContent() {
             />
             <span className="font-mono uppercase tracking-[0.08em]">Principal moments</span>
           </label>
+
+          {isAdmin && (
+            <>
+              <button
+                type="button"
+                onClick={() => setAddDayOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-border px-3 py-2 text-[12px] font-medium text-text-2 transition-colors hover:border-accent hover:bg-accent/5 hover:text-accent"
+              >
+                <PlusIcon /> Add day
+              </button>
+              <button
+                type="button"
+                onClick={() => setAddMomentOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-border px-3 py-2 text-[12px] font-medium text-text-2 transition-colors hover:border-accent hover:bg-accent/5 hover:text-accent"
+              >
+                <PlusIcon /> Add moment
+              </button>
+            </>
+          )}
         </div>
       </div>
+
+      <RecognisedDayEditModal
+        open={addDayOpen}
+        onClose={() => setAddDayOpen(false)}
+        mode="create"
+        onSaved={() => load()}
+      />
+      <PrincipalMomentEditModal
+        open={addMomentOpen}
+        onClose={() => setAddMomentOpen(false)}
+        mode="create"
+        onSaved={() => load()}
+      />
 
       <Legend showMoments={showMoments} />
 
@@ -238,4 +273,23 @@ function addOneDay(iso: string): string {
   const d = new Date(iso);
   d.setDate(d.getDate() + 1);
   return d.toISOString().slice(0, 10);
+}
+
+function PlusIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </svg>
+  );
 }

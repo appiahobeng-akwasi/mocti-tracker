@@ -27,8 +27,10 @@ export function AdminPage() {
             description="Promote viewers to admin. Lands once the four seed users are wired in."
           />
           <AdminCard
-            title="Recognised days"
-            description="Edit messaging angles, lead time, and production status. Lands in Step 7."
+            href="/advocacy/calendar"
+            title="Recognised days editor"
+            description="Edit messaging angles, lead time, production status. Add new days and principal moments. Lives on the calendar."
+            available
           />
           <AdminCard
             title="Digest preferences"

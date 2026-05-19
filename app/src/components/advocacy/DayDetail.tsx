@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { addDays, format, parseISO, subDays } from 'date-fns';
 import { PageShell } from '../PageShell';
+import { useAuth } from '../AuthGate';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import {
@@ -11,6 +12,7 @@ import {
   type ProductionStatus,
 } from './leadTime';
 import { AlertDot } from './LeadTimeBadge';
+import { RecognisedDayEditModal } from '../admin/RecognisedDayEditModal';
 
 type RecognisedDay = Tables<'recognised_days'>;
 type PrincipalMoment = Tables<'principal_moments'>;
@@ -51,10 +53,41 @@ export function DayDetailPage() {
 }
 
 function DayDetail() {
+  const { role } = useAuth();
+  const isAdmin = role === 'admin';
   const [day, setDay] = useState<RecognisedDay | null>(null);
   const [related, setRelated] = useState<PrincipalMoment[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+
+  const load = useCallback(async (dayId: string) => {
+    const { data, error } = await supabase
+      .from('recognised_days')
+      .select('*')
+      .eq('id', dayId)
+      .maybeSingle();
+    if (error) {
+      setError(error.message);
+      return;
+    }
+    if (!data) {
+      setNotFound(true);
+      return;
+    }
+    setDay(data);
+
+    // Related principal moments within +/- 7 days.
+    const from = format(subDays(parseISO(data.date), 7), 'yyyy-MM-dd');
+    const to = format(addDays(parseISO(data.date), 7), 'yyyy-MM-dd');
+    const momentsR = await supabase
+      .from('principal_moments')
+      .select('*')
+      .gte('date', from)
+      .lte('date', to)
+      .order('date');
+    setRelated(momentsR.data ?? []);
+  }, []);
 
   useEffect(() => {
     const id = new URL(window.location.href).searchParams.get('id');
@@ -62,41 +95,17 @@ function DayDetail() {
       setNotFound(true);
       return;
     }
-    let cancelled = false;
-    async function load(dayId: string) {
-      const { data, error } = await supabase
-        .from('recognised_days')
-        .select('*')
-        .eq('id', dayId)
-        .maybeSingle();
-      if (cancelled) return;
-      if (error) {
-        setError(error.message);
-        return;
-      }
-      if (!data) {
-        setNotFound(true);
-        return;
-      }
-      setDay(data);
-
-      // Related principal moments: those falling within +/- 7 days of this day.
-      const from = format(subDays(parseISO(data.date), 7), 'yyyy-MM-dd');
-      const to = format(addDays(parseISO(data.date), 7), 'yyyy-MM-dd');
-      const momentsR = await supabase
-        .from('principal_moments')
-        .select('*')
-        .gte('date', from)
-        .lte('date', to)
-        .order('date');
-      if (cancelled) return;
-      setRelated(momentsR.data ?? []);
-    }
     load(id);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  }, [load]);
+
+  function handleSaved(savedId?: string) {
+    if (!savedId) {
+      // Day was deleted; bounce back to the calendar.
+      window.location.href = '/advocacy/calendar';
+      return;
+    }
+    load(savedId);
+  }
 
   if (notFound) {
     return (
@@ -164,19 +173,39 @@ function DayDetail() {
           </h1>
           <p className="mt-1 font-mono text-[11px] text-muted">{remainingLabel}</p>
         </div>
-        <div className="card flex items-center gap-3 px-4 py-3">
-          <AlertDot state={state} />
-          <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-text-2">
-            {state === 'green'
-              ? 'Ready'
-              : state === 'amber'
-                ? 'In production'
-                : state === 'red'
-                  ? 'Action needed'
-                  : 'Watching'}
-          </span>
+        <div className="flex items-center gap-3">
+          <div className="card flex items-center gap-3 px-4 py-3">
+            <AlertDot state={state} />
+            <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-text-2">
+              {state === 'green'
+                ? 'Ready'
+                : state === 'amber'
+                  ? 'In production'
+                  : state === 'red'
+                    ? 'Action needed'
+                    : 'Watching'}
+            </span>
+          </div>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => setEditOpen(true)}
+              className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-sm shadow-accent/30 transition-opacity hover:opacity-90"
+            >
+              <PencilIcon />
+              Edit
+            </button>
+          )}
         </div>
       </div>
+
+      <RecognisedDayEditModal
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        mode="edit"
+        day={day}
+        onSaved={handleSaved}
+      />
 
       <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="space-y-6">
@@ -288,5 +317,24 @@ function DetailRow({
         {value}
       </span>
     </div>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+      <path d="m15 5 4 4" />
+    </svg>
   );
 }
