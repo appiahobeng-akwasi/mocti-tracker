@@ -4,6 +4,7 @@ import type { Tables } from '../../lib/database.types';
 import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
 
 type RecognisedDay = Tables<'recognised_days'>;
+type Profile = Pick<Tables<'profiles'>, 'id' | 'email' | 'full_name'>;
 
 interface RecognisedDayEditModalProps {
   open: boolean;
@@ -52,8 +53,28 @@ export function RecognisedDayEditModal({
   const [owner, setOwner] = useState('');
   const [source, setSource] = useState('');
   const [notes, setNotes] = useState('');
+  const [assigneeId, setAssigneeId] = useState<string>('');
+  const [notifyOnSave, setNotifyOnSave] = useState(true);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Profiles list (for the assignee picker). Loaded once when the modal opens.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    supabase
+      .from('profiles')
+      .select('id, email, full_name')
+      .order('email')
+      .then(({ data }) => {
+        if (!cancelled) setProfiles(data ?? []);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -71,6 +92,7 @@ export function RecognisedDayEditModal({
       setOwner(day.owner ?? '');
       setSource(day.source ?? '');
       setNotes(day.notes ?? '');
+      setAssigneeId(day.assignee_id ?? '');
     } else {
       setDate('');
       setName('');
@@ -83,8 +105,11 @@ export function RecognisedDayEditModal({
       setOwner('');
       setSource('');
       setNotes('');
+      setAssigneeId('');
     }
+    setNotifyOnSave(true);
     setError(null);
+    setNotice(null);
     setBusy(false);
   }, [open, mode, day]);
 
@@ -92,6 +117,43 @@ export function RecognisedDayEditModal({
     setFormats((current) =>
       current.includes(value) ? current.filter((v) => v !== value) : [...current, value],
     );
+  }
+
+  async function notifyAssignee(dayId: string) {
+    const { data: sessionRes } = await supabase.auth.getSession();
+    const token = sessionRes.session?.access_token;
+    if (!token) return { ok: false, message: 'not signed in' };
+    const resp = await fetch('/api/notify-assignee', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ dayId }),
+    });
+    const body = (await resp.json().catch(() => ({}))) as {
+      ok?: boolean;
+      dryRun?: boolean;
+      usedGemini?: boolean;
+      error?: string;
+    };
+    if (!resp.ok || !body.ok) {
+      return { ok: false, message: body.error ?? `HTTP ${resp.status}` };
+    }
+    if (body.dryRun) {
+      return {
+        ok: true,
+        message: body.usedGemini
+          ? 'Brief drafted (Gemini). Email is in dry-run — set RESEND_API_KEY to send.'
+          : 'Brief drafted from template. Email is in dry-run — set RESEND_API_KEY to send.',
+      };
+    }
+    return {
+      ok: true,
+      message: body.usedGemini
+        ? 'Brief sent. Drafted with Gemini.'
+        : 'Brief sent. Drafted from template.',
+    };
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -102,6 +164,10 @@ export function RecognisedDayEditModal({
     }
     setBusy(true);
     setError(null);
+    setNotice(null);
+
+    const previousAssignee = day?.assignee_id ?? null;
+    const nextAssignee = assigneeId || null;
 
     const payload = {
       date,
@@ -115,34 +181,58 @@ export function RecognisedDayEditModal({
       owner: owner.trim() || null,
       source: source.trim() || null,
       notes: notes.trim() || null,
+      assignee_id: nextAssignee,
     };
 
+    let savedId: string | undefined;
     if (mode === 'create') {
       const { data, error: dbError } = await supabase
         .from('recognised_days')
         .insert(payload)
         .select('id')
         .single();
-      setBusy(false);
       if (dbError) {
+        setBusy(false);
         setError(dbError.message);
         return;
       }
-      onSaved(data?.id);
-      onClose();
+      savedId = data?.id;
     } else if (day) {
       const { error: dbError } = await supabase
         .from('recognised_days')
         .update(payload)
         .eq('id', day.id);
-      setBusy(false);
       if (dbError) {
+        setBusy(false);
         setError(dbError.message);
         return;
       }
-      onSaved(day.id);
-      onClose();
+      savedId = day.id;
     }
+
+    // Fire the notification when (a) there's an assignee, (b) the user opted in,
+    // and (c) the assignee actually changed (or it's a new row with an assignee).
+    const assigneeChanged = nextAssignee && nextAssignee !== previousAssignee;
+    if (assigneeChanged && notifyOnSave && savedId) {
+      const result = await notifyAssignee(savedId);
+      setBusy(false);
+      if (!result.ok) {
+        setError(`Saved, but assignment email failed: ${result.message}`);
+        setNotice(null);
+        // Still close — the row is saved. The notice surfaces in the toast.
+        onSaved(savedId);
+        return;
+      }
+      setNotice(result.message);
+      onSaved(savedId);
+      // Brief pause so the operator sees the confirmation before the modal closes.
+      setTimeout(onClose, 1200);
+      return;
+    }
+
+    setBusy(false);
+    onSaved(savedId);
+    onClose();
   }
 
   async function handleDelete() {
@@ -287,15 +377,47 @@ export function RecognisedDayEditModal({
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Owner">
+          <Field
+            label="Assignee"
+            hint="A teammate who'll get an email brief on save."
+          >
+            <select
+              value={assigneeId}
+              onChange={(e) => setAssigneeId(e.target.value)}
+              className={inputClass}
+            >
+              <option value="">— Unassigned —</option>
+              {profiles.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.full_name ? `${p.full_name} (${p.email})` : p.email}
+                </option>
+              ))}
+            </select>
+            {assigneeId && (
+              <label className="mt-2 flex cursor-pointer items-center gap-2 text-[12px] text-text-2">
+                <input
+                  type="checkbox"
+                  checked={notifyOnSave}
+                  onChange={(e) => setNotifyOnSave(e.target.checked)}
+                  className="h-4 w-4 rounded accent-accent"
+                />
+                Email an assignment brief on save
+              </label>
+            )}
+          </Field>
+
+          <Field label="Owner" hint="Free text (team or external label).">
             <input
               type="text"
               value={owner}
               onChange={(e) => setOwner(e.target.value)}
-              placeholder="Hafsatu, TBC, etc."
+              placeholder="Comms team, TBC, etc."
               className={inputClass}
             />
           </Field>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Source" hint="UN, ITU, unofficial, etc.">
             <input
               type="text"
@@ -305,17 +427,22 @@ export function RecognisedDayEditModal({
               className={inputClass}
             />
           </Field>
+          <Field label="Notes">
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className={textareaClass}
+              rows={2}
+              placeholder="Optional context, links, or detail."
+            />
+          </Field>
         </div>
 
-        <Field label="Notes">
-          <textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            className={textareaClass}
-            rows={2}
-            placeholder="Optional context, links, or detail."
-          />
-        </Field>
+        {notice && (
+          <p className="rounded-md border border-status-on-track/30 bg-status-on-track/5 px-3 py-2.5 text-[12.5px] leading-relaxed text-status-on-track">
+            {notice}
+          </p>
+        )}
 
         {error && (
           <p className="rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2.5 text-[12.5px] leading-relaxed text-status-blocked">

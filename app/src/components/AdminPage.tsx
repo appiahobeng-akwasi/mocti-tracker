@@ -35,8 +35,10 @@ export function AdminPage() {
             available
           />
           <AdminCard
+            href="/account"
             title="Digest preferences"
-            description="Opt viewers into the weekly Monday digest. Lands in Step 9."
+            description="Tune your own Monday digest: master toggle, which sections to include, and the tone Gemini uses for the opening paragraph. Admins manage other people's prefs from User assignments."
+            available
           />
         </div>
       </div>

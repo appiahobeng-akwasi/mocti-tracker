@@ -356,6 +356,7 @@ export type Database = {
       }
       recognised_days: {
         Row: {
+          assignee_id: string | null
           created_at: string
           date: string
           id: string
@@ -372,6 +373,7 @@ export type Database = {
           why_it_matters: string | null
         }
         Insert: {
+          assignee_id?: string | null
           created_at?: string
           date: string
           id?: string
@@ -388,6 +390,7 @@ export type Database = {
           why_it_matters?: string | null
         }
         Update: {
+          assignee_id?: string | null
           created_at?: string
           date?: string
           id?: string
@@ -403,7 +406,15 @@ export type Database = {
           updated_at?: string
           why_it_matters?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "recognised_days_assignee_id_fkey"
+            columns: ["assignee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       themes: {
         Row: {
@@ -440,6 +451,47 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      user_email_prefs: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          include_activities: boolean
+          include_principal_moments: boolean
+          include_recognised_days: boolean
+          profile_id: string
+          tone: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          include_activities?: boolean
+          include_principal_moments?: boolean
+          include_recognised_days?: boolean
+          profile_id: string
+          tone?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          include_activities?: boolean
+          include_principal_moments?: boolean
+          include_recognised_days?: boolean
+          profile_id?: string
+          tone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_email_prefs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       workstreams: {
         Row: {

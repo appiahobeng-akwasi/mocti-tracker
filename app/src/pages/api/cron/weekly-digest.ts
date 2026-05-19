@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { Resend } from 'resend';
 import { addDays, format, parseISO } from 'date-fns';
 import { supabaseAdmin } from '../../../lib/supabase-admin';
+import { generateText } from '../../../lib/gemini';
 import type { Tables } from '../../../lib/database.types';
 
 /*
@@ -31,6 +32,18 @@ type PrincipalMoment = Tables<'principal_moments'>;
 type Workstream = Tables<'workstreams'>;
 type Pillar = Tables<'pillars'>;
 type Profile = Tables<'profiles'>;
+type EmailPrefs = Tables<'user_email_prefs'>;
+
+const DEFAULT_PREFS: Pick<
+  EmailPrefs,
+  'enabled' | 'include_recognised_days' | 'include_principal_moments' | 'include_activities' | 'tone'
+> = {
+  enabled: true,
+  include_recognised_days: true,
+  include_principal_moments: true,
+  include_activities: true,
+  tone: 'formal',
+};
 
 const STATUS_LABEL: Record<string, string> = {
   on_track: 'On Track',
@@ -81,7 +94,7 @@ export const GET: APIRoute = async ({ request }) => {
   const plus14 = format(addDays(today, 14), 'yyyy-MM-dd');
   const plus21 = format(addDays(today, 21), 'yyyy-MM-dd');
 
-  const [daysR, momentsR, atRiskR, pillarsR, profilesR, assignmentsR] = await Promise.all([
+  const [daysR, momentsR, atRiskR, pillarsR, profilesR, assignmentsR, prefsR] = await Promise.all([
     supabaseAdmin
       .from('recognised_days')
       .select('*')
@@ -103,6 +116,7 @@ export const GET: APIRoute = async ({ request }) => {
     supabaseAdmin.from('pillars').select('*').order('id'),
     supabaseAdmin.from('profiles').select('id,email,full_name,role'),
     supabaseAdmin.from('profile_workstreams').select('profile_id, pillar_id'),
+    supabaseAdmin.from('user_email_prefs').select('*'),
   ]);
 
   const firstError =
@@ -111,7 +125,8 @@ export const GET: APIRoute = async ({ request }) => {
     atRiskR.error ??
     pillarsR.error ??
     profilesR.error ??
-    assignmentsR.error;
+    assignmentsR.error ??
+    prefsR.error;
   if (firstError) {
     // Log full detail server-side; return only a generic message to the
     // caller so we don't leak schema/policy names.
@@ -130,6 +145,18 @@ export const GET: APIRoute = async ({ request }) => {
     wsByProfile.set(row.profile_id, set);
   }
 
+  // Per-profile email prefs lookup. Absent row → DEFAULT_PREFS (opt-in).
+  const prefsByProfile = new Map<string, typeof DEFAULT_PREFS>();
+  for (const row of prefsR.data ?? []) {
+    prefsByProfile.set(row.profile_id, {
+      enabled: row.enabled,
+      include_recognised_days: row.include_recognised_days,
+      include_principal_moments: row.include_principal_moments,
+      include_activities: row.include_activities,
+      tone: row.tone,
+    });
+  }
+
   const shared = {
     today: todayIso,
     weekOf: format(today, 'd MMMM yyyy'),
@@ -144,23 +171,35 @@ export const GET: APIRoute = async ({ request }) => {
   const resendKey = import.meta.env.RESEND_API_KEY;
   const fromAddress = import.meta.env.RESEND_FROM_EMAIL ?? 'onboarding@resend.dev';
 
-  // Compose per-recipient payloads.
-  const payloads = profiles
-    .filter((p) => p.email)
-    .map((p) => {
-      const assigned = wsByProfile.get(p.id) ?? new Set<string>();
-      const needAttention =
-        assigned.size === 0
-          ? []
-          : shared.allAttention.filter((w) => assigned.has(w.pillar_id));
-      const data: DigestData = {
+  // Compose per-recipient payloads. Skip anyone who has opted out.
+  const payloads: Array<{ profile: Profile; data: DigestData }> = [];
+  for (const p of profiles) {
+    if (!p.email) continue;
+    const userPrefs = prefsByProfile.get(p.id) ?? DEFAULT_PREFS;
+    if (!userPrefs.enabled) continue;
+
+    const assigned = wsByProfile.get(p.id) ?? new Set<string>();
+    const needAttention =
+      assigned.size === 0
+        ? []
+        : shared.allAttention.filter((w) => assigned.has(w.pillar_id));
+
+    // Gemini intro, tone-matched. Null if no key or call fails — render falls
+    // back to the static greeting.
+    const intro = await generateIntro(p, userPrefs.tone, shared, needAttention);
+
+    payloads.push({
+      profile: p,
+      data: {
         recipient: p,
         assignedPillarIds: [...assigned],
+        prefs: userPrefs,
+        intro,
         ...shared,
         needAttention,
-      };
-      return { profile: p, data };
+      },
     });
+  }
 
   // Dry-run mode when Resend isn't configured: return counts only. We do NOT
   // echo the recipient list (avoids enumerating users if the endpoint is
@@ -254,6 +293,8 @@ export const GET: APIRoute = async ({ request }) => {
 interface DigestData {
   recipient: Profile;
   assignedPillarIds: string[];
+  prefs: typeof DEFAULT_PREFS;
+  intro: string | null;
   today: string;
   weekOf: string;
   days: RecognisedDay[];
@@ -261,6 +302,68 @@ interface DigestData {
   allAttention: Workstream[]; // unfiltered, for diagnostic
   needAttention: Workstream[]; // filtered to the recipient's workstreams
   pillars: Pillar[];
+}
+
+interface SharedDigestData {
+  today: string;
+  weekOf: string;
+  days: RecognisedDay[];
+  moments: PrincipalMoment[];
+  allAttention: Workstream[];
+  pillars: Pillar[];
+}
+
+/*
+  Ask Gemini for a 1-2 sentence opening paragraph in the recipient's chosen
+  tone. The model gets a tight summary of what's actually in the digest so
+  the intro is grounded, not just decorative. Returns null on missing key
+  or API error — caller renders the static greeting in that case.
+*/
+async function generateIntro(
+  recipient: Profile,
+  tone: string,
+  shared: SharedDigestData,
+  needAttention: Workstream[],
+): Promise<string | null> {
+  const firstName = recipient.full_name?.split(' ')[0] ?? null;
+  const toneInstruction =
+    tone === 'casual'
+      ? 'Write in a warm, friendly tone — like a colleague catching up over coffee.'
+      : tone === 'brief'
+        ? 'Write a single short sentence. No more.'
+        : 'Write in a formal, ministerial tone. Concise and professional.';
+
+  const counts = {
+    days: shared.days.length,
+    moments: shared.moments.length,
+    attention: needAttention.length,
+  };
+  const sample = [
+    shared.days[0]?.name,
+    shared.moments[0]?.event_name,
+    needAttention[0]?.title,
+  ].filter(Boolean);
+
+  const prompt = [
+    `Open the weekly MOCTI advocacy digest${firstName ? ` for ${firstName}` : ''}.`,
+    'Plain prose, no markdown, no greeting line, no sign-off. Two sentences maximum (one if "brief" tone).',
+    'Set the week up at a glance. Be grounded — do not invent facts. If everything is quiet, say so.',
+    '',
+    `Week of: ${shared.weekOf}`,
+    `Recognised days landing in the next 14 days: ${counts.days}`,
+    `Principal moments in the next 21 days: ${counts.moments}`,
+    `Activities flagged in this user's workstreams: ${counts.attention}`,
+    sample.length > 0 ? `Sample items they will see: ${sample.join(' · ')}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  return generateText({
+    system: toneInstruction,
+    prompt,
+    temperature: 0.6,
+    maxOutputTokens: 200,
+  });
 }
 
 function siteUrl(): string {
@@ -292,6 +395,9 @@ function renderHtml(d: DigestData): string {
   const greeting = d.recipient.full_name
     ? `Hi ${escapeHtml(d.recipient.full_name.split(' ')[0])},`
     : 'Hi,';
+  const introBlock = d.intro
+    ? `<p style="margin:8px 0 0;font-size:12.5px;line-height:1.55;color:#a3acc4;">${escapeHtml(d.intro)}</p>`
+    : `<p style="margin:8px 0 0;font-size:12.5px;color:#a3acc4;">${escapeHtml(workstreamsTagline(d))}</p>`;
 
   const dayRows = d.days
     .map((day) => {
@@ -370,24 +476,37 @@ function renderHtml(d: DigestData): string {
             <td style="padding:24px 28px;border-bottom:1px solid #e4e7ef;background:#1b2a4e;color:#e8ecf4;">
               <p style="margin:0 0 4px;font-family:monospace;font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:#a3acc4;">MOCTI · Sierra Leone</p>
               <h1 style="margin:0;font-size:22px;font-weight:700;letter-spacing:-0.01em;">Advocacy Week of ${escapeHtml(d.weekOf)}</h1>
-              <p style="margin:8px 0 0;font-size:12.5px;color:#a3acc4;">${escapeHtml(greeting)} ${escapeHtml(workstreamsTagline(d))}</p>
+              <p style="margin:8px 0 0;font-size:13px;color:#e8ecf4;">${escapeHtml(greeting)}</p>
+              ${introBlock}
             </td>
           </tr>
 
-          <tr><td style="padding:24px 28px 0;">
+          ${
+            d.prefs.include_recognised_days
+              ? `<tr><td style="padding:24px 28px 0;">
             <h2 style="margin:0 0 12px;font-size:14px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#1c2434;">Recognised days · next 14 days</h2>
             ${dayRows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #eef0f5;">${dayRows}</table>` : `<p style="margin:0 0 8px;color:#5b6478;font-size:13px;">Nothing on the calendar in the next 14 days.</p>`}
-          </td></tr>
+          </td></tr>`
+              : ''
+          }
 
-          <tr><td style="padding:24px 28px 0;">
+          ${
+            d.prefs.include_principal_moments
+              ? `<tr><td style="padding:24px 28px 0;">
             <h2 style="margin:0 0 12px;font-size:14px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#1c2434;">Principal moments · next 21 days</h2>
             ${momentRows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #eef0f5;">${momentRows}</table>` : `<p style="margin:0 0 8px;color:#5b6478;font-size:13px;">No principal speech moments in the next 21 days.</p>`}
-          </td></tr>
+          </td></tr>`
+              : ''
+          }
 
-          <tr><td style="padding:24px 28px;">
+          ${
+            d.prefs.include_activities
+              ? `<tr><td style="padding:24px 28px;">
             <h2 style="margin:0 0 12px;font-size:14px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#1c2434;">Activities needing attention</h2>
             ${attentionRows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #eef0f5;">${attentionRows}</table>` : attentionEmpty}
-          </td></tr>
+          </td></tr>`
+              : ''
+          }
 
           <tr><td style="padding:8px 28px 24px;">
             <a href="${site}/tracker" style="display:inline-block;padding:10px 18px;border-radius:6px;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:600;font-size:13.5px;margin-right:8px;">Open tracker</a>
@@ -408,56 +527,67 @@ function renderText(d: DigestData): string {
   const site = siteUrl();
   const lines: string[] = [];
   lines.push(`MOCTI Advocacy · Week of ${d.weekOf}`);
-  const tagline = workstreamsTagline(d);
-  if (tagline) lines.push(tagline);
-  lines.push('');
-
-  lines.push('RECOGNISED DAYS · next 14 days');
-  if (d.days.length === 0) {
-    lines.push('  (none)');
+  if (d.intro) {
+    lines.push('');
+    lines.push(d.intro);
   } else {
-    for (const day of d.days) {
-      const dateLabel = format(parseISO(day.date), 'EEE d MMM').toUpperCase();
-      const formats = (day.product_formats ?? [])
-        .map((f) => FORMAT_LABEL[f] ?? f)
-        .join(', ');
-      lines.push(`  ${dateLabel}  ${day.name}`);
-      lines.push(
-        `    ${day.lead_time_tier} tier · ${day.priority} priority${formats ? ` · ${formats}` : ''}`,
-      );
-      lines.push(`    ${site}/advocacy/day?id=${day.id}`);
-    }
+    const tagline = workstreamsTagline(d);
+    if (tagline) lines.push(tagline);
   }
   lines.push('');
 
-  lines.push('PRINCIPAL MOMENTS · next 21 days');
-  if (d.moments.length === 0) {
-    lines.push('  (none)');
-  } else {
-    for (const m of d.moments) {
-      const dateLabel = format(parseISO(m.date), 'EEE d MMM').toUpperCase();
-      lines.push(`  ${dateLabel}  ${m.principal} · ${m.event_name}`);
-      if (m.location) lines.push(`    ${m.location}`);
-      lines.push(`    ${site}/advocacy/moment?id=${m.id}`);
+  if (d.prefs.include_recognised_days) {
+    lines.push('RECOGNISED DAYS · next 14 days');
+    if (d.days.length === 0) {
+      lines.push('  (none)');
+    } else {
+      for (const day of d.days) {
+        const dateLabel = format(parseISO(day.date), 'EEE d MMM').toUpperCase();
+        const formats = (day.product_formats ?? [])
+          .map((f) => FORMAT_LABEL[f] ?? f)
+          .join(', ');
+        lines.push(`  ${dateLabel}  ${day.name}`);
+        lines.push(
+          `    ${day.lead_time_tier} tier · ${day.priority} priority${formats ? ` · ${formats}` : ''}`,
+        );
+        lines.push(`    ${site}/advocacy/day?id=${day.id}`);
+      }
     }
+    lines.push('');
   }
-  lines.push('');
 
-  lines.push('ACTIVITIES NEEDING ATTENTION (your workstreams)');
-  if (d.assignedPillarIds.length === 0) {
-    lines.push('  (no workstreams assigned — set them at /account)');
-  } else if (d.needAttention.length === 0) {
-    lines.push('  (none, nice)');
-  } else {
-    const pillarById = new Map(d.pillars.map((p) => [p.id, p]));
-    for (const w of d.needAttention) {
-      const pillar = pillarById.get(w.pillar_id);
-      lines.push(
-        `  [${STATUS_LABEL[w.status] ?? w.status}] ${w.title}  (${pillar?.num ?? ''} ${pillar?.name ?? ''}, owner ${w.owner ?? 'TBC'})`,
-      );
+  if (d.prefs.include_principal_moments) {
+    lines.push('PRINCIPAL MOMENTS · next 21 days');
+    if (d.moments.length === 0) {
+      lines.push('  (none)');
+    } else {
+      for (const m of d.moments) {
+        const dateLabel = format(parseISO(m.date), 'EEE d MMM').toUpperCase();
+        lines.push(`  ${dateLabel}  ${m.principal} · ${m.event_name}`);
+        if (m.location) lines.push(`    ${m.location}`);
+        lines.push(`    ${site}/advocacy/moment?id=${m.id}`);
+      }
     }
+    lines.push('');
   }
-  lines.push('');
+
+  if (d.prefs.include_activities) {
+    lines.push('ACTIVITIES NEEDING ATTENTION (your workstreams)');
+    if (d.assignedPillarIds.length === 0) {
+      lines.push('  (no workstreams assigned — set them at /account)');
+    } else if (d.needAttention.length === 0) {
+      lines.push('  (none, nice)');
+    } else {
+      const pillarById = new Map(d.pillars.map((p) => [p.id, p]));
+      for (const w of d.needAttention) {
+        const pillar = pillarById.get(w.pillar_id);
+        lines.push(
+          `  [${STATUS_LABEL[w.status] ?? w.status}] ${w.title}  (${pillar?.num ?? ''} ${pillar?.name ?? ''}, owner ${w.owner ?? 'TBC'})`,
+        );
+      }
+    }
+    lines.push('');
+  }
 
   lines.push(`Tracker:  ${site}/tracker`);
   lines.push(`Calendar: ${site}/advocacy/calendar`);

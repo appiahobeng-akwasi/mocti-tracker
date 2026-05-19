@@ -5,16 +5,13 @@ import { useAuth } from './AuthGate';
 import type { Tables } from '../lib/database.types';
 
 type Pillar = Tables<'pillars'>;
+type EmailPrefs = Tables<'user_email_prefs'>;
 
 /*
-  Personal account settings. Two things live here today:
-    - Full name (writes through to profiles.full_name).
-    - Workstream assignments (writes through to profile_workstreams). These
-      drive the per-user filter in the weekly digest, so a user only gets
-      alerts for the workstreams they're on.
-
-  Self-write is allowed by RLS: profiles."self read or admin" + the
-  profile_workstreams policies added in 20260519150000_user_workstreams.
+  Personal account settings. Three sections:
+    - Profile (full_name).
+    - Workstream assignments (drives per-user digest filter).
+    - Email preferences (master switch + section toggles + tone).
 */
 export function AccountPage() {
   return (
@@ -26,6 +23,27 @@ export function AccountPage() {
   );
 }
 
+const DEFAULT_PREFS: Pick<
+  EmailPrefs,
+  'enabled' | 'include_recognised_days' | 'include_principal_moments' | 'include_activities' | 'tone'
+> = {
+  enabled: true,
+  include_recognised_days: true,
+  include_principal_moments: true,
+  include_activities: true,
+  tone: 'formal',
+};
+
+const TONES: Array<{ value: string; label: string; description: string }> = [
+  {
+    value: 'formal',
+    label: 'Formal',
+    description: 'Ministry-style. Clear and respectful.',
+  },
+  { value: 'casual', label: 'Casual', description: 'Friendly and direct.' },
+  { value: 'brief', label: 'Brief', description: 'One short sentence. No fluff.' },
+];
+
 function AccountForm() {
   const { session, role, fullName, workstreams, refreshWorkstreams } = useAuth();
   const userId = session.user.id;
@@ -34,38 +52,61 @@ function AccountForm() {
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set(workstreams));
   const [name, setName] = useState<string>(fullName ?? '');
+  const [prefs, setPrefs] = useState(DEFAULT_PREFS);
+  const [initialPrefs, setInitialPrefs] = useState(DEFAULT_PREFS);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Keep local state in sync if the AuthGate refreshes.
   useEffect(() => {
     setSelected(new Set(workstreams));
   }, [workstreams]);
 
+  // Load reference data + the user's current prefs row.
   useEffect(() => {
     let cancelled = false;
-    supabase
-      .from('pillars')
-      .select('*')
-      .order('id')
-      .then(({ data }) => {
-        if (!cancelled) setPillars(data ?? []);
-      });
+    Promise.all([
+      supabase.from('pillars').select('*').order('id'),
+      supabase
+        .from('user_email_prefs')
+        .select('*')
+        .eq('profile_id', userId)
+        .maybeSingle(),
+    ]).then(([pillarsR, prefsR]) => {
+      if (cancelled) return;
+      setPillars(pillarsR.data ?? []);
+      if (prefsR.data) {
+        const loaded = {
+          enabled: prefsR.data.enabled,
+          include_recognised_days: prefsR.data.include_recognised_days,
+          include_principal_moments: prefsR.data.include_principal_moments,
+          include_activities: prefsR.data.include_activities,
+          tone: prefsR.data.tone,
+        };
+        setPrefs(loaded);
+        setInitialPrefs(loaded);
+      }
+    });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [userId]);
 
   const dirty = useMemo(() => {
     const sameName = (fullName ?? '') === name;
     const sameWs =
       selected.size === workstreams.length &&
       [...selected].every((id) => workstreams.includes(id));
-    return !(sameName && sameWs);
-  }, [fullName, name, selected, workstreams]);
+    const samePrefs =
+      prefs.enabled === initialPrefs.enabled &&
+      prefs.include_recognised_days === initialPrefs.include_recognised_days &&
+      prefs.include_principal_moments === initialPrefs.include_principal_moments &&
+      prefs.include_activities === initialPrefs.include_activities &&
+      prefs.tone === initialPrefs.tone;
+    return !(sameName && sameWs && samePrefs);
+  }, [fullName, name, selected, workstreams, prefs, initialPrefs]);
 
-  function toggle(id: string) {
+  function togglePillar(id: string) {
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -75,66 +116,88 @@ function AccountForm() {
     setSaved(false);
   }
 
-  const save = useCallback(async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
+  function updatePref<K extends keyof typeof prefs>(key: K, value: (typeof prefs)[K]) {
+    setPrefs((prev) => ({ ...prev, [key]: value }));
     setSaved(false);
+  }
 
-    // Update profile name.
-    const { error: profErr } = await supabase
-      .from('profiles')
-      .update({ full_name: name.trim() || null })
-      .eq('id', userId);
-    if (profErr) {
-      setError(profErr.message);
+  const save = useCallback(
+    async (e: FormEvent) => {
+      e.preventDefault();
+      setBusy(true);
+      setError(null);
+      setSaved(false);
+
+      // 1. profile.full_name
+      const { error: profErr } = await supabase
+        .from('profiles')
+        .update({ full_name: name.trim() || null })
+        .eq('id', userId);
+      if (profErr) {
+        setError(profErr.message);
+        setBusy(false);
+        return;
+      }
+
+      // 2. workstreams diff
+      const currentSet = new Set(workstreams);
+      const toAdd = [...selected].filter((id) => !currentSet.has(id));
+      const toRemove = [...currentSet].filter((id) => !selected.has(id));
+
+      if (toAdd.length > 0) {
+        const rows = toAdd.map((pid) => ({ profile_id: userId, pillar_id: pid }));
+        const { error: addErr } = await supabase.from('profile_workstreams').insert(rows);
+        if (addErr) {
+          setError(addErr.message);
+          setBusy(false);
+          return;
+        }
+      }
+      if (toRemove.length > 0) {
+        const { error: delErr } = await supabase
+          .from('profile_workstreams')
+          .delete()
+          .eq('profile_id', userId)
+          .in('pillar_id', toRemove);
+        if (delErr) {
+          setError(delErr.message);
+          setBusy(false);
+          return;
+        }
+      }
+
+      // 3. email prefs upsert
+      const { error: prefsErr } = await supabase
+        .from('user_email_prefs')
+        .upsert(
+          { profile_id: userId, ...prefs },
+          { onConflict: 'profile_id' },
+        );
+      if (prefsErr) {
+        setError(prefsErr.message);
+        setBusy(false);
+        return;
+      }
+
+      await refreshWorkstreams();
+      setInitialPrefs(prefs);
+      setSaved(true);
       setBusy(false);
-      return;
-    }
-
-    // Diff workstreams against current assignments and apply the delta.
-    const currentSet = new Set(workstreams);
-    const toAdd = [...selected].filter((id) => !currentSet.has(id));
-    const toRemove = [...currentSet].filter((id) => !selected.has(id));
-
-    if (toAdd.length > 0) {
-      const rows = toAdd.map((pid) => ({ profile_id: userId, pillar_id: pid }));
-      const { error: addErr } = await supabase.from('profile_workstreams').insert(rows);
-      if (addErr) {
-        setError(addErr.message);
-        setBusy(false);
-        return;
-      }
-    }
-    if (toRemove.length > 0) {
-      const { error: delErr } = await supabase
-        .from('profile_workstreams')
-        .delete()
-        .eq('profile_id', userId)
-        .in('pillar_id', toRemove);
-      if (delErr) {
-        setError(delErr.message);
-        setBusy(false);
-        return;
-      }
-    }
-
-    await refreshWorkstreams();
-    setSaved(true);
-    setBusy(false);
-  }, [name, selected, workstreams, userId, refreshWorkstreams]);
+    },
+    [name, selected, workstreams, userId, prefs, refreshWorkstreams],
+  );
 
   return (
     <form onSubmit={save} className="max-w-2xl">
       <p className="text-[14px] text-text-2">Account</p>
       <h1 className="text-[34px] font-extrabold tracking-[-0.02em] text-text">Your profile</h1>
       <p className="mt-1 max-w-xl text-[13.5px] leading-relaxed text-text-2">
-        Tell us your name and which workstreams you're working on. We use the workstream
-        assignments to target the weekly briefing — you only see alerts for the streams
-        you're on.
+        Tell us your name, the workstreams you're on, and how you'd like the weekly briefing
+        to look in your inbox.
       </p>
 
       <div className="mt-8 space-y-6">
+        {/* --- Profile --- */}
         <div className="card p-5">
           <p className="kicker mb-3">Profile</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -178,6 +241,7 @@ function AccountForm() {
           </div>
         </div>
 
+        {/* --- Workstreams --- */}
         <div className="card p-5">
           <div className="mb-3 flex items-center justify-between gap-3">
             <p className="kicker">Workstream assignments</p>
@@ -195,7 +259,7 @@ function AccountForm() {
                   <button
                     key={p.id}
                     type="button"
-                    onClick={() => toggle(p.id)}
+                    onClick={() => togglePillar(p.id)}
                     aria-pressed={isOn}
                     className={`flex items-start gap-3 rounded-md border px-4 py-3 text-left transition-colors ${
                       isOn
@@ -225,6 +289,87 @@ function AccountForm() {
           )}
         </div>
 
+        {/* --- Email preferences --- */}
+        <div className="card p-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="kicker">Email preferences</p>
+            <span className="font-mono text-[10.5px] text-muted">
+              {prefs.enabled ? 'Digest on' : 'Digest off'}
+            </span>
+          </div>
+
+          <ToggleRow
+            label="Receive the Monday digest"
+            sublabel="Weekly briefing every Monday at 07:00 Africa/Freetown."
+            checked={prefs.enabled}
+            onChange={(v) => updatePref('enabled', v)}
+          />
+
+          <div
+            className={`mt-4 space-y-2 transition-opacity ${prefs.enabled ? '' : 'pointer-events-none opacity-40'}`}
+          >
+            <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-text-2">
+              Sections to include
+            </p>
+            <ToggleRow
+              label="Recognised days"
+              sublabel="UN-recognised days landing in the next 14 days."
+              checked={prefs.include_recognised_days}
+              onChange={(v) => updatePref('include_recognised_days', v)}
+              dense
+            />
+            <ToggleRow
+              label="Principal moments"
+              sublabel="Speech moments and high-stakes events in the next 21 days."
+              checked={prefs.include_principal_moments}
+              onChange={(v) => updatePref('include_principal_moments', v)}
+              dense
+            />
+            <ToggleRow
+              label="Activities needing attention"
+              sublabel="At-risk or blocked activities in your workstreams."
+              checked={prefs.include_activities}
+              onChange={(v) => updatePref('include_activities', v)}
+              dense
+            />
+          </div>
+
+          <div
+            className={`mt-5 transition-opacity ${prefs.enabled ? '' : 'pointer-events-none opacity-40'}`}
+          >
+            <p className="mb-2 font-mono text-[10.5px] uppercase tracking-[0.1em] text-text-2">
+              Tone of the briefing intro
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {TONES.map((t) => {
+                const isOn = prefs.tone === t.value;
+                return (
+                  <button
+                    key={t.value}
+                    type="button"
+                    onClick={() => updatePref('tone', t.value)}
+                    aria-pressed={isOn}
+                    className={`flex flex-col items-start gap-1 rounded-md border px-4 py-3 text-left transition-colors ${
+                      isOn
+                        ? 'border-accent bg-accent/5'
+                        : 'border-border bg-surface hover:border-accent/40 hover:bg-accent/[0.03]'
+                    }`}
+                  >
+                    <span className="text-[13.5px] font-bold text-text">{t.label}</span>
+                    <span className="text-[11.5px] leading-snug text-text-2">
+                      {t.description}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-[11.5px] text-text-2">
+              Gemini drafts a short opening paragraph in the picked tone, summarising what's
+              in the email that week.
+            </p>
+          </div>
+        </div>
+
         {error && (
           <p className="rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2.5 text-[12.5px] text-status-blocked">
             {error}
@@ -245,6 +390,50 @@ function AccountForm() {
         </div>
       </div>
     </form>
+  );
+}
+
+function ToggleRow({
+  label,
+  sublabel,
+  checked,
+  onChange,
+  dense,
+}: {
+  label: string;
+  sublabel?: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  dense?: boolean;
+}) {
+  return (
+    <label
+      className={`flex cursor-pointer items-start justify-between gap-3 rounded-md border border-border bg-surface ${dense ? 'px-3 py-2.5' : 'px-4 py-3'} transition-colors hover:border-accent/40`}
+    >
+      <div className="min-w-0">
+        <p className={`${dense ? 'text-[13px]' : 'text-[13.5px]'} font-bold text-text`}>
+          {label}
+        </p>
+        {sublabel && (
+          <p className="mt-0.5 text-[11.5px] leading-snug text-text-2">{sublabel}</p>
+        )}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+          checked ? 'bg-accent' : 'bg-surface-3'
+        }`}
+      >
+        <span
+          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+            checked ? 'translate-x-6' : 'translate-x-1'
+          }`}
+        />
+      </button>
+    </label>
   );
 }
 
