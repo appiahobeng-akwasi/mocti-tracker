@@ -46,16 +46,27 @@ const FORMAT_LABEL: Record<string, string> = {
   news_card: 'News card',
 };
 
+/*
+  Cron auth. The `Host` header is attacker-controllable, so we cannot use it
+  to gate the endpoint: in production we require CRON_SECRET to be set and
+  the caller to present it as `Authorization: Bearer <secret>`. In non-prod
+  builds (Astro/Vite sets import.meta.env.PROD=false for `astro dev`) we
+  allow the endpoint without a secret as a developer convenience.
+*/
 function requireCronAuth(request: Request): boolean {
   const expected = import.meta.env.CRON_SECRET;
+  const isProd = import.meta.env.PROD === true;
   if (!expected) {
-    // No secret configured: only allow on localhost (dev convenience).
-    const host = request.headers.get('host') ?? '';
-    return host.startsWith('localhost') || host.startsWith('127.0.0.1');
+    return !isProd;
   }
   const header = request.headers.get('authorization') ?? '';
   return header === `Bearer ${expected}`;
 }
+
+// Hard ceiling so a misconfigured whitelist or bug cannot dump email to
+// thousands of addresses. The realistic team size is well under 50; this
+// is defence in depth.
+const RECIPIENT_CAP = 200;
 
 export const GET: APIRoute = async ({ request }) => {
   if (!requireCronAuth(request)) {
@@ -102,7 +113,10 @@ export const GET: APIRoute = async ({ request }) => {
     profilesR.error ??
     assignmentsR.error;
   if (firstError) {
-    return new Response(JSON.stringify({ ok: false, error: firstError.message }), {
+    // Log full detail server-side; return only a generic message to the
+    // caller so we don't leak schema/policy names.
+    console.error('[weekly-digest] supabase query failed', firstError);
+    return new Response(JSON.stringify({ ok: false, error: 'database error' }), {
       status: 500,
       headers: { 'content-type': 'application/json' },
     });
@@ -148,7 +162,9 @@ export const GET: APIRoute = async ({ request }) => {
       return { profile: p, data };
     });
 
-  // Dry-run mode when Resend isn't configured: return what would have been sent.
+  // Dry-run mode when Resend isn't configured: return counts only. We do NOT
+  // echo the recipient list (avoids enumerating users if the endpoint is
+  // ever reached without authentication).
   if (!resendKey) {
     return new Response(
       JSON.stringify({
@@ -156,11 +172,7 @@ export const GET: APIRoute = async ({ request }) => {
         dryRun: true,
         reason: 'RESEND_API_KEY is not set; emails were composed but not sent.',
         subject,
-        recipients: payloads.map((x) => ({
-          email: x.profile.email,
-          assigned: x.data.assignedPillarIds,
-          activitiesShown: x.data.needAttention.length,
-        })),
+        recipientCount: payloads.length,
       }),
       { headers: { 'content-type': 'application/json' } },
     );
@@ -177,9 +189,22 @@ export const GET: APIRoute = async ({ request }) => {
     );
   }
 
+  if (payloads.length > RECIPIENT_CAP) {
+    console.error(
+      `[weekly-digest] refusing to send: recipient count ${payloads.length} exceeds cap ${RECIPIENT_CAP}`,
+    );
+    return new Response(
+      JSON.stringify({
+        ok: false,
+        error: 'recipient cap exceeded',
+      }),
+      { status: 500, headers: { 'content-type': 'application/json' } },
+    );
+  }
+
   const resend = new Resend(resendKey);
-  const sentTo: string[] = [];
-  const errors: { email: string; error: string }[] = [];
+  let sentCount = 0;
+  let errorCount = 0;
 
   for (const { profile, data } of payloads) {
     const html = renderHtml(data);
@@ -193,10 +218,11 @@ export const GET: APIRoute = async ({ request }) => {
       text,
     });
     if (error) {
-      errors.push({ email: profile.email, error: error.message ?? String(error) });
+      console.error('[weekly-digest] resend send failed', { email: profile.email, error });
+      errorCount += 1;
       continue;
     }
-    sentTo.push(profile.email);
+    sentCount += 1;
     await supabaseAdmin.from('alert_log').insert({
       user_id: profile.id,
       alert_type: 'weekly_digest',
@@ -213,8 +239,10 @@ export const GET: APIRoute = async ({ request }) => {
     });
   }
 
+  // Do not echo recipient lists or per-recipient errors in the response.
+  // Full details live in server logs / alert_log.
   return new Response(
-    JSON.stringify({ ok: true, sent: sentTo.length, sentTo, errors }),
+    JSON.stringify({ ok: true, sent: sentCount, failed: errorCount }),
     { headers: { 'content-type': 'application/json' } },
   );
 };

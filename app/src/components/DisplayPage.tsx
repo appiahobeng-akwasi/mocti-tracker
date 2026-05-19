@@ -50,7 +50,7 @@ export function DisplayPage() {
 }
 
 function Display() {
-  const { session } = useAuth();
+  useAuth(); // require an auth session; the value isn't needed in the UI
   const [data, setData] = useState<SnapshotData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [index, setIndex] = useState(0);
@@ -201,7 +201,6 @@ function Display() {
     >
       <HeaderStrip
         now={now}
-        userEmail={session.user.email ?? ''}
         kicker={panel.kicker}
         title={panel.title}
         index={index}
@@ -245,14 +244,12 @@ function Display() {
 
 function HeaderStrip({
   now,
-  userEmail,
   kicker,
   title,
   index,
   total,
 }: {
   now: Date;
-  userEmail: string;
   kicker: string;
   title: string;
   index: number;
@@ -279,9 +276,6 @@ function HeaderStrip({
         </p>
         <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-sidebar-muted">
           {format(now, 'EEEE · d MMM yyyy')} · panel {index + 1} of {total}
-        </p>
-        <p className="mt-0.5 font-mono text-[10px] text-sidebar-muted/80">
-          {userEmail}
         </p>
       </div>
     </header>
