@@ -9,9 +9,18 @@ interface NavSidebarProps {
   role: Role;
   active?: ActiveNav;
   onSignOut: () => void;
+  onCloseMobile?: () => void;
+  mobileOpen?: boolean;
 }
 
-export function NavSidebar({ email, role, active, onSignOut }: NavSidebarProps) {
+export function NavSidebar({
+  email,
+  role,
+  active,
+  onSignOut,
+  onCloseMobile,
+  mobileOpen,
+}: NavSidebarProps) {
   const initials = email
     .split('@')[0]
     .split(/[.\-_]/)
@@ -20,12 +29,27 @@ export function NavSidebar({ email, role, active, onSignOut }: NavSidebarProps) 
     .slice(0, 2);
 
   return (
-    <aside className="sticky top-0 flex h-screen w-[244px] shrink-0 flex-col bg-sidebar text-sidebar-text">
-      <div className="border-b border-white/5 px-5 py-5">
-        <MoctiMark variant="inline" tone="light" />
-        <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.18em] text-sidebar-muted">
-          Digital Delivery Tracker
-        </p>
+    <aside
+      className="flex h-screen w-[244px] shrink-0 flex-col bg-sidebar text-sidebar-text"
+      aria-hidden={onCloseMobile && !mobileOpen ? 'true' : undefined}
+    >
+      <div className="flex items-start justify-between border-b border-white/5 px-5 py-5">
+        <div>
+          <MoctiMark variant="inline" tone="light" />
+          <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.18em] text-sidebar-muted">
+            Digital Delivery Tracker
+          </p>
+        </div>
+        {onCloseMobile && (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close navigation"
+            className="-mr-2 -mt-1 rounded-md p-1.5 text-sidebar-text-2 transition-colors hover:bg-sidebar-2 hover:text-sidebar-text lg:hidden"
+          >
+            <CloseIcon />
+          </button>
+        )}
       </div>
 
       <div className="border-b border-white/5 px-5 py-5">
@@ -180,6 +204,25 @@ function SignOutIcon() {
       <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
       <path d="m16 17 5-5-5-5" />
       <path d="M21 12H9" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
     </svg>
   );
 }

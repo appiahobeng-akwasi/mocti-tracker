@@ -85,15 +85,19 @@ export function PipelineTable() {
         </div>
       )}
       <div className="card overflow-hidden">
-        <HeaderRow />
-        {rows.map((row) => (
-          <PipelineRow
-            key={row.id}
-            row={row}
-            isAdmin={isAdmin}
-            onEdit={() => setModalState({ open: true, mode: 'edit', engagement: row })}
-          />
-        ))}
+        <div className="overflow-x-auto">
+          <div className="min-w-[960px]">
+            <HeaderRow />
+            {rows.map((row) => (
+              <PipelineRow
+                key={row.id}
+                row={row}
+                isAdmin={isAdmin}
+                onEdit={() => setModalState({ open: true, mode: 'edit', engagement: row })}
+              />
+            ))}
+          </div>
+        </div>
       </div>
 
       <PipelineEditModal
