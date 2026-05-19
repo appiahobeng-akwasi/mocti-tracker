@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { FilterDropdown } from './FilterDropdown';
+import { ManagePartnersLink } from './ManagePartnersLink';
 import { useAuth } from '../AuthGate';
 import { PartnerEditModal } from '../admin/PartnerEditModal';
 
@@ -224,6 +225,7 @@ export function PartnerDirectory() {
           <span className="font-mono text-[11px] text-muted">
             {visible.length} of {partners.length}
           </span>
+          {role === 'admin' && <ManagePartnersLink label="Manage directory" />}
         </div>
       </div>
 

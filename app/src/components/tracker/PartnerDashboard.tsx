@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { useAuth } from '../AuthGate';
 import { FilterDropdown } from './FilterDropdown';
+import { ManagePartnersLink } from './ManagePartnersLink';
 import { PartnerEditModal } from '../admin/PartnerEditModal';
 
 type Partner = Tables<'partners'>;
@@ -302,6 +303,7 @@ export function PartnerDashboard() {
           <span className="font-mono text-[11px] text-muted">
             {visible.length} of {partners.length}
           </span>
+          {role === 'admin' && <ManagePartnersLink label="Edit dashboard" />}
         </div>
       </div>
 
