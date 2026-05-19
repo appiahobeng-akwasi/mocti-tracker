@@ -249,7 +249,7 @@ export function ListView({ pillars, workstreams, isAdmin, onEdit }: ListViewProp
                       </span>
                     </div>
                     <div>
-                      <p className="text-[13px] font-semibold text-text">{w.title}</p>
+                      <p className="text-[13px] font-bold text-text">{w.title}</p>
                       {w.track_or_theme && (
                         <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
                           {w.track_or_theme}

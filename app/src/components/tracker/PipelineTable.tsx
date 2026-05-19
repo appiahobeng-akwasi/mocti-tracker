@@ -382,7 +382,7 @@ function PipelineRow({
           : undefined
       }
     >
-      <div className="text-[13.5px] font-semibold text-text">
+      <div className="text-[13.5px] font-bold text-text">
         {row.partner.name}
         {row.partner.is_ta && (
           <span className="ml-1.5 inline-block rounded-sm bg-status-done/10 px-1 py-px align-middle font-mono text-[9.5px] tracking-[0.05em] text-status-done">

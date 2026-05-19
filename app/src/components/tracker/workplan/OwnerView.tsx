@@ -51,7 +51,7 @@ export function OwnerView({ pillars, workstreams, isAdmin, onEdit }: OwnerViewPr
         return (
           <div key={owner} className="card flex flex-col overflow-hidden">
             <div className="flex items-center justify-between border-b border-border bg-surface-2 px-4 py-3.5">
-              <p className={`text-[13.5px] font-semibold ${isTbc ? 'text-muted' : 'text-text'}`}>
+              <p className={`text-[13.5px] font-bold ${isTbc ? 'text-muted' : 'text-text'}`}>
                 {owner}
               </p>
               <span className="rounded-full bg-surface-3 px-2 py-0.5 font-mono text-[11px] text-text-2">

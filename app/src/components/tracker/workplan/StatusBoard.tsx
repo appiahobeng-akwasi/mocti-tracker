@@ -141,7 +141,7 @@ function StatusColumn({
   return (
     <div className="card flex flex-col overflow-hidden">
       <div className="flex items-center justify-between border-b border-border bg-surface-2 px-4 py-3.5">
-        <div className="flex items-center gap-2 text-[13.5px] font-semibold tracking-[-0.005em]">
+        <div className="flex items-center gap-2 text-[13.5px] font-bold tracking-[-0.005em]">
           <span className={`font-mono text-[10px] tracking-[0.05em] ${accentClass}`}>●</span>
           <span className="text-text">{label}</span>
         </div>

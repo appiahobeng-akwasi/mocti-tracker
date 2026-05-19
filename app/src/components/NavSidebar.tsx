@@ -59,7 +59,7 @@ export function NavSidebar({
           </div>
           <div className="min-w-0">
             <p
-              className="truncate text-[13px] font-semibold text-sidebar-text"
+              className="truncate text-[13px] font-bold text-sidebar-text"
               title={email}
             >
               {email}

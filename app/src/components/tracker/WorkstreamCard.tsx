@@ -81,7 +81,7 @@ export function WorkstreamCard({
         </p>
       )}
 
-      <p className="pr-6 text-[13px] font-semibold leading-snug text-white">{card.title}</p>
+      <p className="pr-6 text-[13px] font-bold leading-snug text-white">{card.title}</p>
 
       <div className="mt-2.5 flex items-center justify-between gap-2 font-mono text-[10.5px]">
         <span

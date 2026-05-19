@@ -129,7 +129,7 @@ function NetworkEditor() {
               className="grid grid-cols-[100px_1.4fr_0.7fr_0.8fr_0.7fr_60px] items-center gap-4 border-b border-border-soft px-5 py-3 last:border-b-0"
             >
               <div className="font-mono text-[11px] text-muted">{p.id}</div>
-              <div className="font-semibold text-text">
+              <div className="font-bold text-text">
                 {p.name}
                 {p.is_ta && (
                   <span className="ml-1.5 inline-block rounded-sm bg-status-done/10 px-1 py-px align-middle font-mono text-[9.5px] tracking-[0.05em] text-status-done">
