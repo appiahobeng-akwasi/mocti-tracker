@@ -45,6 +45,7 @@ export function WorkstreamEditModal({
   const [title, setTitle] = useState('');
   const [pillarId, setPillarId] = useState<string>('');
   const [status, setStatus] = useState<Workstream['status']>('on_track');
+  const [trackOrTheme, setTrackOrTheme] = useState<string>('');
   const [owner, setOwner] = useState('');
   const [dueKind, setDueKind] = useState<DueKind>('date');
   const [dueDate, setDueDate] = useState('');
@@ -52,6 +53,27 @@ export function WorkstreamEditModal({
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [categories, setCategories] = useState<Array<{ kind: 'track' | 'theme'; name: string }>>([]);
+
+  // Load tracks + themes once for the category picker. They change rarely
+  // (3 fixed sub-tracks, 9 seeded themes plus admin-added).
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      const [tracksR, themesR] = await Promise.all([
+        supabase.from('tracks').select('id,name').order('id'),
+        supabase.from('themes').select('id,name').order('id'),
+      ]);
+      if (cancelled) return;
+      const tracks = (tracksR.data ?? []).map((t) => ({ kind: 'track' as const, name: t.name }));
+      const themes = (themesR.data ?? []).map((t) => ({ kind: 'theme' as const, name: t.name }));
+      setCategories([...tracks, ...themes]);
+    }
+    load();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Reset form whenever the modal opens.
   useEffect(() => {
@@ -60,6 +82,7 @@ export function WorkstreamEditModal({
       setTitle(workstream.title);
       setPillarId(workstream.pillar_id);
       setStatus(workstream.status);
+      setTrackOrTheme(workstream.track_or_theme ?? '');
       setOwner(workstream.owner ?? '');
       const kind = detectDueKind(workstream);
       setDueKind(kind);
@@ -70,6 +93,7 @@ export function WorkstreamEditModal({
       setTitle('');
       setPillarId(defaultPillarId ?? pillars[0]?.id ?? '');
       setStatus('on_track');
+      setTrackOrTheme('');
       setOwner('');
       setDueKind('date');
       setDueDate('');
@@ -93,6 +117,7 @@ export function WorkstreamEditModal({
       title: title.trim(),
       pillar_id: pillarId,
       status,
+      track_or_theme: trackOrTheme.trim() || null,
       owner: owner.trim() || null,
       due_date: dueKind === 'date' && dueDate ? dueDate : null,
       due_label: dueKind === 'label' && dueLabel.trim() ? dueLabel.trim() : null,
@@ -190,15 +215,48 @@ export function WorkstreamEditModal({
           </Field>
         </div>
 
-        <Field label="Owner" hint="Free text. Use TBC if not yet assigned.">
-          <input
-            type="text"
-            value={owner}
-            onChange={(e) => setOwner(e.target.value)}
-            placeholder="Akwasi, Hafsatu, TBC, Team, etc."
-            className={inputClass}
-          />
-        </Field>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Owner" hint="Free text. Use TBC if not yet assigned.">
+            <input
+              type="text"
+              value={owner}
+              onChange={(e) => setOwner(e.target.value)}
+              placeholder="Akwasi, Hafsatu, TBC, Team, etc."
+              className={inputClass}
+            />
+          </Field>
+
+          <Field
+            label="Sub-track or theme"
+            hint="Optional. Tags the workstream against the funding tracks and themes used by the partner network."
+          >
+            <select
+              value={trackOrTheme}
+              onChange={(e) => setTrackOrTheme(e.target.value)}
+              className={inputClass}
+            >
+              <option value="">—</option>
+              <optgroup label="Sub-tracks">
+                {categories
+                  .filter((c) => c.kind === 'track')
+                  .map((c) => (
+                    <option key={`track:${c.name}`} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+              </optgroup>
+              <optgroup label="Themes">
+                {categories
+                  .filter((c) => c.kind === 'theme')
+                  .map((c) => (
+                    <option key={`theme:${c.name}`} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+              </optgroup>
+            </select>
+          </Field>
+        </div>
 
         <Field label="Due" hint="Pick a date, or use a label like ONGOING or INTERNAL.">
           <div className="mb-2 flex gap-1 rounded-md border border-border bg-surface-2 p-1">

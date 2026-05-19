@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { differenceInDays } from 'date-fns';
 import { PageShell } from './PageShell';
 import { supabase } from '../lib/supabase';
-import { KanbanBoard } from './tracker/KanbanBoard';
+import { WorkplanView } from './tracker/workplan/WorkplanView';
 import { PipelineTable } from './tracker/PipelineTable';
 import { PartnerNetwork } from './tracker/PartnerNetwork';
 import { SectionHead } from './tracker/StatusPill';
@@ -28,9 +28,9 @@ export function TrackerPage() {
           <SectionHead
             kicker="01 · Pillar Workplan"
             title="Active workstreams across the four pillars"
-            meta="17 workstreams · weekly review"
+            meta="Switch views: pillar · status · list · timeline · owner"
           />
-          <KanbanBoard />
+          <WorkplanView />
         </SectionWrap>
 
         <SectionWrap id="pipeline">

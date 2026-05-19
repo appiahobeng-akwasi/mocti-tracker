@@ -352,6 +352,7 @@ export type Database = {
           sort_order: number
           status: string
           title: string
+          track_or_theme: string | null
           updated_at: string
         }
         Insert: {
@@ -365,6 +366,7 @@ export type Database = {
           sort_order?: number
           status: string
           title: string
+          track_or_theme?: string | null
           updated_at?: string
         }
         Update: {
@@ -378,6 +380,7 @@ export type Database = {
           sort_order?: number
           status?: string
           title?: string
+          track_or_theme?: string | null
           updated_at?: string
         }
         Relationships: [
