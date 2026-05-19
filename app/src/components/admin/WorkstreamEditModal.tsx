@@ -1,0 +1,295 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { supabase } from '../../lib/supabase';
+import type { Tables } from '../../lib/database.types';
+import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
+
+type Workstream = Tables<'workstreams'>;
+type Pillar = Tables<'pillars'>;
+
+interface WorkstreamEditModalProps {
+  open: boolean;
+  onClose: () => void;
+  mode: 'create' | 'edit';
+  workstream?: Workstream;
+  // For 'create' mode: which pillar column the user clicked "+ Add" on.
+  defaultPillarId?: string;
+  pillars: Pillar[];
+  onSaved: () => void;
+}
+
+type DueKind = 'date' | 'label' | 'none';
+
+const STATUS_OPTIONS: Array<{ value: Workstream['status']; label: string }> = [
+  { value: 'on_track', label: 'On Track' },
+  { value: 'at_risk', label: 'At Risk' },
+  { value: 'blocked', label: 'Blocked' },
+  { value: 'done', label: 'Done' },
+];
+
+function detectDueKind(w?: Workstream): DueKind {
+  if (!w) return 'date';
+  if (w.due_label) return 'label';
+  if (w.due_date) return 'date';
+  return 'none';
+}
+
+export function WorkstreamEditModal({
+  open,
+  onClose,
+  mode,
+  workstream,
+  defaultPillarId,
+  pillars,
+  onSaved,
+}: WorkstreamEditModalProps) {
+  const [title, setTitle] = useState('');
+  const [pillarId, setPillarId] = useState<string>('');
+  const [status, setStatus] = useState<Workstream['status']>('on_track');
+  const [owner, setOwner] = useState('');
+  const [dueKind, setDueKind] = useState<DueKind>('date');
+  const [dueDate, setDueDate] = useState('');
+  const [dueLabel, setDueLabel] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Reset form whenever the modal opens.
+  useEffect(() => {
+    if (!open) return;
+    if (mode === 'edit' && workstream) {
+      setTitle(workstream.title);
+      setPillarId(workstream.pillar_id);
+      setStatus(workstream.status);
+      setOwner(workstream.owner ?? '');
+      const kind = detectDueKind(workstream);
+      setDueKind(kind);
+      setDueDate(workstream.due_date ?? '');
+      setDueLabel(workstream.due_label ?? '');
+      setNote(workstream.note ?? '');
+    } else {
+      setTitle('');
+      setPillarId(defaultPillarId ?? pillars[0]?.id ?? '');
+      setStatus('on_track');
+      setOwner('');
+      setDueKind('date');
+      setDueDate('');
+      setDueLabel('');
+      setNote('');
+    }
+    setError(null);
+    setBusy(false);
+  }, [open, mode, workstream, defaultPillarId, pillars]);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!title.trim() || !pillarId) {
+      setError('Title and pillar are required.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+
+    const payload = {
+      title: title.trim(),
+      pillar_id: pillarId,
+      status,
+      owner: owner.trim() || null,
+      due_date: dueKind === 'date' && dueDate ? dueDate : null,
+      due_label: dueKind === 'label' && dueLabel.trim() ? dueLabel.trim() : null,
+      note: note.trim() || null,
+    };
+
+    let dbError;
+    if (mode === 'create') {
+      ({ error: dbError } = await supabase.from('workstreams').insert(payload));
+    } else if (workstream) {
+      ({ error: dbError } = await supabase
+        .from('workstreams')
+        .update(payload)
+        .eq('id', workstream.id));
+    }
+
+    setBusy(false);
+    if (dbError) {
+      setError(dbError.message);
+      return;
+    }
+    onSaved();
+    onClose();
+  }
+
+  async function handleDelete() {
+    if (!workstream) return;
+    if (!window.confirm(`Delete "${workstream.title}"? This cannot be undone.`)) return;
+    setBusy(true);
+    setError(null);
+    const { error: dbError } = await supabase
+      .from('workstreams')
+      .delete()
+      .eq('id', workstream.id);
+    setBusy(false);
+    if (dbError) {
+      setError(dbError.message);
+      return;
+    }
+    onSaved();
+    onClose();
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={mode === 'create' ? 'New workstream' : 'Edit workstream'}
+      subtitle={
+        mode === 'create'
+          ? 'Add a card to a pillar. It will appear at the top of its status column.'
+          : 'Update the card. Status changes also reflect in the kanban column.'
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Field label="Title" required>
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            placeholder="e.g. Gates AI partnership pitch"
+            className={inputClass}
+          />
+        </Field>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field label="Pillar" required>
+            <select
+              value={pillarId}
+              onChange={(e) => setPillarId(e.target.value)}
+              required
+              className={inputClass}
+            >
+              {pillars.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.num} · {p.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Status" required>
+            <select
+              value={status}
+              onChange={(e) => setStatus(e.target.value as Workstream['status'])}
+              required
+              className={inputClass}
+            >
+              {STATUS_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+
+        <Field label="Owner" hint="Free text. Use TBC if not yet assigned.">
+          <input
+            type="text"
+            value={owner}
+            onChange={(e) => setOwner(e.target.value)}
+            placeholder="Akwasi, Hafsatu, TBC, Team, etc."
+            className={inputClass}
+          />
+        </Field>
+
+        <Field label="Due" hint="Pick a date, or use a label like ONGOING or INTERNAL.">
+          <div className="mb-2 flex gap-1 rounded-md border border-border bg-surface-2 p-1">
+            <DueToggle value="date" current={dueKind} onChange={setDueKind}>
+              Date
+            </DueToggle>
+            <DueToggle value="label" current={dueKind} onChange={setDueKind}>
+              Label
+            </DueToggle>
+            <DueToggle value="none" current={dueKind} onChange={setDueKind}>
+              None
+            </DueToggle>
+          </div>
+          {dueKind === 'date' && (
+            <input
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              className={inputClass}
+            />
+          )}
+          {dueKind === 'label' && (
+            <input
+              type="text"
+              value={dueLabel}
+              onChange={(e) => setDueLabel(e.target.value.toUpperCase())}
+              placeholder="ONGOING"
+              className={inputClass}
+            />
+          )}
+        </Field>
+
+        <Field label="Note" hint="Optional context, links, or detail.">
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className={textareaClass}
+            rows={3}
+            placeholder="e.g. Awaiting partner confirmation; pick up after Friday's call."
+          />
+        </Field>
+
+        {error && (
+          <p className="rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2.5 text-[12.5px] leading-relaxed text-status-blocked">
+            {error}
+          </p>
+        )}
+
+        <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+          <div>
+            {mode === 'edit' && (
+              <Button type="button" variant="danger" onClick={handleDelete} disabled={busy}>
+                Delete
+              </Button>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={busy}>
+              {busy ? 'Saving' : mode === 'create' ? 'Create' : 'Save changes'}
+            </Button>
+          </div>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function DueToggle({
+  value,
+  current,
+  onChange,
+  children,
+}: {
+  value: DueKind;
+  current: DueKind;
+  onChange: (v: DueKind) => void;
+  children: string;
+}) {
+  const active = current === value;
+  return (
+    <button
+      type="button"
+      onClick={() => onChange(value)}
+      className={`flex-1 rounded px-3 py-1.5 text-[12px] font-medium transition-colors ${
+        active ? 'bg-accent text-white shadow-sm' : 'text-text-2 hover:text-text'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}

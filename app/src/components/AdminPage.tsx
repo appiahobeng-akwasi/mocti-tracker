@@ -1,32 +1,97 @@
 import { PageShell } from './PageShell';
 
 /*
-  Placeholder admin dashboard, gated to role = 'admin' via PageShell's
-  requireAdmin prop. Real admin tooling (user management, network editor)
-  lands in Steps 5 and 7.
+  Admin landing. Shows the available admin destinations. Real per-section
+  tooling lives on dedicated sub-routes (e.g. /admin/network in Step 5).
 */
 export function AdminPage() {
   return (
     <PageShell active="admin" requireAdmin>
       <div className="px-8 py-8">
         <p className="text-[14px] text-text-2">Welcome, admin,</p>
-        <h1 className="text-[34px] font-bold tracking-[-0.02em] text-text">Admin dashboard</h1>
+        <h1 className="text-[34px] font-bold tracking-[-0.02em] text-text">Admin</h1>
         <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-text-2">
-          Placeholder. User management and the network edit view land in Steps 5 and 7.
-          For now this page exists to verify the admin gate works. If you can see this,
-          your role is admin.
+          Tools that only admins can see. Workstreams and pipeline rows are edited
+          inline on the tracker; anything that affects the network graph happens here.
         </p>
 
-        <div className="card mt-8 max-w-3xl px-6 py-5">
-          <p className="kicker mb-3">Coming next</p>
-          <ul className="space-y-2 text-[13.5px] leading-relaxed text-text-2">
-            <li>· Promote viewer accounts to admin (Step 5)</li>
-            <li>· Add and remove partners and network links (Step 5)</li>
-            <li>· Add recognised days and link them to principal moments (Step 7)</li>
-            <li>· Configure the weekly digest opt-in for viewers (Step 9)</li>
-          </ul>
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <AdminCard
+            href="/admin/network"
+            title="Network editor"
+            description="Add and remove partners, themes, and the edges between any nodes."
+            available
+          />
+          <AdminCard
+            title="User management"
+            description="Promote viewers to admin. Lands once the four seed users are wired in."
+          />
+          <AdminCard
+            title="Recognised days"
+            description="Edit messaging angles, lead time, and production status. Lands in Step 7."
+          />
+          <AdminCard
+            title="Digest preferences"
+            description="Opt viewers into the weekly Monday digest. Lands in Step 9."
+          />
         </div>
       </div>
     </PageShell>
+  );
+}
+
+function AdminCard({
+  href,
+  title,
+  description,
+  available,
+}: {
+  href?: string;
+  title: string;
+  description: string;
+  available?: boolean;
+}) {
+  const inner = (
+    <>
+      <div className="flex items-center justify-between">
+        <p className="kicker">{available ? 'OPEN' : 'COMING SOON'}</p>
+        {available && (
+          <span className="text-accent">
+            <ArrowRight />
+          </span>
+        )}
+      </div>
+      <h3 className="mt-3 text-[18px] font-semibold text-text">{title}</h3>
+      <p className="mt-1.5 text-[13px] leading-relaxed text-text-2">{description}</p>
+    </>
+  );
+
+  const baseClass = 'card p-5 text-left';
+  if (available && href) {
+    return (
+      <a href={href} className={`${baseClass} block transition-all hover:border-accent/40 hover:shadow-md`}>
+        {inner}
+      </a>
+    );
+  }
+  return <div className={`${baseClass} opacity-60`}>{inner}</div>;
+}
+
+function ArrowRight() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
+    </svg>
   );
 }

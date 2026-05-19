@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { PipelineStatusPill, StageProgress } from './StatusPill';
+import { useAuth } from '../AuthGate';
+import { PipelineEditModal } from '../admin/PipelineEditModal';
 
 type Engagement = Tables<'pipeline_engagements'>;
 type Partner = Tables<'partners'>;
@@ -11,7 +13,6 @@ interface JoinedRow extends Engagement {
   partner: Partner;
 }
 
-// 16 May -> "16 MAY" to match the prototype's mono updated column.
 function formatUpdated(iso: string | null): string {
   if (!iso) return '—';
   try {
@@ -22,30 +23,40 @@ function formatUpdated(iso: string | null): string {
 }
 
 export function PipelineTable() {
+  const { role } = useAuth();
+  const isAdmin = role === 'admin';
+
+  const [partners, setPartners] = useState<Partner[]>([]);
   const [rows, setRows] = useState<JoinedRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [modalState, setModalState] = useState<
+    | { open: false }
+    | { open: true; mode: 'create' }
+    | { open: true; mode: 'edit'; engagement: Engagement }
+  >({ open: false });
 
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      const { data, error } = await supabase
+  const load = useCallback(async () => {
+    const [partnersRes, engagementsRes] = await Promise.all([
+      supabase.from('partners').select('*').order('id'),
+      supabase
         .from('pipeline_engagements')
         .select('*, partner:partners!partner_id(*)')
-        .order('updated_at', { ascending: false });
-      if (cancelled) return;
-      if (error) {
-        setError(error.message);
-        return;
-      }
-      // Filter to rows with a resolved partner; supabase's join can give null
-      // if the row was orphaned (not the case for us but TypeScript-strict).
-      setRows((data as unknown as JoinedRow[]).filter((r) => r.partner));
+        .order('partner_id')
+        .order('updated_at', { ascending: false }),
+    ]);
+    if (partnersRes.error || engagementsRes.error) {
+      setError(partnersRes.error?.message ?? engagementsRes.error?.message ?? 'Unknown error');
+      return;
     }
-    load();
-    return () => {
-      cancelled = true;
-    };
+    setPartners(partnersRes.data ?? []);
+    setRows(
+      ((engagementsRes.data as unknown as JoinedRow[]) ?? []).filter((r) => r.partner),
+    );
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   if (error) {
     return (
@@ -60,12 +71,40 @@ export function PipelineTable() {
   }
 
   return (
-    <div className="card overflow-hidden">
-      <HeaderRow />
-      {rows.map((row) => (
-        <PipelineRow key={row.id} row={row} />
-      ))}
-    </div>
+    <>
+      {isAdmin && (
+        <div className="mb-3 flex items-center justify-end">
+          <button
+            type="button"
+            onClick={() => setModalState({ open: true, mode: 'create' })}
+            className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-border px-3 py-1.5 text-[12px] font-medium text-text-2 transition-colors hover:border-accent hover:bg-accent/5 hover:text-accent"
+          >
+            <PlusIcon />
+            Add engagement
+          </button>
+        </div>
+      )}
+      <div className="card overflow-hidden">
+        <HeaderRow />
+        {rows.map((row) => (
+          <PipelineRow
+            key={row.id}
+            row={row}
+            isAdmin={isAdmin}
+            onEdit={() => setModalState({ open: true, mode: 'edit', engagement: row })}
+          />
+        ))}
+      </div>
+
+      <PipelineEditModal
+        open={modalState.open}
+        onClose={() => setModalState({ open: false })}
+        mode={modalState.open ? modalState.mode : 'create'}
+        engagement={modalState.open && modalState.mode === 'edit' ? modalState.engagement : undefined}
+        partners={partners}
+        onSaved={load}
+      />
+    </>
   );
 }
 
@@ -88,10 +127,35 @@ function HeaderRow() {
   );
 }
 
-function PipelineRow({ row }: { row: JoinedRow }) {
+function PipelineRow({
+  row,
+  isAdmin,
+  onEdit,
+}: {
+  row: JoinedRow;
+  isAdmin: boolean;
+  onEdit: () => void;
+}) {
   const leadIsTbc = !row.lead || row.lead === 'TBC';
   return (
-    <div className={GRID_COLS}>
+    <div
+      className={`${GRID_COLS} ${
+        isAdmin ? 'cursor-pointer transition-colors hover:bg-surface-2' : ''
+      }`}
+      onClick={isAdmin ? onEdit : undefined}
+      role={isAdmin ? 'button' : undefined}
+      tabIndex={isAdmin ? 0 : undefined}
+      onKeyDown={
+        isAdmin
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onEdit();
+              }
+            }
+          : undefined
+      }
+    >
       <div className="text-[13.5px] font-semibold text-text">
         {row.partner.name}
         {row.partner.is_ta && (
@@ -109,9 +173,7 @@ function PipelineRow({ row }: { row: JoinedRow }) {
       <div>
         <PipelineStatusPill status={row.status} />
       </div>
-      <div
-        className={`font-mono text-[11.5px] ${leadIsTbc ? 'text-muted' : 'text-text-2'}`}
-      >
+      <div className={`font-mono text-[11.5px] ${leadIsTbc ? 'text-muted' : 'text-text-2'}`}>
         {row.lead ?? 'TBC'}
       </div>
       <div className="text-[12.5px] text-text-2">{row.next_action}</div>
@@ -119,5 +181,24 @@ function PipelineRow({ row }: { row: JoinedRow }) {
         {formatUpdated(row.updated_at)}
       </div>
     </div>
+  );
+}
+
+function PlusIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </svg>
   );
 }
