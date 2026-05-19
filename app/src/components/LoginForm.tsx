@@ -33,10 +33,10 @@ export function LoginForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bg px-6 py-16">
+    <div className="flex min-h-screen items-center justify-center bg-sidebar px-6 py-16">
       <div className="w-full max-w-md">
         <div className="mb-8 flex justify-center">
-          <MoctiMark variant="stacked" tone="dark" />
+          <MoctiMark variant="stacked" tone="light" />
         </div>
 
         <div className="card px-8 py-10">
@@ -82,7 +82,7 @@ export function LoginForm() {
           )}
         </div>
 
-        <p className="mt-6 text-center font-mono text-[11px] uppercase tracking-[0.12em] text-muted">
+        <p className="mt-6 text-center font-mono text-[11px] uppercase tracking-[0.12em] text-sidebar-text-2">
           MOCTI · Sierra Leone
         </p>
       </div>

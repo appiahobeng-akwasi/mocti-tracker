@@ -3,17 +3,14 @@ import { useState } from 'react';
 /*
   MOCTI mark.
 
-  Expects the official logo file to live at app/public/mocti-logo.png (or
-  .svg). Astro serves files in public/ from the site root, so the <img>
-  src below is "/mocti-logo.png".
+  Loads the official logo file from app/public/mocti-logo.png. The file
+  has WHITE wordmark text on a transparent background, so it is designed
+  to be placed on dark surfaces (the sidebar navy, the dark side of
+  /landing, the dark login page). On a light surface the wordmark would
+  disappear; put the mark on bg-sidebar or similar.
 
-  If the file is missing, the component gracefully falls back to a
-  typography-only placeholder so the page still renders.
-
-  On a dark surface (e.g. the navy sidebar or the dark side of the public
-  landing), pass tone="light" to wrap the image in a white pill so the
-  blue wordmark in the logo stays readable. On a light surface, the logo
-  is rendered directly.
+  If the file is missing, the component falls back to a typography-only
+  placeholder so the page still renders.
 */
 
 interface MoctiMarkProps {
@@ -30,12 +27,6 @@ const IMG_HEIGHT: Record<NonNullable<MoctiMarkProps['variant']>, string> = {
   hero: 'h-36',
 };
 
-const PILL_PADDING: Record<NonNullable<MoctiMarkProps['variant']>, string> = {
-  inline: 'px-3 py-1.5',
-  stacked: 'px-5 py-3',
-  hero: 'px-7 py-4',
-};
-
 export function MoctiMark({ variant = 'inline', tone = 'dark', className = '' }: MoctiMarkProps) {
   const [failed, setFailed] = useState(false);
 
@@ -43,29 +34,17 @@ export function MoctiMark({ variant = 'inline', tone = 'dark', className = '' }:
     return <FallbackMark variant={variant} tone={tone} className={className} />;
   }
 
-  const img = (
-    <img
-      src={LOGO_SRC}
-      alt="Ministry of Communication, Technology and Innovation"
-      onError={() => setFailed(true)}
-      className={`${IMG_HEIGHT[variant]} w-auto select-none`}
-      draggable={false}
-    />
+  return (
+    <div className={`inline-flex items-center ${className}`}>
+      <img
+        src={LOGO_SRC}
+        alt="Ministry of Communication, Technology and Innovation"
+        onError={() => setFailed(true)}
+        className={`${IMG_HEIGHT[variant]} w-auto select-none`}
+        draggable={false}
+      />
+    </div>
   );
-
-  // On dark surfaces, wrap the logo in a white pill so the blue wordmark
-  // and seal interior read against the dark backdrop.
-  if (tone === 'light') {
-    return (
-      <div
-        className={`inline-flex items-center rounded-md bg-white shadow-sm ${PILL_PADDING[variant]} ${className}`}
-      >
-        {img}
-      </div>
-    );
-  }
-
-  return <div className={`inline-flex items-center ${className}`}>{img}</div>;
 }
 
 // -----------------------------------------------------------------------------
