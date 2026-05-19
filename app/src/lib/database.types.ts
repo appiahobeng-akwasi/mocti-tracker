@@ -82,43 +82,70 @@ export type Database = {
       }
       partners: {
         Row: {
+          country: string | null
           created_at: string
+          description: string | null
           focus_areas: string[] | null
+          funding_size_label: string | null
+          funding_size_usd: number | null
           id: string
           is_ta: boolean
           lead: string | null
+          location: string | null
           name: string
           note: string | null
+          organization_type: string | null
+          project_end_date: string | null
+          project_start_date: string | null
           size_weight: number
           stage: string | null
           status: string
           updated_at: string
+          website: string | null
         }
         Insert: {
+          country?: string | null
           created_at?: string
+          description?: string | null
           focus_areas?: string[] | null
+          funding_size_label?: string | null
+          funding_size_usd?: number | null
           id: string
           is_ta?: boolean
           lead?: string | null
+          location?: string | null
           name: string
           note?: string | null
+          organization_type?: string | null
+          project_end_date?: string | null
+          project_start_date?: string | null
           size_weight?: number
           stage?: string | null
           status: string
           updated_at?: string
+          website?: string | null
         }
         Update: {
+          country?: string | null
           created_at?: string
+          description?: string | null
           focus_areas?: string[] | null
+          funding_size_label?: string | null
+          funding_size_usd?: number | null
           id?: string
           is_ta?: boolean
           lead?: string | null
+          location?: string | null
           name?: string
           note?: string | null
+          organization_type?: string | null
+          project_end_date?: string | null
+          project_start_date?: string | null
           size_weight?: number
           stage?: string | null
           status?: string
           updated_at?: string
+          website?: string | null
         }
         Relationships: []
       }

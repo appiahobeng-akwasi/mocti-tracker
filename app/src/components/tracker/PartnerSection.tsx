@@ -1,21 +1,27 @@
 import { useState } from 'react';
 import { PartnerNetwork } from './PartnerNetwork';
 import { PartnerDirectory } from './PartnerDirectory';
+import { PartnerDashboard } from './PartnerDashboard';
 
-type View = 'graph' | 'directory';
+type View = 'dashboard' | 'directory' | 'graph';
 
 /*
-  Wrapper for the Partner Network section on /tracker. Owns the toggle
-  between the D3 force graph (existing) and the searchable Partner
-  Directory (new, fed by the 65-partner ecosystem map).
+  Wrapper for the Partner Ecosystem section on /tracker. Three views over
+  the same 65-partner dataset:
+    - dashboard  minister-facing summary cards with funding, location, duration
+    - directory  filterable / sortable table with status + funding + pillar
+    - graph      D3 force layout (dark navy canvas, category-coloured nodes)
 */
 export function PartnerSection() {
-  const [view, setView] = useState<View>('directory');
+  const [view, setView] = useState<View>('dashboard');
 
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
         <div className="flex gap-1 rounded-md border border-border bg-surface p-1">
+          <ToggleButton active={view === 'dashboard'} onClick={() => setView('dashboard')}>
+            Dashboard
+          </ToggleButton>
           <ToggleButton active={view === 'directory'} onClick={() => setView('directory')}>
             Directory
           </ToggleButton>
@@ -25,7 +31,9 @@ export function PartnerSection() {
         </div>
       </div>
 
-      {view === 'directory' ? <PartnerDirectory /> : <PartnerNetwork />}
+      {view === 'dashboard' && <PartnerDashboard />}
+      {view === 'directory' && <PartnerDirectory />}
+      {view === 'graph' && <PartnerNetwork />}
     </div>
   );
 }

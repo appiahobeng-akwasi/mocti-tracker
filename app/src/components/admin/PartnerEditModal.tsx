@@ -13,8 +13,26 @@ interface PartnerEditModalProps {
   onSaved: () => void;
 }
 
-const STATUSES = ['Active', 'Exploratory', 'TA Live', 'TA Scoping', 'Paused'] as const;
+const STATUSES = [
+  'Active',
+  'Exploratory',
+  'TA Live',
+  'TA Scoping',
+  'Paused',
+  'Needs validation',
+  'Potential',
+] as const;
 const STAGES = ['Mapped', 'Engaged', 'Pitched', 'Committed', 'Active'] as const;
+const ORG_TYPES = [
+  '',
+  'NGO',
+  'Government',
+  'Private',
+  'Multilateral',
+  'Academic',
+  'Foundation',
+  'Other',
+] as const;
 
 export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: PartnerEditModalProps) {
   const [id, setId] = useState('');
@@ -26,6 +44,18 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
   const [focusAreas, setFocusAreas] = useState('');
   const [note, setNote] = useState('');
   const [sizeWeight, setSizeWeight] = useState(24);
+
+  // New profile fields
+  const [description, setDescription] = useState('');
+  const [fundingUsd, setFundingUsd] = useState('');
+  const [fundingLabel, setFundingLabel] = useState('');
+  const [projectStart, setProjectStart] = useState('');
+  const [projectEnd, setProjectEnd] = useState('');
+  const [location, setLocation] = useState('');
+  const [country, setCountry] = useState('');
+  const [website, setWebsite] = useState('');
+  const [orgType, setOrgType] = useState<(typeof ORG_TYPES)[number]>('');
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,6 +71,15 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
       setFocusAreas((partner.focus_areas ?? []).join(', '));
       setNote(partner.note ?? '');
       setSizeWeight(partner.size_weight ?? 24);
+      setDescription(partner.description ?? '');
+      setFundingUsd(partner.funding_size_usd != null ? String(partner.funding_size_usd) : '');
+      setFundingLabel(partner.funding_size_label ?? '');
+      setProjectStart(partner.project_start_date ?? '');
+      setProjectEnd(partner.project_end_date ?? '');
+      setLocation(partner.location ?? '');
+      setCountry(partner.country ?? '');
+      setWebsite(partner.website ?? '');
+      setOrgType((partner.organization_type ?? '') as (typeof ORG_TYPES)[number]);
     } else {
       setId('');
       setName('');
@@ -51,6 +90,15 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
       setFocusAreas('');
       setNote('');
       setSizeWeight(24);
+      setDescription('');
+      setFundingUsd('');
+      setFundingLabel('');
+      setProjectStart('');
+      setProjectEnd('');
+      setLocation('');
+      setCountry('');
+      setWebsite('');
+      setOrgType('');
     }
     setBusy(false);
     setError(null);
@@ -60,6 +108,15 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
     e.preventDefault();
     if (!id.trim() || !name.trim()) {
       setError('ID and name are required.');
+      return;
+    }
+    if (projectEnd && projectStart && projectEnd < projectStart) {
+      setError('Project end date must be on or after the start date.');
+      return;
+    }
+    const fundingUsdNum = fundingUsd.trim() ? Number(fundingUsd) : null;
+    if (fundingUsd.trim() && (fundingUsdNum === null || !Number.isFinite(fundingUsdNum))) {
+      setError('Funding size must be a number (USD).');
       return;
     }
     setBusy(true);
@@ -78,6 +135,15 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
         .filter(Boolean),
       note: note.trim() || null,
       size_weight: Number.isFinite(sizeWeight) ? sizeWeight : 24,
+      description: description.trim() || null,
+      funding_size_usd: fundingUsdNum,
+      funding_size_label: fundingLabel.trim() || null,
+      project_start_date: projectStart || null,
+      project_end_date: projectEnd || null,
+      location: location.trim() || null,
+      country: country.trim() || null,
+      website: website.trim() || null,
+      organization_type: orgType || null,
     };
 
     let dbError;
@@ -126,66 +192,152 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
       title={mode === 'create' ? 'New partner' : 'Edit partner'}
       subtitle={
         mode === 'create'
-          ? 'Add a partner to the network. The ID is a short slug (e.g. pa7) used for links.'
-          : 'Update the partner. The ID is immutable to keep links stable.'
+          ? 'Add a partner. The ID is a short slug (e.g. pa66) used for links.'
+          : 'Update the partner profile. The ID is immutable so existing links stay stable.'
       }
       size="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[120px_1fr]">
-          <Field label="ID" required hint="Lowercase slug, e.g. pa7.">
-            <input
-              type="text"
-              value={id}
-              onChange={(e) => setId(e.target.value)}
-              required
-              disabled={mode === 'edit'}
-              placeholder="pa7"
-              className={`${inputClass} ${mode === 'edit' ? 'opacity-60' : ''}`}
-            />
-          </Field>
-          <Field label="Name" required>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              placeholder="Gates Foundation"
-              className={inputClass}
-            />
-          </Field>
-        </div>
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <Section title="Identity">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[120px_1fr]">
+            <Field label="ID" required hint="Lowercase slug.">
+              <input
+                type="text"
+                value={id}
+                onChange={(e) => setId(e.target.value)}
+                required
+                disabled={mode === 'edit'}
+                placeholder="pa66"
+                className={`${inputClass} ${mode === 'edit' ? 'opacity-60' : ''}`}
+              />
+            </Field>
+            <Field label="Name" required>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                placeholder="Bill & Melinda Gates Foundation"
+                className={inputClass}
+              />
+            </Field>
+          </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Field label="Status" required>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as (typeof STATUSES)[number])}
-              required
-              className={inputClass}
-            >
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <Field label="Status" required>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as (typeof STATUSES)[number])}
+                required
+                className={inputClass}
+              >
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Stage">
+              <select value={stage} onChange={(e) => setStage(e.target.value)} className={inputClass}>
+                <option value="">—</option>
+                {STAGES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Organisation type">
+              <select
+                value={orgType}
+                onChange={(e) => setOrgType(e.target.value as (typeof ORG_TYPES)[number])}
+                className={inputClass}
+              >
+                {ORG_TYPES.map((t) => (
+                  <option key={t || 'none'} value={t}>
+                    {t || '—'}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+
+          <Field
+            label="Technical Assistance partner"
+            hint="Marks UNDP/UNIDO-style TA partners."
+          >
+            <label className="inline-flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={isTa}
+                onChange={(e) => setIsTa(e.target.checked)}
+                className="h-4 w-4 rounded border-border accent-accent"
+              />
+              <span className="text-[13px] text-text">
+                Technical assistance, not direct funding
+              </span>
+            </label>
           </Field>
-          <Field label="Stage">
-            <select
-              value={stage}
-              onChange={(e) => setStage(e.target.value)}
-              className={inputClass}
-            >
-              <option value="">—</option>
-              {STAGES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
+        </Section>
+
+        <Section title="Engagement">
+          <Field label="What this partner is doing">
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className={textareaClass}
+              rows={3}
+              placeholder="e.g. Co-designing the next phase of the Digital Transformation Project, focused on DPI service rails for the digital ID stack."
+            />
           </Field>
-          <Field label="Lead">
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Project start">
+              <input
+                type="date"
+                value={projectStart}
+                onChange={(e) => setProjectStart(e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Project end" hint="Leave blank if ongoing.">
+              <input
+                type="date"
+                value={projectEnd}
+                onChange={(e) => setProjectEnd(e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1fr]">
+            <Field label="Funding size (USD)" hint="Numeric only. Leave blank if not applicable.">
+              <input
+                type="number"
+                step="any"
+                min="0"
+                value={fundingUsd}
+                onChange={(e) => setFundingUsd(e.target.value)}
+                placeholder="500000"
+                className={inputClass}
+              />
+            </Field>
+            <Field
+              label="Funding label"
+              hint="Optional. Use when the amount is confidential or doesn't fit a single number."
+            >
+              <input
+                type="text"
+                value={fundingLabel}
+                onChange={(e) => setFundingLabel(e.target.value)}
+                placeholder="Multi-year framework"
+                className={inputClass}
+              />
+            </Field>
+          </div>
+
+          <Field label="Internal lead" hint="Person on our side running the relationship.">
             <input
               type="text"
               value={lead}
@@ -194,51 +346,74 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
               className={inputClass}
             />
           </Field>
-        </div>
+        </Section>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_140px]">
-          <Field label="Focus areas" hint="Comma-separated free text.">
+        <Section title="Location and identity">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Location" hint="City, region, or project site.">
+              <input
+                type="text"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="Freetown"
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Country">
+              <input
+                type="text"
+                value={country}
+                onChange={(e) => setCountry(e.target.value)}
+                placeholder="Sierra Leone"
+                className={inputClass}
+              />
+            </Field>
+          </div>
+
+          <Field label="Website">
             <input
-              type="text"
-              value={focusAreas}
-              onChange={(e) => setFocusAreas(e.target.value)}
-              placeholder="AI, Financial Inclusion, Digital ID"
+              type="url"
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              placeholder="https://example.org"
               className={inputClass}
             />
           </Field>
-          <Field label="Node size" hint="Used by the network graph.">
-            <input
-              type="number"
-              value={sizeWeight}
-              onChange={(e) => setSizeWeight(parseInt(e.target.value, 10))}
-              min={10}
-              max={50}
-              className={inputClass}
+        </Section>
+
+        <Section title="Categorisation">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_140px]">
+            <Field label="Funding categories" hint="Comma-separated. AI, DPG, DPI, Youth and Jobs, Infrastructure.">
+              <input
+                type="text"
+                value={focusAreas}
+                onChange={(e) => setFocusAreas(e.target.value)}
+                placeholder="AI, DPI"
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Node size" hint="Network graph radius.">
+              <input
+                type="number"
+                value={sizeWeight}
+                onChange={(e) => setSizeWeight(parseInt(e.target.value, 10))}
+                min={10}
+                max={50}
+                className={inputClass}
+              />
+            </Field>
+          </div>
+
+          <Field label="Note" hint="Internal context for the team.">
+            <textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              className={textareaClass}
+              rows={2}
+              placeholder="Anchor strategic partner. Three engagements in flight."
             />
           </Field>
-        </div>
-
-        <Field label="Technical Assistance partner" hint="Marks UNDP/UNIDO-style TA partners.">
-          <label className="inline-flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={isTa}
-              onChange={(e) => setIsTa(e.target.checked)}
-              className="h-4 w-4 rounded border-border accent-accent"
-            />
-            <span className="text-[13px] text-text">This partner provides technical assistance, not direct funding</span>
-          </label>
-        </Field>
-
-        <Field label="Note">
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            className={textareaClass}
-            rows={3}
-            placeholder="Anchor strategic partner. Three engagements in flight."
-          />
-        </Field>
+        </Section>
 
         {error && (
           <p className="rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2.5 text-[12.5px] leading-relaxed text-status-blocked">
@@ -265,5 +440,14 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
         </div>
       </form>
     </Modal>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="space-y-4 rounded-md border border-border-soft p-4">
+      <legend className="kicker text-accent">{title}</legend>
+      {children}
+    </fieldset>
   );
 }
