@@ -111,7 +111,7 @@ export function TimelineView({ pillars, workstreams, isAdmin, onEdit }: Timeline
                     );
                   })}
                   {cards.length === 0 && (
-                    <p className="pl-3 pt-12 font-mono text-[11px] text-muted">No dated workstreams.</p>
+                    <p className="pl-3 pt-12 font-mono text-[11px] text-muted">No dated activities.</p>
                   )}
                 </div>
               </div>

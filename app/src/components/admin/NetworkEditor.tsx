@@ -93,7 +93,7 @@ function NetworkEditor() {
       </h1>
       <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-text-2">
         Add and remove partners, themes, and the links between any nodes. Changes here
-        flow into the live network graph on the tracker. Pillars and sub-tracks are
+        flow into the live network graph on the tracker. Workstreams and sub-tracks are
         fixed (4 and 3 respectively) and are read-only.
       </p>
 
@@ -413,13 +413,19 @@ function LinksEditor({
 
 function NodeOptionGroup({ options }: { options: NodeOption[] }) {
   const groups: NodeType[] = ['partner', 'pillar', 'track', 'theme'];
+  const groupLabel: Record<NodeType, string> = {
+    partner: 'Partners',
+    pillar: 'Workstreams',
+    track: 'Tracks',
+    theme: 'Themes',
+  };
   return (
     <>
       {groups.map((type) => {
         const items = options.filter((o) => o.type === type);
         if (items.length === 0) return null;
         return (
-          <optgroup key={type} label={type.charAt(0).toUpperCase() + type.slice(1) + 's'}>
+          <optgroup key={type} label={groupLabel[type]}>
             {items.map((o) => (
               <option key={`${type}:${o.id}`} value={`${type}:${o.id}`}>
                 {o.name}
@@ -448,6 +454,12 @@ function NodeLabel({
     track: 'bg-status-done/10 text-status-done',
     theme: 'bg-surface-2 text-text-2',
   };
+  const typeLabel: Record<string, string> = {
+    partner: 'partner',
+    pillar: 'workstream',
+    track: 'track',
+    theme: 'theme',
+  };
   return (
     <div className="flex items-center gap-2">
       <span
@@ -455,7 +467,7 @@ function NodeLabel({
           typeColors[type] ?? ''
         }`}
       >
-        {type}
+        {typeLabel[type] ?? type}
       </span>
       <span className="text-[13px] text-text">{name}</span>
     </div>

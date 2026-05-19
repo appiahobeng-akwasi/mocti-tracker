@@ -203,7 +203,7 @@ export function PartnerDirectory() {
           onChange={(s) => setFilters((f) => ({ ...f, funding: s }))}
         />
         <FilterDropdown
-          label="Pillar"
+          label="Workstream"
           options={distinct.pillars}
           selected={filters.pillar}
           onChange={(s) => setFilters((f) => ({ ...f, pillar: s }))}
@@ -234,7 +234,7 @@ export function PartnerDirectory() {
               <SortHeader label="Partner" sortKey="name" current={sort} onClick={toggleSort} />
               <SortHeader label="Status" sortKey="status" current={sort} onClick={toggleSort} />
               <SortHeader label="Funding" sortKey="funding" current={sort} onClick={toggleSort} />
-              <SortHeader label="Pillars" sortKey="pillars" current={sort} onClick={toggleSort} />
+              <SortHeader label="Workstreams" sortKey="pillars" current={sort} onClick={toggleSort} />
               <div></div>
             </div>
 

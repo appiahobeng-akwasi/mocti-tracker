@@ -55,7 +55,7 @@ export function LandingPage() {
             Digital Delivery Tracker
           </h1>
           <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-sidebar-text-2 sm:text-[16px]">
-            One live view across the four pillars of the Tech and Innovation
+            One live view across the four workstreams of the Tech and Innovation
             programme: the workplan, the fundraising pipeline, the partner
             network, and the advocacy calendar. For the team in the Minister's
             office and our partners across government.
@@ -74,10 +74,10 @@ export function LandingPage() {
           </div>
 
           <div className="mt-12 grid grid-cols-2 gap-4 sm:max-w-md">
-            <Stat label="Pillars" value="4" />
+            <Stat label="Workstreams" value="4" />
             <Stat label="Recognised days" value="34" />
-            <Stat label="Partners on the map" value="6" />
-            <Stat label="Workstreams in flight" value="17" />
+            <Stat label="Partners on the map" value="65" />
+            <Stat label="Activities in flight" value="17" />
           </div>
         </div>
       </div>

@@ -196,7 +196,7 @@ function PillarColumn({
             className="mt-1 flex items-center justify-center gap-1.5 rounded-md border border-dashed border-border-soft px-3 py-2 text-[12px] font-medium text-muted transition-colors hover:border-accent hover:bg-accent/5 hover:text-accent"
           >
             <PlusIcon />
-            Add workstream
+            Add activity
           </button>
         )}
       </div>

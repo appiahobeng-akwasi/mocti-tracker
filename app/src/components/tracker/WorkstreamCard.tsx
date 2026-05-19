@@ -110,7 +110,7 @@ export function WorkstreamCard({
             onEdit();
           }}
           onPointerDown={(e) => e.stopPropagation()}
-          aria-label="Edit workstream"
+          aria-label="Edit activity"
           className="absolute right-2 top-2 rounded p-1 text-white/70 opacity-0 transition-opacity hover:bg-white/15 hover:text-white group-hover:opacity-100"
         >
           <PencilIcon />

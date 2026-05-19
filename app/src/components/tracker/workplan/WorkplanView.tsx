@@ -15,7 +15,7 @@ type Pillar = Tables<'pillars'>;
 export type ViewKey = 'pillar' | 'status' | 'list' | 'timeline' | 'owner';
 
 const VIEWS: Array<{ key: ViewKey; label: string }> = [
-  { key: 'pillar', label: 'Pillar' },
+  { key: 'pillar', label: 'Workstream' },
   { key: 'status', label: 'Status' },
   { key: 'list', label: 'List' },
   { key: 'timeline', label: 'Timeline' },
@@ -61,7 +61,7 @@ export function WorkplanView() {
   if (error) {
     return (
       <p className="rounded border border-status-blocked/30 bg-status-blocked/5 p-4 text-sm text-status-blocked">
-        Could not load workstreams: {error}
+        Could not load activities: {error}
       </p>
     );
   }

@@ -168,7 +168,7 @@ function StatusColumn({
           ))}
         </SortableContext>
         {cards.length === 0 && (
-          <p className="px-1 py-2 font-mono text-[11px] text-muted">No workstreams.</p>
+          <p className="px-1 py-2 font-mono text-[11px] text-muted">No activities.</p>
         )}
       </div>
     </div>

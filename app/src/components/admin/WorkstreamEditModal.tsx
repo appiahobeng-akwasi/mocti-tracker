@@ -107,7 +107,7 @@ export function WorkstreamEditModal({
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!title.trim() || !pillarId) {
-      setError('Title and pillar are required.');
+      setError('Title and workstream are required.');
       return;
     }
     setBusy(true);
@@ -165,10 +165,10 @@ export function WorkstreamEditModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={mode === 'create' ? 'New workstream' : 'Edit workstream'}
+      title={mode === 'create' ? 'New activity' : 'Edit activity'}
       subtitle={
         mode === 'create'
-          ? 'Add a card to a pillar. It will appear at the top of its status column.'
+          ? 'Add a card to a workstream. It will appear at the top of its status column.'
           : 'Update the card. Status changes also reflect in the kanban column.'
       }
     >
@@ -185,7 +185,7 @@ export function WorkstreamEditModal({
         </Field>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Pillar" required>
+          <Field label="Workstream" required>
             <select
               value={pillarId}
               onChange={(e) => setPillarId(e.target.value)}
@@ -228,7 +228,7 @@ export function WorkstreamEditModal({
 
           <Field
             label="Sub-track or theme"
-            hint="Optional. Tags the workstream against the funding tracks and themes used by the partner network."
+            hint="Optional. Tags the activity against the funding tracks and themes used by the partner network."
           >
             <select
               value={trackOrTheme}

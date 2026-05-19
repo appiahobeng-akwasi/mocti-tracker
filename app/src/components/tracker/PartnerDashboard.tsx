@@ -273,7 +273,7 @@ export function PartnerDashboard() {
           onChange={(s) => setFilters((f) => ({ ...f, funding: s }))}
         />
         <FilterDropdown
-          label="Pillar"
+          label="Workstream"
           options={distinct.pillars}
           selected={filters.pillar}
           onChange={(s) => setFilters((f) => ({ ...f, pillar: s }))}

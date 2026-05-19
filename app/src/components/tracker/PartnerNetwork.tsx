@@ -177,7 +177,7 @@ const FILTERS: { value: FilterValue; label: string }[] = [
   { value: 'partner', label: 'Partners' },
   { value: 'track', label: 'Tracks' },
   { value: 'theme', label: 'Themes' },
-  { value: 'pillar', label: 'Pillars' },
+  { value: 'pillar', label: 'Workstreams' },
 ];
 
 function FilterBar({
@@ -222,7 +222,7 @@ function Legend() {
       <LegendItem dotStyle={{ background: CATEGORY_COLOURS['Infrastructure'] }} label="Infrastructure" />
       <LegendItem dotStyle={{ background: '#8d97ac' }} label="Uncategorised" />
       <span className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-sidebar-muted">·</span>
-      <LegendItem dotStyle={{ background: '#ffffff' }} label="Pillar" />
+      <LegendItem dotStyle={{ background: '#ffffff' }} label="Workstream" />
       <LegendItem dotStyle={{ background: '#38bdf8' }} label="Sub-track" />
       <LegendItem dotStyle={{ background: '#cbd5e1' }} label="Theme" />
     </div>
@@ -275,7 +275,7 @@ function EmptyPanel() {
       </p>
       <p className="text-text-2">
         This is a live map of every partner, every funding track, every focus area, and the
-        four pillars they connect to.
+        four workstreams they connect to.
       </p>
       <ul className="mt-3 list-none p-0">
         <li className="border-t border-dashed border-border-soft py-1.5 text-[12px] before:mr-1 before:text-accent before:content-['→']">
@@ -342,7 +342,7 @@ function PartnerPanel({ node }: { node: GraphNode }) {
 
 function GenericPanel({ node, data }: { node: GraphNode; data: NetData }) {
   const typeLabel =
-    node.type === 'pillar' ? 'Pillar' : node.type === 'track' ? 'Sub-Track' : 'Theme';
+    node.type === 'pillar' ? 'Workstream' : node.type === 'track' ? 'Sub-Track' : 'Theme';
 
   const directPartners: GraphNode[] = [];
   for (const l of data.links) {

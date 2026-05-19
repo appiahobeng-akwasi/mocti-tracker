@@ -169,7 +169,7 @@ export function ListView({ pillars, workstreams, isAdmin, onEdit }: ListViewProp
         </div>
 
         <FilterDropdown
-          label="Pillar"
+          label="Workstream"
           options={distinct.pillars}
           selected={filters.pillar}
           onChange={(s) => setFilters((f) => ({ ...f, pillar: s }))}
@@ -217,8 +217,8 @@ export function ListView({ pillars, workstreams, isAdmin, onEdit }: ListViewProp
           <div className="min-w-[920px]">
             <div className="grid grid-cols-[110px_1.6fr_0.9fr_0.8fr_0.9fr_60px] items-center gap-4 border-b border-border bg-surface-2 px-5 py-3 font-mono text-[10.5px] uppercase tracking-[0.1em] text-text-2">
               <SortHeader label="Status"   sortKey="status"   current={{ key: sortKey, dir: sortDir }} onClick={toggleSort} />
-              <SortHeader label="Workstream" sortKey={null}    current={{ key: sortKey, dir: sortDir }} onClick={toggleSort} />
-              <SortHeader label="Pillar"   sortKey="pillar"   current={{ key: sortKey, dir: sortDir }} onClick={toggleSort} />
+              <SortHeader label="Activity" sortKey={null}    current={{ key: sortKey, dir: sortDir }} onClick={toggleSort} />
+              <SortHeader label="Workstream" sortKey="pillar" current={{ key: sortKey, dir: sortDir }} onClick={toggleSort} />
               <SortHeader label="Owner"    sortKey="owner"    current={{ key: sortKey, dir: sortDir }} onClick={toggleSort} />
               <SortHeader label="Due"      sortKey="due"      current={{ key: sortKey, dir: sortDir }} onClick={toggleSort} />
               <div></div>
@@ -226,7 +226,7 @@ export function ListView({ pillars, workstreams, isAdmin, onEdit }: ListViewProp
 
             {visible.length === 0 ? (
               <div className="px-5 py-8 text-center text-[13px] text-muted">
-                No workstreams match the current filters.
+                No activities match the current filters.
               </div>
             ) : (
               visible.map((w) => {
