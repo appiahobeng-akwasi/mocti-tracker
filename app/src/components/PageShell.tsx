@@ -3,7 +3,7 @@ import { AuthGate, useAuth } from './AuthGate';
 import { NavSidebar } from './NavSidebar';
 import { ThemeToggle } from './ThemeToggle';
 
-type ActiveNav = 'tracker' | 'advocacy' | 'admin' | 'account';
+type ActiveNav = 'tracker' | 'advocacy' | 'admin' | 'account' | 'display';
 
 interface PageShellProps {
   children: ReactNode;
