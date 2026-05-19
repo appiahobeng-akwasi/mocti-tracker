@@ -56,6 +56,12 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
   const [website, setWebsite] = useState('');
   const [orgType, setOrgType] = useState<(typeof ORG_TYPES)[number]>('');
 
+  // Extras
+  const [contactPerson, setContactPerson] = useState('');
+  const [engagementIntensity, setEngagementIntensity] = useState<'' | 'high' | 'medium' | 'low'>('');
+  const [riskFlag, setRiskFlag] = useState('');
+  const [logoUrl, setLogoUrl] = useState('');
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -80,6 +86,10 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
       setCountry(partner.country ?? '');
       setWebsite(partner.website ?? '');
       setOrgType((partner.organization_type ?? '') as (typeof ORG_TYPES)[number]);
+      setContactPerson(partner.contact_person ?? '');
+      setEngagementIntensity((partner.engagement_intensity ?? '') as '' | 'high' | 'medium' | 'low');
+      setRiskFlag(partner.risk_flag ?? '');
+      setLogoUrl(partner.logo_url ?? '');
     } else {
       setId('');
       setName('');
@@ -99,6 +109,10 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
       setCountry('');
       setWebsite('');
       setOrgType('');
+      setContactPerson('');
+      setEngagementIntensity('');
+      setRiskFlag('');
+      setLogoUrl('');
     }
     setBusy(false);
     setError(null);
@@ -144,6 +158,10 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
       country: country.trim() || null,
       website: website.trim() || null,
       organization_type: orgType || null,
+      contact_person: contactPerson.trim() || null,
+      engagement_intensity: engagementIntensity || null,
+      risk_flag: riskFlag.trim() || null,
+      logo_url: logoUrl.trim() || null,
     };
 
     let dbError;
@@ -263,22 +281,31 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
             </Field>
           </div>
 
-          <Field
-            label="Technical Assistance partner"
-            hint="Marks UNDP/UNIDO-style TA partners."
-          >
-            <label className="inline-flex items-center gap-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_220px]">
+            <Field label="Logo URL" hint="Square logo image. Shows on the dashboard cards.">
               <input
-                type="checkbox"
-                checked={isTa}
-                onChange={(e) => setIsTa(e.target.checked)}
-                className="h-4 w-4 rounded border-border accent-accent"
+                type="url"
+                value={logoUrl}
+                onChange={(e) => setLogoUrl(e.target.value)}
+                placeholder="https://example.org/logo.png"
+                className={inputClass}
               />
-              <span className="text-[13px] text-text">
-                Technical assistance, not direct funding
-              </span>
-            </label>
-          </Field>
+            </Field>
+            <Field
+              label="Technical Assistance"
+              hint="UNDP/UNIDO-style TA partners."
+            >
+              <label className="flex h-[42px] items-center gap-2 rounded-md border border-border bg-surface px-3">
+                <input
+                  type="checkbox"
+                  checked={isTa}
+                  onChange={(e) => setIsTa(e.target.checked)}
+                  className="h-4 w-4 rounded border-border accent-accent"
+                />
+                <span className="text-[13px] text-text">TA, not direct funding</span>
+              </label>
+            </Field>
+          </div>
         </Section>
 
         <Section title="Engagement">
@@ -337,15 +364,55 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
             </Field>
           </div>
 
-          <Field label="Internal lead" hint="Person on our side running the relationship.">
-            <input
-              type="text"
-              value={lead}
-              onChange={(e) => setLead(e.target.value)}
-              placeholder="Akwasi"
-              className={inputClass}
-            />
-          </Field>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1fr]">
+            <Field label="Internal lead" hint="Person on our side running the relationship.">
+              <input
+                type="text"
+                value={lead}
+                onChange={(e) => setLead(e.target.value)}
+                placeholder="Akwasi"
+                className={inputClass}
+              />
+            </Field>
+            <Field label="Counterpart contact" hint="Name, title, or email on their side.">
+              <input
+                type="text"
+                value={contactPerson}
+                onChange={(e) => setContactPerson(e.target.value)}
+                placeholder="Jane Doe, Director, jane@example.org"
+                className={inputClass}
+              />
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[200px_1fr]">
+            <Field label="Engagement intensity" hint="How active is this relationship?">
+              <select
+                value={engagementIntensity}
+                onChange={(e) =>
+                  setEngagementIntensity(e.target.value as '' | 'high' | 'medium' | 'low')
+                }
+                className={inputClass}
+              >
+                <option value="">—</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </Field>
+            <Field
+              label="Risk flag"
+              hint="Optional note. If set, the partner card shows a warning chip."
+            >
+              <input
+                type="text"
+                value={riskFlag}
+                onChange={(e) => setRiskFlag(e.target.value)}
+                placeholder="e.g. Compliance review pending"
+                className={inputClass}
+              />
+            </Field>
+          </div>
         </Section>
 
         <Section title="Location and identity">

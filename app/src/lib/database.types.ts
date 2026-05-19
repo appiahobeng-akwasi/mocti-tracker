@@ -82,9 +82,11 @@ export type Database = {
       }
       partners: {
         Row: {
+          contact_person: string | null
           country: string | null
           created_at: string
           description: string | null
+          engagement_intensity: string | null
           focus_areas: string[] | null
           funding_size_label: string | null
           funding_size_usd: number | null
@@ -92,11 +94,13 @@ export type Database = {
           is_ta: boolean
           lead: string | null
           location: string | null
+          logo_url: string | null
           name: string
           note: string | null
           organization_type: string | null
           project_end_date: string | null
           project_start_date: string | null
+          risk_flag: string | null
           size_weight: number
           stage: string | null
           status: string
@@ -104,9 +108,11 @@ export type Database = {
           website: string | null
         }
         Insert: {
+          contact_person?: string | null
           country?: string | null
           created_at?: string
           description?: string | null
+          engagement_intensity?: string | null
           focus_areas?: string[] | null
           funding_size_label?: string | null
           funding_size_usd?: number | null
@@ -114,11 +120,13 @@ export type Database = {
           is_ta?: boolean
           lead?: string | null
           location?: string | null
+          logo_url?: string | null
           name: string
           note?: string | null
           organization_type?: string | null
           project_end_date?: string | null
           project_start_date?: string | null
+          risk_flag?: string | null
           size_weight?: number
           stage?: string | null
           status: string
@@ -126,9 +134,11 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          contact_person?: string | null
           country?: string | null
           created_at?: string
           description?: string | null
+          engagement_intensity?: string | null
           focus_areas?: string[] | null
           funding_size_label?: string | null
           funding_size_usd?: number | null
@@ -136,11 +146,13 @@ export type Database = {
           is_ta?: boolean
           lead?: string | null
           location?: string | null
+          logo_url?: string | null
           name?: string
           note?: string | null
           organization_type?: string | null
           project_end_date?: string | null
           project_start_date?: string | null
+          risk_flag?: string | null
           size_weight?: number
           stage?: string | null
           status?: string

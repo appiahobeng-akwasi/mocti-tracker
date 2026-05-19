@@ -343,6 +343,18 @@ export function PartnerDashboard() {
 // Partner card
 // -----------------------------------------------------------------------------
 
+const INTENSITY_LABEL: Record<'high' | 'medium' | 'low', string> = {
+  high: 'High intensity',
+  medium: 'Medium intensity',
+  low: 'Low intensity',
+};
+
+const INTENSITY_DOT: Record<'high' | 'medium' | 'low', string> = {
+  high: 'bg-status-on-track',
+  medium: 'bg-status-at-risk',
+  low: 'bg-dim',
+};
+
 function PartnerCard({
   partner,
   pillars,
@@ -358,6 +370,16 @@ function PartnerCard({
   isAdmin: boolean;
   onEdit: () => void;
 }) {
+  const intensity = partner.engagement_intensity as 'high' | 'medium' | 'low' | null;
+  const [logoFailed, setLogoFailed] = useState(false);
+  const showLogo = !!partner.logo_url && !logoFailed;
+  const initials = partner.name
+    .split(/[\s/]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
+
   return (
     <div
       className={`card flex flex-col p-5 ${
@@ -365,8 +387,27 @@ function PartnerCard({
       }`}
       onClick={isAdmin ? onEdit : undefined}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+      {partner.risk_flag && (
+        <div className="mb-3 flex items-start gap-2 rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2 text-[12px] leading-snug text-status-blocked">
+          <RiskIcon />
+          <span className="font-medium">{partner.risk_flag}</span>
+        </div>
+      )}
+
+      <div className="flex items-start gap-3">
+        {showLogo ? (
+          <img
+            src={partner.logo_url!}
+            alt={`${partner.name} logo`}
+            onError={() => setLogoFailed(true)}
+            className="h-11 w-11 shrink-0 rounded-md border border-border-soft bg-surface object-contain p-1"
+          />
+        ) : (
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border-soft bg-surface-2 font-mono text-[12px] font-bold text-text-2">
+            {initials || '·'}
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
           <p className="text-[15px] font-bold leading-tight text-text">
             {partner.name}
             {partner.is_ta && (
@@ -381,13 +422,24 @@ function PartnerCard({
             </p>
           )}
         </div>
-        <span
-          className={`inline-flex items-center gap-1 rounded-sm px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-white ${
-            STATUS_BG[partner.status] ?? 'bg-dim'
-          }`}
-        >
-          {partner.status}
-        </span>
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
+          <span
+            className={`inline-flex items-center gap-1 rounded-sm px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-white ${
+              STATUS_BG[partner.status] ?? 'bg-dim'
+            }`}
+          >
+            {partner.status}
+          </span>
+          {intensity && (
+            <span
+              className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-text-2"
+              title={INTENSITY_LABEL[intensity]}
+            >
+              <span className={`block h-2 w-2 rounded-full ${INTENSITY_DOT[intensity]}`} />
+              {intensity}
+            </span>
+          )}
+        </div>
       </div>
 
       {partner.description && (
@@ -399,6 +451,11 @@ function PartnerCard({
         <DetailLine label="Funding" value={formatFunding(partner)} />
         <DetailLine label="Duration" value={formatDuration(partner)} />
         <DetailLine label="Internal lead" value={partner.lead ?? '—'} muted={!partner.lead} />
+        {partner.contact_person && (
+          <div className="col-span-2">
+            <DetailLine label="Their contact" value={partner.contact_person} />
+          </div>
+        )}
       </div>
 
       {(partner.focus_areas ?? []).length > 0 && (
@@ -458,6 +515,27 @@ function PartnerCard({
         )}
       </div>
     </div>
+  );
+}
+
+function RiskIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      className="mt-0.5 shrink-0"
+    >
+      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" />
+    </svg>
   );
 }
 
