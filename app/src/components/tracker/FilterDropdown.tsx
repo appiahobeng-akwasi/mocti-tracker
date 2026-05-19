@@ -6,6 +6,9 @@ interface FilterDropdownProps {
   selected: Set<string>;
   onChange: (next: Set<string>) => void;
   align?: 'left' | 'right';
+  // Optional mapper for display labels (e.g. id -> "P1 Fundraising"). The
+  // filter set still uses the raw option strings; only display text changes.
+  optionLabel?: (option: string) => string;
 }
 
 /*
@@ -19,6 +22,7 @@ export function FilterDropdown({
   selected,
   onChange,
   align = 'left',
+  optionLabel,
 }: FilterDropdownProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -104,7 +108,7 @@ export function FilterDropdown({
                       onChange={() => toggle(opt)}
                       className="h-3.5 w-3.5 rounded accent-accent"
                     />
-                    <span className="truncate">{opt}</span>
+                    <span className="truncate">{optionLabel ? optionLabel(opt) : opt}</span>
                   </label>
                 </li>
               ))
