@@ -311,18 +311,20 @@ export function PartnerDashboard() {
           No partners match the current filters.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map((p) => (
-            <PartnerCard
-              key={p.id}
-              partner={p}
-              pillars={pillars}
-              pillarsLinked={partnerPillars.get(p.id) ?? []}
-              connectedPartners={connectedCount.get(p.id) ?? 0}
-              isAdmin={isAdmin}
-              onEdit={() => setEditing(p)}
-            />
-          ))}
+        <div className="max-h-[640px] overflow-y-auto rounded-lg border border-border bg-bg p-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {visible.map((p) => (
+              <PartnerCard
+                key={p.id}
+                partner={p}
+                pillars={pillars}
+                pillarsLinked={partnerPillars.get(p.id) ?? []}
+                connectedPartners={connectedCount.get(p.id) ?? 0}
+                isAdmin={isAdmin}
+                onEdit={() => setEditing(p)}
+              />
+            ))}
+          </div>
         </div>
       )}
 
@@ -380,127 +382,124 @@ function PartnerCard({
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
 
+  const detailRows: Array<[string, string]> = [];
+  detailRows.push(['Where', formatWhere(partner)]);
+  detailRows.push(['Funding', formatFunding(partner)]);
+  detailRows.push(['Duration', formatDuration(partner)]);
+  if (partner.lead) detailRows.push(['Lead', partner.lead]);
+  if (partner.contact_person) detailRows.push(['Contact', partner.contact_person]);
+
   return (
     <div
-      className={`card flex flex-col p-5 ${
+      className={`card flex flex-col p-3 ${
         isAdmin ? 'cursor-pointer transition-all hover:border-accent/40 hover:shadow-md' : ''
       }`}
       onClick={isAdmin ? onEdit : undefined}
     >
       {partner.risk_flag && (
-        <div className="mb-3 flex items-start gap-2 rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2 text-[12px] leading-snug text-status-blocked">
+        <div
+          className="mb-2 flex items-start gap-1.5 rounded border border-status-blocked/30 bg-status-blocked/5 px-2 py-1.5 text-[11px] leading-snug text-status-blocked"
+          title={partner.risk_flag}
+        >
           <RiskIcon />
-          <span className="font-medium">{partner.risk_flag}</span>
+          <span className="line-clamp-2 font-medium">{partner.risk_flag}</span>
         </div>
       )}
 
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-2.5">
         {showLogo ? (
           <img
             src={partner.logo_url!}
             alt={`${partner.name} logo`}
             onError={() => setLogoFailed(true)}
-            className="h-11 w-11 shrink-0 rounded-md border border-border-soft bg-surface object-contain p-1"
+            className="h-8 w-8 shrink-0 rounded border border-border-soft bg-surface object-contain p-0.5"
           />
         ) : (
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border-soft bg-surface-2 font-mono text-[12px] font-bold text-text-2">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border-soft bg-surface-2 font-mono text-[11px] font-bold text-text-2">
             {initials || '·'}
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-bold leading-tight text-text">
+          <p className="line-clamp-2 text-[12.5px] font-bold leading-snug text-text" title={partner.name}>
             {partner.name}
             {partner.is_ta && (
-              <span className="ml-1.5 inline-block rounded-sm bg-status-done/10 px-1 py-px align-middle font-mono text-[9.5px] tracking-[0.05em] text-status-done">
+              <span className="ml-1 inline-block rounded-sm bg-status-done/10 px-1 align-middle font-mono text-[9px] tracking-[0.05em] text-status-done">
                 TA
               </span>
             )}
           </p>
-          {partner.organization_type && (
-            <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
-              {partner.organization_type}
-            </p>
-          )}
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <span
-            className={`inline-flex items-center gap-1 rounded-sm px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-white ${
-              STATUS_BG[partner.status] ?? 'bg-dim'
-            }`}
-          >
-            {partner.status}
-          </span>
-          {intensity && (
+          <div className="mt-1 flex items-center gap-2">
             <span
-              className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-text-2"
-              title={INTENSITY_LABEL[intensity]}
+              className={`inline-flex items-center rounded-sm px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-white ${
+                STATUS_BG[partner.status] ?? 'bg-dim'
+              }`}
             >
-              <span className={`block h-2 w-2 rounded-full ${INTENSITY_DOT[intensity]}`} />
-              {intensity}
+              {partner.status}
             </span>
-          )}
+            {intensity && (
+              <span
+                className="flex items-center gap-1 font-mono text-[9px] uppercase tracking-[0.08em] text-text-2"
+                title={INTENSITY_LABEL[intensity]}
+              >
+                <span className={`block h-1.5 w-1.5 rounded-full ${INTENSITY_DOT[intensity]}`} />
+                {intensity}
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
       {partner.description && (
-        <p className="mt-3 text-[13px] leading-relaxed text-text-2">{partner.description}</p>
+        <p className="mt-2 line-clamp-2 text-[11.5px] leading-snug text-text-2" title={partner.description}>
+          {partner.description}
+        </p>
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
-        <DetailLine label="Where" value={formatWhere(partner)} />
-        <DetailLine label="Funding" value={formatFunding(partner)} />
-        <DetailLine label="Duration" value={formatDuration(partner)} />
-        <DetailLine label="Internal lead" value={partner.lead ?? '—'} muted={!partner.lead} />
-        {partner.contact_person && (
-          <div className="col-span-2">
-            <DetailLine label="Their contact" value={partner.contact_person} />
+      <dl className="mt-2 space-y-0.5 text-[11px]">
+        {detailRows.map(([label, value]) => (
+          <div key={label} className="flex items-baseline gap-2">
+            <dt className="w-14 shrink-0 font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">
+              {label}
+            </dt>
+            <dd className="min-w-0 flex-1 truncate text-text" title={value}>
+              {value}
+            </dd>
           </div>
-        )}
-      </div>
+        ))}
+      </dl>
 
-      {(partner.focus_areas ?? []).length > 0 && (
-        <div className="mt-3">
-          <p className="kicker mb-1.5">Funding categories</p>
-          <div className="flex flex-wrap gap-1">
-            {(partner.focus_areas ?? []).map((cat) => (
+      {((partner.focus_areas ?? []).length > 0 || pillarsLinked.length > 0) && (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {(partner.focus_areas ?? []).map((cat) => (
+            <span
+              key={`cat:${cat}`}
+              className={`rounded-sm px-1 py-px font-mono text-[9px] text-white ${
+                CATEGORY_COLOURS[cat] ?? 'bg-dim'
+              }`}
+              title={cat}
+            >
+              {cat}
+            </span>
+          ))}
+          {pillarsLinked.map((pid) => {
+            const pillar = pillars.find((x) => x.id === pid);
+            if (!pillar) return null;
+            return (
               <span
-                key={cat}
-                className={`rounded-sm px-1.5 py-0.5 font-mono text-[10px] text-white ${
-                  CATEGORY_COLOURS[cat] ?? 'bg-dim'
-                }`}
+                key={`pillar:${pid}`}
+                className="inline-block rounded-sm bg-accent/10 px-1 py-px font-mono text-[9px] text-accent"
+                title={pillar.name}
               >
-                {cat}
+                {pillar.num}
               </span>
-            ))}
-          </div>
+            );
+          })}
         </div>
       )}
 
-      {pillarsLinked.length > 0 && (
-        <div className="mt-3">
-          <p className="kicker mb-1.5">Pillars</p>
-          <div className="flex flex-wrap gap-1">
-            {pillarsLinked.map((pid) => {
-              const pillar = pillars.find((x) => x.id === pid);
-              if (!pillar) return null;
-              return (
-                <span
-                  key={pid}
-                  className="inline-block rounded-sm bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent"
-                  title={pillar.name}
-                >
-                  {pillar.num} {pillar.name}
-                </span>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-border-soft pt-3 font-mono text-[10.5px] text-muted">
+      <div className="mt-2 flex items-center justify-between gap-2 border-t border-border-soft pt-2 font-mono text-[9.5px] text-muted">
         <span>
-          Connected to <span className="text-text font-bold">{connectedPartners}</span> partner
-          {connectedPartners === 1 ? '' : 's'}
+          Linked to <span className="font-bold text-text">{connectedPartners}</span>
         </span>
         {partner.website && (
           <a
