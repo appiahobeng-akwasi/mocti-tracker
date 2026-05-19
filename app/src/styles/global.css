@@ -1,15 +1,11 @@
 @import "tailwindcss";
 
-@import "@fontsource/manrope/300.css";
-@import "@fontsource/manrope/400.css";
-@import "@fontsource/manrope/500.css";
-@import "@fontsource/manrope/600.css";
-@import "@fontsource/manrope/700.css";
-@import "@fontsource/manrope/800.css";
-
-@import "@fontsource/jetbrains-mono/400.css";
-@import "@fontsource/jetbrains-mono/500.css";
-@import "@fontsource/jetbrains-mono/600.css";
+/*
+  Fonts are loaded from Google Fonts directly via <link> tags in
+  app/src/layouts/AppLayout.astro. Manrope and JetBrains Mono are both
+  Google Fonts. We previously self-hosted via @fontsource; switched to
+  the Google CDN at Akwasi's request.
+*/
 
 /*
   MOCTI design tokens. As of the Step 4 review Akwasi pivoted the visual
