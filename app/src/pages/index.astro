@@ -1,4 +1,8 @@
 ---
-// Per the brief (section 5), the root redirects to /tracker.
-return Astro.redirect('/tracker');
+import AppLayout from '../layouts/AppLayout.astro';
+import { LandingPage } from '../components/LandingPage';
 ---
+
+<AppLayout title="MOCTI Digital Delivery Tracker">
+  <LandingPage client:load />
+</AppLayout>

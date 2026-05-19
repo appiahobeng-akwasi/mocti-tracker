@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { differenceInDays } from 'date-fns';
 import { PageShell } from './PageShell';
 import { supabase } from '../lib/supabase';
@@ -6,17 +6,19 @@ import { KanbanBoard } from './tracker/KanbanBoard';
 import { PipelineTable } from './tracker/PipelineTable';
 import { PartnerNetwork } from './tracker/PartnerNetwork';
 import { SectionHead } from './tracker/StatusPill';
+import { useAuth } from './AuthGate';
 
 /*
-  Read-only tracker page (Step 4). Three sections from the prototype, now
-  fed by live Supabase data. Editing affordances are deliberately absent;
-  they land in Step 5 behind the admin role check.
+  Read-only tracker (Step 4) on the new Logistix-style light theme. Hero +
+  gradient KPI pill cards up top, then the three section components fed by
+  Supabase. Editing affordances are still out; they land in Step 5.
 */
 export function TrackerPage() {
   return (
     <PageShell active="tracker">
-      <div className="mx-auto max-w-[1320px] px-8">
+      <div className="px-8 py-8">
         <Hero />
+
         <SectionWrap id="pillars">
           <SectionHead
             kicker="01 · Pillar Workplan"
@@ -44,15 +46,18 @@ export function TrackerPage() {
           <PartnerNetwork />
         </SectionWrap>
 
-        <Footer />
+        <footer className="flex flex-wrap items-center justify-between gap-3 py-6 font-mono text-[11px] text-muted">
+          <span>MOCTI · TBI · Digital Delivery Tracker · v0.3</span>
+          <span>Working document</span>
+        </footer>
       </div>
     </PageShell>
   );
 }
 
-function SectionWrap({ children, id }: { children: React.ReactNode; id?: string }) {
+function SectionWrap({ children, id }: { children: ReactNode; id?: string }) {
   return (
-    <section id={id} className="border-b border-border py-14">
+    <section id={id} className="mt-12 first:mt-0">
       {children}
     </section>
   );
@@ -74,6 +79,7 @@ interface KpiCounts {
 }
 
 function Hero() {
+  const { session } = useAuth();
   const [kpis, setKpis] = useState<KpiCounts | null>(null);
 
   useEffect(() => {
@@ -104,94 +110,138 @@ function Hero() {
     };
   }, []);
 
-  // Soft target: end of 2027 (the "Target outcome window" referenced in the prototype).
   const daysToTarget = Math.max(0, differenceInDays(new Date('2027-12-31'), new Date()));
+  const firstName = (session.user.email ?? '').split('@')[0].split(/[.\-_]/)[0];
+  const greetingName = firstName ? firstName.charAt(0).toUpperCase() + firstName.slice(1) : 'team';
 
   return (
-    <div className="border-b border-border py-12">
-      <h1 className="mb-3 text-[44px] font-bold leading-[1.05] tracking-[-0.025em] text-text">
-        Where the work stands. <span className="font-light text-muted">Who's moving it. What's next.</span>
-      </h1>
-      <p className="max-w-[720px] text-[15px] leading-[1.55] text-text-2">
-        One view across the four pillars, the fundraising pipeline, and the partner network.
-        Updated as the team works. Built to be opened during stand-ups and shared in briefings.
-      </p>
+    <div>
+      <div className="flex flex-col gap-1">
+        <p className="text-[14px] text-text-2">Welcome back, {greetingName},</p>
+        <h1 className="text-[34px] font-bold tracking-[-0.02em] text-text">Digital Delivery Tracker</h1>
+        <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-text-2">
+          One view across the four pillars, the fundraising pipeline, and the partner
+          network. Updated as the team works.
+        </p>
+      </div>
 
-      <div className="mt-9 grid grid-cols-2 gap-px overflow-hidden rounded border border-border bg-border md:grid-cols-4">
-        <Kpi
+      <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiCard
           label="Active Funders"
-          value={kpis?.activeFunders ?? null}
-          delta={kpis ? `${kpis.activeFunders} on the books` : undefined}
+          value={kpis?.activeFunders}
+          gradient="from-sky-400 to-blue-600"
+          icon={<HandshakeIcon />}
         />
-        <Kpi
+        <KpiCard
           label="Workstreams in Flight"
-          value={kpis?.workstreamsInFlight ?? null}
-          delta={
-            kpis ? `${kpis.atRisk} at risk · ${kpis.blocked} blocked` : undefined
+          value={kpis?.workstreamsInFlight}
+          gradient="from-emerald-400 to-green-600"
+          icon={<BriefcaseIcon />}
+          footnote={
+            kpis
+              ? `${kpis.atRisk} at risk · ${kpis.blocked} blocked`
+              : undefined
           }
-          deltaTone="flat"
         />
-        <Kpi
+        <KpiCard
           label="Pipeline Engagements"
-          value={kpis?.pipelineRows ?? null}
-          delta={
+          value={kpis?.pipelineRows}
+          gradient="from-fuchsia-400 to-violet-600"
+          icon={<PipelineIcon />}
+          footnote={
             kpis
               ? `${kpis.pipelineActive} active · ${kpis.pipelineEngaged} engaged · ${kpis.pipelineMapped} mapped`
               : undefined
           }
         />
-        <Kpi
+        <KpiCard
           label="Days to Dec 2027"
           value={daysToTarget}
-          unit="days"
-          delta="Target outcome window"
-          deltaTone="flat"
+          gradient="from-amber-400 to-orange-500"
+          icon={<CalendarIcon />}
+          footnote="Target outcome window"
         />
       </div>
     </div>
   );
 }
 
-function Kpi({
+function KpiCard({
   label,
   value,
-  unit,
-  delta,
-  deltaTone,
+  gradient,
+  icon,
+  footnote,
 }: {
   label: string;
-  value: number | null;
-  unit?: string;
-  delta?: string;
-  deltaTone?: 'flat' | 'live';
+  value: number | null | undefined;
+  gradient: string;
+  icon: ReactNode;
+  footnote?: string;
 }) {
   return (
-    <div className="bg-surface px-5 py-5">
-      <p className="kicker mb-3">{label}</p>
-      <p className="text-[34px] font-bold leading-none tracking-[-0.02em] text-text">
-        {value === null ? '—' : value}
-        {unit && (
-          <span className="ml-1.5 text-[14px] font-normal text-muted">{unit}</span>
-        )}
-      </p>
-      {delta && (
-        <p
-          className={`mt-2.5 font-mono text-[11px] ${
-            deltaTone === 'flat' ? 'text-muted' : 'text-accent'
-          }`}
-        >
-          {delta}
-        </p>
-      )}
+    <div
+      className={`relative overflow-hidden rounded-2xl bg-gradient-to-r px-5 py-4 text-white shadow-sm ${gradient}`}
+    >
+      <div className="flex items-center gap-4">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
+          {icon}
+        </div>
+        <div className="min-w-0">
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-white/80">
+            {label}
+          </p>
+          <p className="mt-1 text-[28px] font-extrabold leading-none">
+            {value === undefined || value === null ? '—' : value}
+          </p>
+          {footnote && (
+            <p className="mt-1.5 font-mono text-[10px] text-white/85">{footnote}</p>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
-function Footer() {
+// Icons (white-stroke, inline SVG)
+
+function HandshakeIcon() {
   return (
-    <footer className="flex flex-wrap items-center justify-between gap-4 py-8 font-mono text-[11px] text-muted">
-      <div>MOCTI / TBI · Digital Delivery Tracker · v0.2</div>
-      <div>Working document · Step 4 of 10</div>
-    </footer>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M2 12h4l2-2 2 2 4 4 2-2-2-2 4-4 4 4" />
+      <path d="M14 14v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V12" />
+    </svg>
+  );
+}
+
+function BriefcaseIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3" y="7" width="18" height="13" rx="2" />
+      <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      <path d="M3 13h18" />
+    </svg>
+  );
+}
+
+function PipelineIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M3 6h18" />
+      <path d="M3 12h12" />
+      <path d="M3 18h18" />
+      <circle cx="18" cy="12" r="2.5" />
+    </svg>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 9h18" />
+      <path d="M8 3v4" />
+      <path d="M16 3v4" />
+    </svg>
   );
 }

@@ -1,0 +1,185 @@
+import type { ReactNode } from 'react';
+import type { Role } from '../lib/auth';
+import { MoctiMark } from './MoctiMark';
+
+type ActiveNav = 'tracker' | 'advocacy' | 'admin';
+
+interface NavSidebarProps {
+  email: string;
+  role: Role;
+  active?: ActiveNav;
+  onSignOut: () => void;
+}
+
+export function NavSidebar({ email, role, active, onSignOut }: NavSidebarProps) {
+  const initials = email
+    .split('@')[0]
+    .split(/[.\-_]/)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('')
+    .slice(0, 2);
+
+  return (
+    <aside className="sticky top-0 flex h-screen w-[244px] shrink-0 flex-col bg-sidebar text-sidebar-text">
+      <div className="border-b border-white/5 px-5 py-5">
+        <MoctiMark variant="inline" tone="light" />
+        <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.18em] text-sidebar-muted">
+          Digital Delivery Tracker
+        </p>
+      </div>
+
+      <div className="border-b border-white/5 px-5 py-5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sidebar-2 font-mono text-[12px] font-semibold text-sidebar-text">
+            {initials || '·'}
+          </div>
+          <div className="min-w-0">
+            <p
+              className="truncate text-[13px] font-semibold text-sidebar-text"
+              title={email}
+            >
+              {email}
+            </p>
+            <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-sidebar-muted">
+              {role}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <nav className="flex flex-1 flex-col gap-1 px-3 py-4">
+        <NavItem href="/tracker" active={active === 'tracker'} icon={<TrackerIcon />}>
+          Tracker
+        </NavItem>
+        <NavItem href="/advocacy" active={active === 'advocacy'} icon={<AdvocacyIcon />}>
+          Advocacy
+        </NavItem>
+        {role === 'admin' && (
+          <NavItem href="/admin" active={active === 'admin'} icon={<AdminIcon />}>
+            Admin
+          </NavItem>
+        )}
+      </nav>
+
+      <div className="border-t border-white/5 px-3 py-4">
+        <button
+          type="button"
+          onClick={onSignOut}
+          className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-[13px] font-medium text-sidebar-text-2 transition-colors hover:bg-sidebar-2 hover:text-sidebar-text"
+        >
+          <SignOutIcon />
+          Sign out
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+function NavItem({
+  href,
+  active,
+  icon,
+  children,
+}: {
+  href: string;
+  active?: boolean;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      className={`flex items-center gap-3 rounded-md px-3 py-2 text-[13.5px] font-medium transition-colors ${
+        active
+          ? 'bg-accent text-white shadow-sm shadow-accent/30'
+          : 'text-sidebar-text-2 hover:bg-sidebar-2 hover:text-sidebar-text'
+      }`}
+    >
+      <span className="shrink-0">{icon}</span>
+      {children}
+    </a>
+  );
+}
+
+// Icons (Heroicons-inspired, inline SVG to avoid an extra dependency)
+
+function TrackerIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <rect x="3" y="3" width="7" height="9" rx="1" />
+      <rect x="14" y="3" width="7" height="5" rx="1" />
+      <rect x="14" y="12" width="7" height="9" rx="1" />
+      <rect x="3" y="16" width="7" height="5" rx="1" />
+    </svg>
+  );
+}
+
+function AdvocacyIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 9h18" />
+      <path d="M8 3v4" />
+      <path d="M16 3v4" />
+    </svg>
+  );
+}
+
+function AdminIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M12 3 4 6v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V6l-8-3Z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+function SignOutIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="m16 17 5-5-5-5" />
+      <path d="M21 12H9" />
+    </svg>
+  );
+}

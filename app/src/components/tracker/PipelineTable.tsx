@@ -56,11 +56,11 @@ export function PipelineTable() {
   }
 
   if (!rows) {
-    return <div className="h-[440px] animate-pulse rounded border border-border bg-surface" />;
+    return <div className="h-[440px] animate-pulse rounded-lg border border-border bg-surface" />;
   }
 
   return (
-    <div className="overflow-hidden rounded border border-border bg-surface">
+    <div className="card overflow-hidden">
       <HeaderRow />
       {rows.map((row) => (
         <PipelineRow key={row.id} row={row} />
@@ -75,7 +75,7 @@ const GRID_COLS =
 function HeaderRow() {
   return (
     <div
-      className={`${GRID_COLS} bg-surface-2 px-5 py-3 font-mono text-[10.5px] uppercase tracking-[0.1em] text-muted`}
+      className={`${GRID_COLS} bg-surface-2 px-5 py-3 font-mono text-[10.5px] font-semibold uppercase tracking-[0.1em] text-text-2`}
     >
       <div>Funder</div>
       <div>Track</div>

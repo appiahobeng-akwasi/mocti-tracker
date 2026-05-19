@@ -12,28 +12,45 @@
 @import "@fontsource/jetbrains-mono/600.css";
 
 /*
-  MOCTI design tokens. Carried over from the static prototype at
-  :reference/digital_delivery_tracker.html. Names match the brief, section 7.
-  Tailwind v4 generates utility classes for every --color-* token: e.g.
-  bg-bg, text-text-2, border-border-soft, ring-accent, text-status-blocked.
+  MOCTI design tokens. As of the Step 4 review Akwasi pivoted the visual
+  language from the prototype's dark/amber aesthetic to a Logistix-style
+  light theme with a dark navy sidebar. Token names are kept stable so the
+  component tree did not need a sweep of class renames; only the values
+  flipped. New tokens were added for the sidebar surfaces and KPI gradients.
 */
 @theme {
-  --color-bg: #0a0c10;
-  --color-surface: #13161c;
-  --color-surface-2: #1a1e26;
-  --color-surface-3: #20252e;
-  --color-border: #252a33;
-  --color-border-soft: #1d2129;
-  --color-text: #ebe9e3;
-  --color-text-2: #b8bbc1;
-  --color-muted: #6e747e;
-  --color-dim: #464a52;
-  --color-accent: #f5b800;
-  --color-status-on-track: #4ec97a;
-  --color-status-at-risk: #f5b800;
-  --color-status-blocked: #e8645d;
-  --color-status-done: #5db7e8;
+  /* Surfaces */
+  --color-bg: #f4f6fb;
+  --color-surface: #ffffff;
+  --color-surface-2: #f0f3f9;
+  --color-surface-3: #e6ebf3;
+  --color-border: #e4e7ef;
+  --color-border-soft: #eef0f5;
 
+  /* Text */
+  --color-text: #1c2434;
+  --color-text-2: #5b6478;
+  --color-muted: #8d97ac;
+  --color-dim: #c1c8d4;
+
+  /* Brand accent (was amber) */
+  --color-accent: #2563eb;
+  --color-accent-2: #38bdf8;
+
+  /* Status */
+  --color-status-on-track: #16a34a;
+  --color-status-at-risk: #f59e0b;
+  --color-status-blocked: #ef4444;
+  --color-status-done: #3b82f6;
+
+  /* Dark navy sidebar */
+  --color-sidebar: #1b2a4e;
+  --color-sidebar-2: #243358;
+  --color-sidebar-text: #e8ecf4;
+  --color-sidebar-text-2: #a3acc4;
+  --color-sidebar-muted: #6c7795;
+
+  /* Fonts */
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
@@ -62,15 +79,23 @@
 }
 
 @layer components {
-  /*
-    Kicker / all-caps label used throughout the prototype.
-    JetBrains Mono, 10.5px, 0.10em tracking. Section 7 of the brief.
-  */
   .kicker {
     font-family: var(--font-mono);
     font-size: 10.5px;
     letter-spacing: 0.10em;
     text-transform: uppercase;
     color: var(--color-muted);
+  }
+
+  /*
+    Card primitive for the main content area. Subtle border + soft shadow,
+    matching the Logistix look. Reusable in components that need a card
+    surface without manually composing the same classes everywhere.
+  */
+  .card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(28, 36, 52, 0.04), 0 1px 1px rgba(28, 36, 52, 0.02);
   }
 }

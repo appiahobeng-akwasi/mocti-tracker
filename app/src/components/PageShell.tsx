@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { AuthGate, useAuth } from './AuthGate';
+import { NavSidebar } from './NavSidebar';
 
 type ActiveNav = 'tracker' | 'advocacy' | 'admin';
 
@@ -10,9 +11,9 @@ interface PageShellProps {
 }
 
 /*
-  Wraps a protected page with the AuthGate, a sticky top bar, and the
-  signed-in user's role badge. The actual page content goes in `children`
-  and can read auth state with useAuth().
+  Wraps a protected page with the AuthGate, a fixed dark sidebar (brand,
+  user, nav, sign-out) and a light main area with a thin top bar. Page
+  content goes in `children` and can read auth state via useAuth().
 */
 export function PageShell({ children, active, requireAdmin }: PageShellProps) {
   return (
@@ -27,62 +28,36 @@ function Shell({ children, active }: { children: ReactNode; active?: ActiveNav }
   const email = session.user.email ?? 'unknown';
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="sticky top-0 z-10 border-b border-border bg-bg/80 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-8 py-4">
-          <a href="/tracker" className="flex items-center gap-3 group min-w-0">
-            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-bg font-bold text-sm">
-              ⌬
-            </span>
-            <span className="font-semibold text-text truncate">Digital Delivery Tracker</span>
-            <span className="kicker text-muted hidden sm:inline">/ MOCTI / TBI</span>
-          </a>
-
-          <nav className="flex items-center gap-1">
-            <NavLink href="/tracker"  label="Tracker"  active={active === 'tracker'} />
-            <NavLink href="/advocacy" label="Advocacy" active={active === 'advocacy'} />
-            {role === 'admin' && (
-              <NavLink href="/admin" label="Admin" active={active === 'admin'} />
-            )}
-          </nav>
-
-          <div className="flex items-center gap-4 min-w-0">
-            <div className="text-right min-w-0">
-              <p
-                className="font-mono text-xs text-text-2 truncate max-w-[200px]"
-                title={email}
-              >
-                {email}
-              </p>
-              <p className="kicker text-muted">{role}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => signOut()}
-              className="kicker text-muted hover:text-accent transition-colors whitespace-nowrap"
-            >
-              Sign out
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="flex-1">{children}</main>
+    <div className="flex min-h-screen bg-bg">
+      <NavSidebar email={email} role={role} active={active} onSignOut={signOut} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar email={email} role={role} />
+        <main className="min-w-0 flex-1">{children}</main>
+      </div>
     </div>
   );
 }
 
-function NavLink({ href, label, active }: { href: string; label: string; active?: boolean }) {
+function TopBar({ email, role }: { email: string; role: string }) {
   return (
-    <a
-      href={href}
-      className={`kicker rounded px-3 py-2 transition-colors ${
-        active
-          ? 'bg-surface text-text'
-          : 'text-text-2 hover:bg-surface hover:text-text'
-      }`}
-    >
-      {label}
-    </a>
+    <header className="sticky top-0 z-10 border-b border-border bg-surface/85 backdrop-blur">
+      <div className="flex items-center justify-between gap-6 px-8 py-3.5">
+        <p className="kicker text-muted">MOCTI · Sierra Leone</p>
+        <div className="flex items-center gap-3">
+          <p className="font-mono text-[12px] text-text-2 truncate max-w-[260px]" title={email}>
+            {email}
+          </p>
+          <span
+            className={`rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
+              role === 'admin'
+                ? 'bg-accent/10 text-accent'
+                : 'bg-surface-2 text-text-2'
+            }`}
+          >
+            {role}
+          </span>
+        </div>
+      </div>
+    </header>
   );
 }

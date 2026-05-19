@@ -89,13 +89,13 @@ export function KanbanBoard() {
 
 function PillarColumnView({ pillar, cards }: { pillar: Pillar; cards: Workstream[] }) {
   return (
-    <div className="flex flex-col overflow-hidden rounded border border-border bg-surface">
+    <div className="card flex flex-col overflow-hidden">
       <div className="flex items-center justify-between border-b border-border bg-surface-2 px-4 py-3.5">
         <div className="flex items-center gap-2 text-[13.5px] font-semibold tracking-[-0.005em]">
           <span className="font-mono text-[10px] tracking-[0.05em] text-accent">{pillar.num}</span>
           <span className="text-text">{pillar.name}</span>
         </div>
-        <span className="rounded-full bg-bg px-2 py-0.5 font-mono text-[11px] text-muted">
+        <span className="rounded-full bg-surface-3 px-2 py-0.5 font-mono text-[11px] text-text-2">
           {cards.length}
         </span>
       </div>
@@ -116,13 +116,13 @@ function WorkstreamCard({ card }: { card: Workstream }) {
 
   return (
     <div
-      className={`group rounded-sm border border-border-soft border-l-2 bg-surface-2 px-3 py-3 transition-colors hover:bg-surface-3 hover:border-l-accent ${BORDER_CLASSES[status] ?? 'border-l-dim'}`}
+      className={`group rounded-md border border-border-soft border-l-[3px] bg-surface px-3 py-2.5 shadow-[0_1px_2px_rgba(28,36,52,0.04)] transition-all hover:border-border hover:shadow-[0_2px_6px_rgba(28,36,52,0.08)] ${BORDER_CLASSES[status] ?? 'border-l-dim'}`}
     >
       <StatusPill status={status} />
       <p className="mt-2 text-[13px] font-medium leading-snug text-text">{card.title}</p>
-      <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[10.5px]">
+      <div className="mt-2.5 flex items-center justify-between gap-2 font-mono text-[10.5px]">
         <span
-          className={`rounded-sm bg-bg px-1.5 py-0.5 ${
+          className={`rounded-sm bg-surface-2 px-1.5 py-0.5 ${
             ownerIsTbc ? 'text-muted' : 'text-text-2'
           }`}
         >

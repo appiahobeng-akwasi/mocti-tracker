@@ -8,18 +8,18 @@ import { PageShell } from './PageShell';
 export function AdminPage() {
   return (
     <PageShell active="admin" requireAdmin>
-      <div className="mx-auto max-w-3xl px-8 py-16">
-        <p className="kicker mb-3">MOCTI / ADMIN</p>
-        <h1 className="text-3xl font-semibold mb-3 text-text">Admin dashboard</h1>
-        <p className="text-text-2 text-sm leading-relaxed mb-10">
-          Placeholder. User management and the network edit view land in Steps 5
-          and 7. For now this page exists to verify the requireAdmin gate works.
-          If you can see this, your role is admin.
+      <div className="px-8 py-8">
+        <p className="text-[14px] text-text-2">Welcome, admin,</p>
+        <h1 className="text-[34px] font-bold tracking-[-0.02em] text-text">Admin dashboard</h1>
+        <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-text-2">
+          Placeholder. User management and the network edit view land in Steps 5 and 7.
+          For now this page exists to verify the admin gate works. If you can see this,
+          your role is admin.
         </p>
 
-        <div className="rounded border border-border bg-surface p-6">
+        <div className="card mt-8 max-w-3xl px-6 py-5">
           <p className="kicker mb-3">Coming next</p>
-          <ul className="text-text-2 text-sm space-y-2 leading-relaxed">
+          <ul className="space-y-2 text-[13.5px] leading-relaxed text-text-2">
             <li>· Promote viewer accounts to admin (Step 5)</li>
             <li>· Add and remove partners and network links (Step 5)</li>
             <li>· Add recognised days and link them to principal moments (Step 7)</li>

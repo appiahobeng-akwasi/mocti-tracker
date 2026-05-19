@@ -154,7 +154,7 @@ export function PartnerNetwork() {
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_360px]">
-      <div className="relative min-h-[480px] overflow-hidden rounded border border-border bg-surface lg:min-h-[620px]">
+      <div className="card relative min-h-[480px] overflow-hidden lg:min-h-[620px]">
         <FilterBar value={filter} onChange={setFilter} />
         <svg
           ref={svgRef}
@@ -188,16 +188,16 @@ function FilterBar({
   onChange: (v: FilterValue) => void;
 }) {
   return (
-    <div className="absolute left-4 top-4 z-10 flex gap-1 rounded border border-border-soft bg-bg/70 p-1 backdrop-blur">
+    <div className="absolute left-4 top-4 z-10 flex gap-1 rounded-md border border-border bg-surface/85 p-1 shadow-sm backdrop-blur">
       {FILTERS.map((f) => (
         <button
           key={f.value}
           type="button"
           onClick={() => onChange(f.value)}
-          className={`rounded-[3px] px-3 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] transition-colors ${
+          className={`rounded px-3 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] transition-colors ${
             value === f.value
-              ? 'bg-accent font-semibold text-bg'
-              : 'text-muted hover:text-text'
+              ? 'bg-accent font-semibold text-white'
+              : 'text-text-2 hover:bg-surface-2 hover:text-text'
           }`}
         >
           {f.label}
@@ -209,19 +209,25 @@ function FilterBar({
 
 function Legend() {
   return (
-    <div className="absolute bottom-4 left-4 z-10 flex flex-wrap gap-4 rounded border border-border-soft bg-bg/70 px-3.5 py-3 backdrop-blur">
-      <LegendItem dotClass="bg-accent border-accent" label="Partner" />
-      <LegendItem dotClass="bg-status-done border-status-done" label="Sub-Track" />
-      <LegendItem dotClass="bg-surface-2 border-muted" label="Theme" />
-      <LegendItem dotClass="bg-surface-3 border-text" label="Pillar" />
+    <div className="absolute bottom-4 left-4 z-10 flex flex-wrap gap-4 rounded-md border border-border bg-surface/85 px-3.5 py-3 shadow-sm backdrop-blur">
+      <LegendItem dotStyle={{ background: '#2563eb', borderColor: '#1d4ed8' }} label="Partner" />
+      <LegendItem dotStyle={{ background: '#38bdf8', borderColor: '#0284c7' }} label="Sub-Track" />
+      <LegendItem dotStyle={{ background: '#f0f3f9', borderColor: '#94a0b5' }} label="Theme" />
+      <LegendItem dotStyle={{ background: '#1b2a4e', borderColor: '#1b2a4e' }} label="Pillar" />
     </div>
   );
 }
 
-function LegendItem({ dotClass, label }: { dotClass: string; label: string }) {
+function LegendItem({
+  dotStyle,
+  label,
+}: {
+  dotStyle: React.CSSProperties;
+  label: string;
+}) {
   return (
     <div className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.06em] text-text-2">
-      <span className={`block h-2.5 w-2.5 rounded-full border ${dotClass}`} />
+      <span className="block h-2.5 w-2.5 rounded-full border" style={dotStyle} />
       {label}
     </div>
   );
@@ -233,7 +239,7 @@ function LegendItem({ dotClass, label }: { dotClass: string; label: string }) {
 
 function SidePanel({ node, data }: { node: GraphNode | null; data: NetData | null }) {
   return (
-    <div className="max-h-[480px] overflow-y-auto rounded border border-border bg-surface p-5 lg:max-h-[620px]">
+    <div className="card max-h-[480px] overflow-y-auto p-5 lg:max-h-[620px]">
       {!node && <EmptyPanel />}
       {node?.type === 'partner' && <PartnerPanel node={node} />}
       {node && node.type !== 'partner' && data && <GenericPanel node={node} data={data} />}
@@ -423,21 +429,24 @@ interface GraphController {
   destroy: () => void;
 }
 
+// Node colour palette tuned for the light theme (Logistix-style). Three
+// distinct families so partners, pillars, tracks, and themes read clearly
+// on the same canvas: deep blue, navy, sky, and light gray.
 function colorFor(t: NodeType): string {
-  if (t === 'partner') return '#f5b800';
-  if (t === 'pillar') return '#20252e';
-  if (t === 'track') return '#5db7e8';
-  return '#1a1e26';
+  if (t === 'partner') return '#2563eb';
+  if (t === 'pillar') return '#1b2a4e';
+  if (t === 'track') return '#38bdf8';
+  return '#f0f3f9';
 }
 function strokeFor(t: NodeType): string {
-  if (t === 'partner') return '#f5b800';
-  if (t === 'pillar') return '#ebe9e3';
-  if (t === 'track') return '#5db7e8';
-  return '#6e747e';
+  if (t === 'partner') return '#1d4ed8';
+  if (t === 'pillar') return '#1b2a4e';
+  if (t === 'track') return '#0284c7';
+  return '#94a0b5';
 }
 function labelColor(t: NodeType): string {
-  if (t === 'partner' || t === 'track') return '#0a0c10';
-  return '#ebe9e3';
+  if (t === 'partner' || t === 'pillar') return '#ffffff';
+  return '#1c2434';
 }
 
 function partnerLabel(name: string): string {
@@ -459,7 +468,7 @@ function setupGraph(
   svg.selectAll('*').remove();
   svg.attr('viewBox', `0 0 ${width} ${height}`).attr('preserveAspectRatio', 'xMidYMid meet');
 
-  // Dotted grid background.
+  // Dotted grid background tuned for a light card.
   const defs = svg.append('defs');
   const pattern = defs
     .append('pattern')
@@ -467,7 +476,7 @@ function setupGraph(
     .attr('width', 28)
     .attr('height', 28)
     .attr('patternUnits', 'userSpaceOnUse');
-  pattern.append('circle').attr('cx', 1).attr('cy', 1).attr('r', 0.8).attr('fill', '#1c2128');
+  pattern.append('circle').attr('cx', 1).attr('cy', 1).attr('r', 0.8).attr('fill', '#dde2eb');
   svg.append('rect').attr('width', width).attr('height', height).attr('fill', 'url(#gridDots)');
 
   // Simulation parameters copied from the prototype.
@@ -505,9 +514,9 @@ function setupGraph(
     .data(data.links)
     .join('line')
     .attr('class', 'net-link')
-    .attr('stroke', '#2a313b')
+    .attr('stroke', '#c1c8d4')
     .attr('stroke-width', 1)
-    .attr('stroke-opacity', 0.55);
+    .attr('stroke-opacity', 0.7);
 
   // Nodes
   const nodeG = svg
@@ -604,10 +613,11 @@ function setupGraph(
 
   function highlight(nodeId: string | null) {
     if (!nodeId) {
+      nodeG.style('opacity', 1);
       nodeG.classed('dim', false).classed('active', false);
       linkSel.classed('dim', false).classed('bright', false);
       nodeG.select('circle').attr('stroke-width', 1.5).attr('filter', null);
-      linkSel.attr('stroke', '#2a313b').attr('stroke-opacity', 0.55);
+      linkSel.attr('stroke', '#c1c8d4').attr('stroke-opacity', 0.7);
       return;
     }
     const keep = new Set<string>([nodeId]);
@@ -615,19 +625,19 @@ function setupGraph(
       if (l.source.id === nodeId) keep.add(l.target.id);
       if (l.target.id === nodeId) keep.add(l.source.id);
     });
-    nodeG.style('opacity', (d) => (keep.has(d.id) ? 1 : 0.18));
+    nodeG.style('opacity', (d) => (keep.has(d.id) ? 1 : 0.2));
     nodeG
       .select('circle')
       .attr('stroke-width', (d: GraphNode) => (d.id === nodeId ? 2.5 : 1.5))
       .attr('filter', (d: GraphNode) =>
-        d.id === nodeId ? 'drop-shadow(0 0 12px rgba(245, 184, 0, 0.55))' : null,
+        d.id === nodeId ? 'drop-shadow(0 0 12px rgba(37, 99, 235, 0.55))' : null,
       );
     linkSel
       .attr('stroke', (l) =>
-        l.source.id === nodeId || l.target.id === nodeId ? '#f5b800' : '#2a313b',
+        l.source.id === nodeId || l.target.id === nodeId ? '#2563eb' : '#c1c8d4',
       )
       .attr('stroke-opacity', (l) =>
-        l.source.id === nodeId || l.target.id === nodeId ? 0.7 : 0.07,
+        l.source.id === nodeId || l.target.id === nodeId ? 0.75 : 0.18,
       );
   }
 
