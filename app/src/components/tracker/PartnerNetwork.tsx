@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../AuthGate';
 import type { Tables } from '../../lib/database.types';
 
 /*
@@ -50,6 +51,8 @@ const DEFAULT_SIZES: Record<NodeType, number> = {
 };
 
 export function PartnerNetwork() {
+  const { role } = useAuth();
+  const isAdmin = role === 'admin';
   const svgRef = useRef<SVGSVGElement>(null);
   const controllerRef = useRef<GraphController | null>(null);
   const [data, setData] = useState<NetData | null>(null);
@@ -156,6 +159,7 @@ export function PartnerNetwork() {
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_360px]">
       <div className="relative min-h-[480px] overflow-hidden rounded-lg border border-sidebar-2 bg-sidebar shadow-sm lg:min-h-[620px]">
         <FilterBar value={filter} onChange={setFilter} />
+        {isAdmin && <ManageNetworkButton />}
         <svg
           ref={svgRef}
           id="network-svg"
@@ -179,6 +183,32 @@ const FILTERS: { value: FilterValue; label: string }[] = [
   { value: 'theme', label: 'Themes' },
   { value: 'pillar', label: 'Workstreams' },
 ];
+
+function ManageNetworkButton() {
+  return (
+    <a
+      href="/admin/network"
+      className="absolute right-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-sidebar-2/85 px-3 py-2 font-mono text-[10.5px] uppercase tracking-[0.08em] text-sidebar-text shadow-md backdrop-blur transition-colors hover:bg-accent hover:text-white"
+      title="Add, edit, or delete partners, themes, and links"
+    >
+      <svg
+        width="13"
+        height="13"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+        <path d="m15 5 4 4" />
+      </svg>
+      Manage network
+    </a>
+  );
+}
 
 function FilterBar({
   value,
