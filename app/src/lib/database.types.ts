@@ -115,6 +115,7 @@ export type Database = {
           country: string | null
           created_at: string
           description: string | null
+          districts: string[] | null
           drive_folder_url: string | null
           engagement_intensity: string | null
           focus_areas: string[] | null
@@ -142,6 +143,7 @@ export type Database = {
           country?: string | null
           created_at?: string
           description?: string | null
+          districts?: string[] | null
           drive_folder_url?: string | null
           engagement_intensity?: string | null
           focus_areas?: string[] | null
@@ -169,6 +171,7 @@ export type Database = {
           country?: string | null
           created_at?: string
           description?: string | null
+          districts?: string[] | null
           drive_folder_url?: string | null
           engagement_intensity?: string | null
           focus_areas?: string[] | null
@@ -192,6 +195,218 @@ export type Database = {
           website?: string | null
         }
         Relationships: []
+      }
+      partner_mous: {
+        Row: {
+          amount_usd: number | null
+          created_at: string
+          created_by: string | null
+          document_url: string | null
+          end_date: string | null
+          id: string
+          key_clauses: string | null
+          notes: string | null
+          partner_id: string
+          renewal_date: string | null
+          signed_date: string | null
+          start_date: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          amount_usd?: number | null
+          created_at?: string
+          created_by?: string | null
+          document_url?: string | null
+          end_date?: string | null
+          id?: string
+          key_clauses?: string | null
+          notes?: string | null
+          partner_id: string
+          renewal_date?: string | null
+          signed_date?: string | null
+          start_date?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          amount_usd?: number | null
+          created_at?: string
+          created_by?: string | null
+          document_url?: string | null
+          end_date?: string | null
+          id?: string
+          key_clauses?: string | null
+          notes?: string | null
+          partner_id?: string
+          renewal_date?: string | null
+          signed_date?: string | null
+          start_date?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_mous_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_stakeholders: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          notes: string | null
+          partner_id: string
+          phone: string | null
+          role: string
+          title: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          partner_id: string
+          phone?: string | null
+          role?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          partner_id?: string
+          phone?: string | null
+          role?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_stakeholders_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_meetings: {
+        Row: {
+          action_items: string | null
+          attendees: string | null
+          created_at: string
+          id: string
+          kind: string
+          logged_by: string | null
+          occurred_at: string
+          outcomes: string | null
+          partner_id: string
+          summary: string
+          updated_at: string
+        }
+        Insert: {
+          action_items?: string | null
+          attendees?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          logged_by?: string | null
+          occurred_at?: string
+          outcomes?: string | null
+          partner_id: string
+          summary: string
+          updated_at?: string
+        }
+        Update: {
+          action_items?: string | null
+          attendees?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          logged_by?: string | null
+          occurred_at?: string
+          outcomes?: string | null
+          partner_id?: string
+          summary?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_meetings_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partner_deliverables: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          due_date: string | null
+          id: string
+          notes: string | null
+          owed_by: string
+          partner_id: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          notes?: string | null
+          owed_by?: string
+          partner_id: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          notes?: string | null
+          owed_by?: string
+          partner_id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partner_deliverables_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pillars: {
         Row: {
@@ -907,6 +1122,383 @@ export type Database = {
           created_by?: string | null
           created_at?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      comms_messages: {
+        Row: {
+          approved_at: string | null
+          body: string | null
+          created_at: string
+          id: string
+          owner_id: string | null
+          parent_id: string | null
+          pillar_id: string | null
+          sort_order: number
+          status: string
+          tier: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          approved_at?: string | null
+          body?: string | null
+          created_at?: string
+          id?: string
+          owner_id?: string | null
+          parent_id?: string | null
+          pillar_id?: string | null
+          sort_order?: number
+          status?: string
+          tier?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          body?: string | null
+          created_at?: string
+          id?: string
+          owner_id?: string | null
+          parent_id?: string | null
+          pillar_id?: string | null
+          sort_order?: number
+          status?: string
+          tier?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comms_messages_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "comms_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comms_messages_pillar_id_fkey"
+            columns: ["pillar_id"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      comms_spokespersons: {
+        Row: {
+          availability: string | null
+          briefing_status: string
+          contact_email: string | null
+          contact_phone: string | null
+          created_at: string
+          id: string
+          name: string
+          notes: string | null
+          pillar_ids: string[] | null
+          title: string | null
+          topics: string[] | null
+          updated_at: string
+        }
+        Insert: {
+          availability?: string | null
+          briefing_status?: string
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          notes?: string | null
+          pillar_ids?: string[] | null
+          title?: string | null
+          topics?: string[] | null
+          updated_at?: string
+        }
+        Update: {
+          availability?: string | null
+          briefing_status?: string
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          pillar_ids?: string[] | null
+          title?: string | null
+          topics?: string[] | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      comms_press_contacts: {
+        Row: {
+          beat: string | null
+          created_at: string
+          email: string | null
+          id: string
+          last_contacted_at: string | null
+          name: string
+          next_action: string | null
+          notes: string | null
+          outlet: string | null
+          phone: string | null
+          sentiment: string
+          updated_at: string
+        }
+        Insert: {
+          beat?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          last_contacted_at?: string | null
+          name: string
+          next_action?: string | null
+          notes?: string | null
+          outlet?: string | null
+          phone?: string | null
+          sentiment?: string
+          updated_at?: string
+        }
+        Update: {
+          beat?: string | null
+          created_at?: string
+          email?: string | null
+          id?: string
+          last_contacted_at?: string | null
+          name?: string
+          next_action?: string | null
+          notes?: string | null
+          outlet?: string | null
+          phone?: string | null
+          sentiment?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      comms_assets: {
+        Row: {
+          created_at: string
+          drive_url: string | null
+          id: string
+          kind: string
+          last_reviewed_at: string | null
+          notes: string | null
+          owner_id: string | null
+          pillar_id: string | null
+          status: string
+          title: string
+          updated_at: string
+          version: string | null
+        }
+        Insert: {
+          created_at?: string
+          drive_url?: string | null
+          id?: string
+          kind?: string
+          last_reviewed_at?: string | null
+          notes?: string | null
+          owner_id?: string | null
+          pillar_id?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          version?: string | null
+        }
+        Update: {
+          created_at?: string
+          drive_url?: string | null
+          id?: string
+          kind?: string
+          last_reviewed_at?: string | null
+          notes?: string | null
+          owner_id?: string | null
+          pillar_id?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          version?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comms_assets_pillar_id_fkey"
+            columns: ["pillar_id"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      comms_audiences: {
+        Row: {
+          created_at: string
+          description: string | null
+          goals: string | null
+          id: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          goals?: string | null
+          id?: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          goals?: string | null
+          id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      comms_audience_messages: {
+        Row: {
+          audience_id: string
+          created_at: string
+          framing: string | null
+          id: string
+          message_id: string
+          primary_spokesperson_id: string | null
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          audience_id: string
+          created_at?: string
+          framing?: string | null
+          id?: string
+          message_id: string
+          primary_spokesperson_id?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          audience_id?: string
+          created_at?: string
+          framing?: string | null
+          id?: string
+          message_id?: string
+          primary_spokesperson_id?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comms_audience_messages_audience_id_fkey"
+            columns: ["audience_id"]
+            isOneToOne: false
+            referencedRelation: "comms_audiences"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comms_audience_messages_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "comms_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comms_audience_messages_primary_spokesperson_id_fkey"
+            columns: ["primary_spokesperson_id"]
+            isOneToOne: false
+            referencedRelation: "comms_spokespersons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      comms_media_mentions: {
+        Row: {
+          created_at: string
+          headline: string
+          id: string
+          logged_by: string | null
+          outlet: string
+          published_at: string | null
+          reach_estimate: number | null
+          related_message_id: string | null
+          sentiment: string
+          summary: string | null
+          updated_at: string
+          url: string | null
+        }
+        Insert: {
+          created_at?: string
+          headline: string
+          id?: string
+          logged_by?: string | null
+          outlet: string
+          published_at?: string | null
+          reach_estimate?: number | null
+          related_message_id?: string | null
+          sentiment?: string
+          summary?: string | null
+          updated_at?: string
+          url?: string | null
+        }
+        Update: {
+          created_at?: string
+          headline?: string
+          id?: string
+          logged_by?: string | null
+          outlet?: string
+          published_at?: string | null
+          reach_estimate?: number | null
+          related_message_id?: string | null
+          sentiment?: string
+          summary?: string | null
+          updated_at?: string
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comms_media_mentions_related_message_id_fkey"
+            columns: ["related_message_id"]
+            isOneToOne: false
+            referencedRelation: "comms_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      comms_reach_kpis: {
+        Row: {
+          created_at: string
+          id: string
+          metric: string
+          notes: string | null
+          quarter: string
+          target: number | null
+          unit: string | null
+          updated_at: string
+          value: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          metric: string
+          notes?: string | null
+          quarter: string
+          target?: number | null
+          unit?: string | null
+          updated_at?: string
+          value: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          metric?: string
+          notes?: string | null
+          quarter?: string
+          target?: number | null
+          unit?: string | null
+          updated_at?: string
+          value?: number
         }
         Relationships: []
       }

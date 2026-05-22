@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { PartnerNetwork } from './PartnerNetwork';
 import { PartnerDirectory } from './PartnerDirectory';
 import { PartnerDashboard } from './PartnerDashboard';
+import { PartnerCoverage } from './PartnerCoverage';
 
-type View = 'dashboard' | 'directory' | 'graph';
+type View = 'dashboard' | 'directory' | 'coverage' | 'graph';
 
 /*
-  Wrapper for the Partner Ecosystem section on /tracker. Three views over
-  the same 65-partner dataset:
+  Wrapper for the Partner Ecosystem section on /tracker. Four views over the
+  same 65-partner dataset:
     - dashboard  minister-facing summary cards with funding, location, duration
     - directory  filterable / sortable table with status + funding + pillar
+    - coverage   Sierra Leone district heatmap (drives geographic equity)
     - graph      D3 force layout (dark navy canvas, category-coloured nodes)
 */
 export function PartnerSection() {
@@ -25,6 +27,9 @@ export function PartnerSection() {
           <ToggleButton active={view === 'directory'} onClick={() => setView('directory')}>
             Directory
           </ToggleButton>
+          <ToggleButton active={view === 'coverage'} onClick={() => setView('coverage')}>
+            Coverage
+          </ToggleButton>
           <ToggleButton active={view === 'graph'} onClick={() => setView('graph')}>
             Network graph
           </ToggleButton>
@@ -33,6 +38,7 @@ export function PartnerSection() {
 
       {view === 'dashboard' && <PartnerDashboard />}
       {view === 'directory' && <PartnerDirectory />}
+      {view === 'coverage' && <PartnerCoverage />}
       {view === 'graph' && <PartnerNetwork />}
     </div>
   );

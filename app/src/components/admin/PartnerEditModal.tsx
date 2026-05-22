@@ -6,7 +6,79 @@ import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
 
 type Commitment = Tables<'funding_commitments'>;
 type GrantCycle = Tables<'grant_cycles'>;
+type Stakeholder = Tables<'partner_stakeholders'>;
+type Mou = Tables<'partner_mous'>;
 const COMMITMENT_STATUSES = ['expected', 'committed', 'received', 'spent', 'cancelled'] as const;
+const STAKEHOLDER_ROLES = [
+  'champion',
+  'decision_maker',
+  'operational',
+  'board_liaison',
+  'technical_lead',
+  'other',
+] as const;
+const STAKEHOLDER_ROLE_LABELS: Record<(typeof STAKEHOLDER_ROLES)[number], string> = {
+  champion: 'Champion',
+  decision_maker: 'Decision-maker',
+  operational: 'Operational',
+  board_liaison: 'Board liaison',
+  technical_lead: 'Technical lead',
+  other: 'Other',
+};
+const MOU_STATUSES = [
+  'draft',
+  'negotiating',
+  'signed',
+  'active',
+  'expired',
+  'terminated',
+] as const;
+type Meeting = Tables<'partner_meetings'>;
+type Deliverable = Tables<'partner_deliverables'>;
+const MEETING_KINDS = [
+  'meeting',
+  'call',
+  'email',
+  'workshop',
+  'site_visit',
+  'event',
+  'note',
+] as const;
+const MEETING_KIND_LABELS: Record<(typeof MEETING_KINDS)[number], string> = {
+  meeting: 'Meeting',
+  call: 'Call',
+  email: 'Email',
+  workshop: 'Workshop',
+  site_visit: 'Site visit',
+  event: 'Event',
+  note: 'Note',
+};
+const DELIVERABLE_STATUSES = [
+  'pending',
+  'in_progress',
+  'completed',
+  'overdue',
+  'cancelled',
+] as const;
+// Sierra Leone districts (16, post-2017 reorganisation).
+const SL_DISTRICTS = [
+  'Western Area Urban',
+  'Western Area Rural',
+  'Bo',
+  'Bombali',
+  'Bonthe',
+  'Falaba',
+  'Kailahun',
+  'Kambia',
+  'Karene',
+  'Kenema',
+  'Koinadugu',
+  'Kono',
+  'Moyamba',
+  'Port Loko',
+  'Pujehun',
+  'Tonkolili',
+] as const;
 
 type Partner = Tables<'partners'>;
 
@@ -68,6 +140,9 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
   const [logoUrl, setLogoUrl] = useState('');
   const [driveFolderUrl, setDriveFolderUrl] = useState('');
 
+  // Geographic coverage — Sierra Leone districts this partner works in.
+  const [districts, setDistricts] = useState<string[]>([]);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -97,6 +172,7 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
       setRiskFlag(partner.risk_flag ?? '');
       setLogoUrl(partner.logo_url ?? '');
       setDriveFolderUrl(partner.drive_folder_url ?? '');
+      setDistricts(partner.districts ?? []);
     } else {
       setId('');
       setName('');
@@ -121,6 +197,7 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
       setRiskFlag('');
       setLogoUrl('');
       setDriveFolderUrl('');
+      setDistricts([]);
     }
     setBusy(false);
     setError(null);
@@ -171,6 +248,7 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
       risk_flag: riskFlag.trim() || null,
       logo_url: logoUrl.trim() || null,
       drive_folder_url: driveFolderUrl.trim() || null,
+      districts: districts.length > 0 ? districts : null,
     };
 
     let dbError;
@@ -468,6 +546,35 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
               className={inputClass}
             />
           </Field>
+
+          <Field
+            label="Sierra Leone districts"
+            hint="Where this partner operates. Drives the geographic coverage view."
+          >
+            <div className="flex flex-wrap gap-1.5">
+              {SL_DISTRICTS.map((d) => {
+                const active = districts.includes(d);
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() =>
+                      setDistricts((prev) =>
+                        prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d],
+                      )
+                    }
+                    className={`rounded-full border px-3 py-1 font-mono text-[11px] transition-colors ${
+                      active
+                        ? 'border-accent bg-accent/10 text-accent'
+                        : 'border-border-soft bg-surface text-text-2 hover:border-border hover:text-text'
+                    }`}
+                  >
+                    {d}
+                  </button>
+                );
+              })}
+            </div>
+          </Field>
         </Section>
 
         <Section title="Categorisation">
@@ -503,6 +610,22 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
             />
           </Field>
         </Section>
+
+        {mode === 'edit' && partner && (
+          <StakeholdersSection partnerId={partner.id} />
+        )}
+
+        {mode === 'edit' && partner && (
+          <MousSection partnerId={partner.id} />
+        )}
+
+        {mode === 'edit' && partner && (
+          <DeliverablesSection partnerId={partner.id} />
+        )}
+
+        {mode === 'edit' && partner && (
+          <MeetingsSection partnerId={partner.id} />
+        )}
 
         {mode === 'edit' && partner && (
           <CommitmentsSection partnerId={partner.id} />
@@ -986,5 +1109,1043 @@ function GrantCyclesSection({ partnerId }: { partnerId: string }) {
         </p>
       )}
     </fieldset>
+  );
+}
+
+/*
+  Stakeholder map — named contacts on the partner side, tagged by role so the
+  team knows who actually moves things. Champion vs decision-maker vs
+  operational makes a huge difference when escalation is needed.
+*/
+function StakeholdersSection({ partnerId }: { partnerId: string }) {
+  const [rows, setRows] = useState<Stakeholder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const [name, setName] = useState('');
+  const [title, setTitle] = useState('');
+  const [role, setRole] = useState<(typeof STAKEHOLDER_ROLES)[number]>('operational');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data, error: err } = await supabase
+      .from('partner_stakeholders')
+      .select('*')
+      .eq('partner_id', partnerId)
+      .order('role', { ascending: true })
+      .order('name', { ascending: true });
+    if (err) {
+      setError(err.message);
+      setLoading(false);
+      return;
+    }
+    setRows((data ?? []) as Stakeholder[]);
+    setLoading(false);
+  }, [partnerId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function add() {
+    if (!name.trim()) {
+      setError('Name is required.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const { error: insErr } = await supabase.from('partner_stakeholders').insert({
+      partner_id: partnerId,
+      name: name.trim(),
+      title: title.trim() || null,
+      role,
+      email: email.trim() || null,
+      phone: phone.trim() || null,
+      notes: notes.trim() || null,
+    });
+    setBusy(false);
+    if (insErr) {
+      setError(insErr.message);
+      return;
+    }
+    setName('');
+    setTitle('');
+    setRole('operational');
+    setEmail('');
+    setPhone('');
+    setNotes('');
+    await load();
+  }
+
+  async function setRowRole(id: string, newRole: (typeof STAKEHOLDER_ROLES)[number]) {
+    setBusy(true);
+    const { error: err } = await supabase
+      .from('partner_stakeholders')
+      .update({ role: newRole })
+      .eq('id', id);
+    setBusy(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    await load();
+  }
+
+  async function deleteRow(id: string) {
+    if (!window.confirm('Remove this contact?')) return;
+    setBusy(true);
+    const { error: err } = await supabase
+      .from('partner_stakeholders')
+      .delete()
+      .eq('id', id);
+    setBusy(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    await load();
+  }
+
+  // Group rows by role for the display.
+  const byRole = rows.reduce(
+    (acc, r) => {
+      const key = r.role as (typeof STAKEHOLDER_ROLES)[number];
+      (acc[key] ??= []).push(r);
+      return acc;
+    },
+    {} as Record<(typeof STAKEHOLDER_ROLES)[number], Stakeholder[]>,
+  );
+
+  return (
+    <fieldset className="space-y-3 rounded-md border border-border-soft p-4">
+      <legend className="kicker text-accent">Stakeholder map</legend>
+      <p className="text-[11.5px] leading-relaxed text-text-2">
+        Who actually moves things on their side. Tag each contact by role —
+        the team uses this to escalate or unblock.
+      </p>
+
+      {loading ? (
+        <p className="font-mono text-[11px] text-muted">Loading…</p>
+      ) : rows.length > 0 ? (
+        <div className="space-y-3">
+          {STAKEHOLDER_ROLES.map((r) => {
+            const list = byRole[r];
+            if (!list || list.length === 0) return null;
+            return (
+              <div key={r}>
+                <p className="kicker mb-1 text-text-2">{STAKEHOLDER_ROLE_LABELS[r]}</p>
+                <ul className="space-y-1.5">
+                  {list.map((s) => (
+                    <li
+                      key={s.id}
+                      className="grid grid-cols-[1fr_140px_120px_70px] items-center gap-2 rounded-md bg-surface-2 px-3 py-2"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-[13px] font-bold text-text">{s.name}</p>
+                        {(s.title || s.email || s.phone) && (
+                          <p className="truncate font-mono text-[10.5px] text-muted">
+                            {[s.title, s.email, s.phone].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
+                      </div>
+                      {s.notes ? (
+                        <p
+                          className="truncate font-mono text-[10.5px] text-text-2"
+                          title={s.notes}
+                        >
+                          {s.notes}
+                        </p>
+                      ) : (
+                        <span />
+                      )}
+                      <select
+                        value={s.role}
+                        onChange={(e) =>
+                          setRowRole(s.id, e.target.value as (typeof STAKEHOLDER_ROLES)[number])
+                        }
+                        disabled={busy}
+                        className="rounded-md border border-border bg-surface px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.08em] text-text-2"
+                      >
+                        {STAKEHOLDER_ROLES.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {STAKEHOLDER_ROLE_LABELS[opt]}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => deleteRow(s.id)}
+                        disabled={busy}
+                        className="kicker text-muted transition-colors hover:text-status-blocked"
+                      >
+                        Delete
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <p className="font-mono text-[11px] text-muted">No contacts logged yet.</p>
+      )}
+
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1.2fr_1fr_140px_auto]">
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Name"
+          className={inputClass}
+        />
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Title"
+          className={inputClass}
+        />
+        <select
+          value={role}
+          onChange={(e) => setRole(e.target.value as (typeof STAKEHOLDER_ROLES)[number])}
+          className={inputClass}
+        >
+          {STAKEHOLDER_ROLES.map((r) => (
+            <option key={r} value={r}>
+              {STAKEHOLDER_ROLE_LABELS[r]}
+            </option>
+          ))}
+        </select>
+        <Button type="button" onClick={add} disabled={busy}>
+          {busy ? 'Adding' : '+ Add'}
+        </Button>
+      </div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Email (optional)"
+          className={inputClass}
+        />
+        <input
+          type="text"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="Phone (optional)"
+          className={inputClass}
+        />
+        <input
+          type="text"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Notes (optional)"
+          className={inputClass}
+        />
+      </div>
+
+      {error && (
+        <p className="rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2 text-[12px] text-status-blocked">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+/*
+  MoU lifecycle — draft → negotiating → signed → active → expired → terminated.
+  Captures signed/start/end/renewal dates and a link to the document. The
+  renewal date drives the "MoU expiring in N days" alert chip on the
+  partner card once we wire it.
+*/
+function MousSection({ partnerId }: { partnerId: string }) {
+  const [rows, setRows] = useState<Mou[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const [title, setTitle] = useState('');
+  const [status, setStatus] = useState<(typeof MOU_STATUSES)[number]>('draft');
+  const [signedDate, setSignedDate] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [renewalDate, setRenewalDate] = useState('');
+  const [amountUsd, setAmountUsd] = useState('');
+  const [documentUrl, setDocumentUrl] = useState('');
+  const [keyClauses, setKeyClauses] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data, error: err } = await supabase
+      .from('partner_mous')
+      .select('*')
+      .eq('partner_id', partnerId)
+      .order('signed_date', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false });
+    if (err) {
+      setError(err.message);
+      setLoading(false);
+      return;
+    }
+    setRows((data ?? []) as Mou[]);
+    setLoading(false);
+  }, [partnerId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function add() {
+    if (!title.trim()) {
+      setError('MoU title is required.');
+      return;
+    }
+    const amountNum = amountUsd.trim() ? Number(amountUsd) : null;
+    if (amountUsd.trim() && (amountNum === null || !Number.isFinite(amountNum))) {
+      setError('Amount must be a number (USD).');
+      return;
+    }
+    if (endDate && startDate && endDate < startDate) {
+      setError('End date must be on or after the start date.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const { data: userResp } = await supabase.auth.getUser();
+    const { error: insErr } = await supabase.from('partner_mous').insert({
+      partner_id: partnerId,
+      title: title.trim(),
+      status,
+      signed_date: signedDate || null,
+      start_date: startDate || null,
+      end_date: endDate || null,
+      renewal_date: renewalDate || null,
+      amount_usd: amountNum,
+      document_url: documentUrl.trim() || null,
+      key_clauses: keyClauses.trim() || null,
+      created_by: userResp.user?.id ?? null,
+    });
+    setBusy(false);
+    if (insErr) {
+      setError(insErr.message);
+      return;
+    }
+    setTitle('');
+    setStatus('draft');
+    setSignedDate('');
+    setStartDate('');
+    setEndDate('');
+    setRenewalDate('');
+    setAmountUsd('');
+    setDocumentUrl('');
+    setKeyClauses('');
+    await load();
+  }
+
+  async function setRowStatus(id: string, newStatus: (typeof MOU_STATUSES)[number]) {
+    setBusy(true);
+    const { error: err } = await supabase
+      .from('partner_mous')
+      .update({ status: newStatus })
+      .eq('id', id);
+    setBusy(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    await load();
+  }
+
+  async function deleteRow(id: string) {
+    if (!window.confirm('Delete this MoU record? The document itself is not affected.')) return;
+    setBusy(true);
+    const { error: err } = await supabase.from('partner_mous').delete().eq('id', id);
+    setBusy(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    await load();
+  }
+
+  return (
+    <fieldset className="space-y-3 rounded-md border border-border-soft p-4">
+      <legend className="kicker text-accent">MoUs &amp; agreements</legend>
+      <p className="text-[11.5px] leading-relaxed text-text-2">
+        Lifecycle: draft → negotiating → signed → active → expired →
+        terminated. Renewal dates surface as "expiring soon" alerts.
+      </p>
+
+      {loading ? (
+        <p className="font-mono text-[11px] text-muted">Loading…</p>
+      ) : rows.length > 0 ? (
+        <ul className="space-y-1.5">
+          {rows.map((m) => {
+            const renewal = m.renewal_date ? parseISO(m.renewal_date) : null;
+            const daysToRenewal = renewal
+              ? Math.ceil((renewal.getTime() - Date.now()) / 86_400_000)
+              : null;
+            const renewalChip =
+              daysToRenewal === null
+                ? null
+                : daysToRenewal < 0
+                  ? { label: `expired ${-daysToRenewal}d`, tone: 'text-status-blocked' }
+                  : daysToRenewal <= 30
+                    ? { label: `renews in ${daysToRenewal}d`, tone: 'text-status-warning' }
+                    : { label: `renews in ${daysToRenewal}d`, tone: 'text-text-2' };
+            return (
+              <li
+                key={m.id}
+                className="grid grid-cols-[1fr_140px_120px_70px] items-center gap-2 rounded-md bg-surface-2 px-3 py-2"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] font-bold text-text">{m.title}</p>
+                  <p className="font-mono text-[10.5px] text-muted">
+                    {m.signed_date && `signed ${format(parseISO(m.signed_date), 'd MMM yyyy')}`}
+                    {m.signed_date && m.end_date && ' · '}
+                    {m.end_date && `expires ${format(parseISO(m.end_date), 'd MMM yyyy')}`}
+                    {(m.signed_date || m.end_date) && m.amount_usd != null && ' · '}
+                    {m.amount_usd != null && formatUsdShort(Number(m.amount_usd))}
+                  </p>
+                  {(m.document_url || renewalChip) && (
+                    <p className="font-mono text-[10.5px]">
+                      {m.document_url && (
+                        <a
+                          href={m.document_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-accent hover:underline"
+                        >
+                          Document ↗
+                        </a>
+                      )}
+                      {m.document_url && renewalChip && (
+                        <span className="text-muted"> · </span>
+                      )}
+                      {renewalChip && <span className={renewalChip.tone}>{renewalChip.label}</span>}
+                    </p>
+                  )}
+                </div>
+                <select
+                  value={m.status}
+                  onChange={(e) =>
+                    setRowStatus(m.id, e.target.value as (typeof MOU_STATUSES)[number])
+                  }
+                  disabled={busy}
+                  className="rounded-md border border-border bg-surface px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.08em] text-text-2"
+                >
+                  {MOU_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+                {m.key_clauses ? (
+                  <p
+                    className="truncate font-mono text-[10.5px] text-text-2"
+                    title={m.key_clauses}
+                  >
+                    {m.key_clauses}
+                  </p>
+                ) : (
+                  <span />
+                )}
+                <button
+                  type="button"
+                  onClick={() => deleteRow(m.id)}
+                  disabled={busy}
+                  className="kicker text-muted transition-colors hover:text-status-blocked"
+                >
+                  Delete
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="font-mono text-[11px] text-muted">No MoUs logged yet.</p>
+      )}
+
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1.5fr_140px_140px_auto]">
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="MoU title (e.g. Phase 2 framework agreement)"
+          className={inputClass}
+        />
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value as (typeof MOU_STATUSES)[number])}
+          className={inputClass}
+        >
+          {MOU_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        <input
+          type="number"
+          step="any"
+          min="0"
+          value={amountUsd}
+          onChange={(e) => setAmountUsd(e.target.value)}
+          placeholder="Amount USD"
+          className={inputClass}
+        />
+        <Button type="button" onClick={add} disabled={busy}>
+          {busy ? 'Adding' : '+ Add'}
+        </Button>
+      </div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+        <input
+          type="date"
+          value={signedDate}
+          onChange={(e) => setSignedDate(e.target.value)}
+          placeholder="Signed"
+          className={inputClass}
+        />
+        <input
+          type="date"
+          value={startDate}
+          onChange={(e) => setStartDate(e.target.value)}
+          placeholder="Starts"
+          className={inputClass}
+        />
+        <input
+          type="date"
+          value={endDate}
+          onChange={(e) => setEndDate(e.target.value)}
+          placeholder="Ends"
+          className={inputClass}
+        />
+        <input
+          type="date"
+          value={renewalDate}
+          onChange={(e) => setRenewalDate(e.target.value)}
+          placeholder="Renewal"
+          className={inputClass}
+        />
+      </div>
+      <input
+        type="url"
+        value={documentUrl}
+        onChange={(e) => setDocumentUrl(e.target.value)}
+        placeholder="Document URL (Drive, DocuSign, etc.)"
+        className={inputClass}
+      />
+      <input
+        type="text"
+        value={keyClauses}
+        onChange={(e) => setKeyClauses(e.target.value)}
+        placeholder="Key clauses (optional, short summary)"
+        className={inputClass}
+      />
+
+      {error && (
+        <p className="rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2 text-[12px] text-status-blocked">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+/*
+  Engagement log — running record of meetings, calls, emails, workshops, and
+  site visits with this partner. The last-touch timestamp drives the partner
+  health chip ("last contact 5 weeks ago").
+*/
+function MeetingsSection({ partnerId }: { partnerId: string }) {
+  const [rows, setRows] = useState<Meeting[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const [occurredAt, setOccurredAt] = useState(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
+  const [kind, setKind] = useState<(typeof MEETING_KINDS)[number]>('meeting');
+  const [attendees, setAttendees] = useState('');
+  const [summary, setSummary] = useState('');
+  const [outcomes, setOutcomes] = useState('');
+  const [actionItems, setActionItems] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data, error: err } = await supabase
+      .from('partner_meetings')
+      .select('*')
+      .eq('partner_id', partnerId)
+      .order('occurred_at', { ascending: false })
+      .limit(15);
+    if (err) {
+      setError(err.message);
+      setLoading(false);
+      return;
+    }
+    setRows((data ?? []) as Meeting[]);
+    setLoading(false);
+  }, [partnerId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function add() {
+    if (!summary.trim()) {
+      setError('Summary is required.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const { data: userResp } = await supabase.auth.getUser();
+    const { error: insErr } = await supabase.from('partner_meetings').insert({
+      partner_id: partnerId,
+      occurred_at: occurredAt ? new Date(occurredAt).toISOString() : new Date().toISOString(),
+      kind,
+      attendees: attendees.trim() || null,
+      summary: summary.trim(),
+      outcomes: outcomes.trim() || null,
+      action_items: actionItems.trim() || null,
+      logged_by: userResp.user?.id ?? null,
+    });
+    setBusy(false);
+    if (insErr) {
+      setError(insErr.message);
+      return;
+    }
+    setOccurredAt(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
+    setKind('meeting');
+    setAttendees('');
+    setSummary('');
+    setOutcomes('');
+    setActionItems('');
+    await load();
+  }
+
+  async function deleteRow(id: string) {
+    if (!window.confirm('Delete this log entry?')) return;
+    setBusy(true);
+    const { error: err } = await supabase.from('partner_meetings').delete().eq('id', id);
+    setBusy(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    await load();
+  }
+
+  return (
+    <fieldset className="space-y-3 rounded-md border border-border-soft p-4">
+      <legend className="kicker text-accent">Engagement log</legend>
+      <p className="text-[11.5px] leading-relaxed text-text-2">
+        Running record of touchpoints — meetings, calls, emails, workshops,
+        site visits. The most recent timestamp drives the partner's health
+        chip on the dashboard.
+      </p>
+
+      {loading ? (
+        <p className="font-mono text-[11px] text-muted">Loading…</p>
+      ) : rows.length > 0 ? (
+        <ul className="space-y-1.5">
+          {rows.map((m) => (
+            <li key={m.id} className="rounded-md bg-surface-2 px-3 py-2">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-[13px] font-bold text-text">
+                  <span className="kicker mr-2 text-accent">
+                    {MEETING_KIND_LABELS[m.kind as (typeof MEETING_KINDS)[number]] ?? m.kind}
+                  </span>
+                  {m.summary}
+                </p>
+                <p className="shrink-0 font-mono text-[10.5px] text-muted">
+                  {format(parseISO(m.occurred_at), 'd MMM yyyy · HH:mm')}
+                </p>
+              </div>
+              {(m.attendees || m.outcomes || m.action_items) && (
+                <div className="mt-1 space-y-0.5 font-mono text-[10.5px] text-text-2">
+                  {m.attendees && (
+                    <p>
+                      <span className="text-muted">attendees: </span>
+                      {m.attendees}
+                    </p>
+                  )}
+                  {m.outcomes && (
+                    <p>
+                      <span className="text-muted">outcomes: </span>
+                      {m.outcomes}
+                    </p>
+                  )}
+                  {m.action_items && (
+                    <p>
+                      <span className="text-muted">actions: </span>
+                      {m.action_items}
+                    </p>
+                  )}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => deleteRow(m.id)}
+                disabled={busy}
+                className="kicker mt-1 text-muted transition-colors hover:text-status-blocked"
+              >
+                Delete
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="font-mono text-[11px] text-muted">No touchpoints logged yet.</p>
+      )}
+
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[200px_140px_1fr_auto]">
+        <input
+          type="datetime-local"
+          value={occurredAt}
+          onChange={(e) => setOccurredAt(e.target.value)}
+          className={inputClass}
+        />
+        <select
+          value={kind}
+          onChange={(e) => setKind(e.target.value as (typeof MEETING_KINDS)[number])}
+          className={inputClass}
+        >
+          {MEETING_KINDS.map((k) => (
+            <option key={k} value={k}>
+              {MEETING_KIND_LABELS[k]}
+            </option>
+          ))}
+        </select>
+        <input
+          type="text"
+          value={attendees}
+          onChange={(e) => setAttendees(e.target.value)}
+          placeholder="Attendees (optional)"
+          className={inputClass}
+        />
+        <Button type="button" onClick={add} disabled={busy}>
+          {busy ? 'Logging' : '+ Log'}
+        </Button>
+      </div>
+      <textarea
+        value={summary}
+        onChange={(e) => setSummary(e.target.value)}
+        rows={2}
+        placeholder="Summary — what happened, what was discussed."
+        className={textareaClass}
+      />
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <textarea
+          value={outcomes}
+          onChange={(e) => setOutcomes(e.target.value)}
+          rows={2}
+          placeholder="Outcomes (optional)"
+          className={textareaClass}
+        />
+        <textarea
+          value={actionItems}
+          onChange={(e) => setActionItems(e.target.value)}
+          rows={2}
+          placeholder="Action items (optional)"
+          className={textareaClass}
+        />
+      </div>
+
+      {error && (
+        <p className="rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2 text-[12px] text-status-blocked">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+/*
+  Bidirectional commitment tracker. Each row is something owed by us or by
+  them — separates "what we owe the partner" from "what they owe us" so the
+  next-step is always visible. Status: pending / in_progress / completed /
+  overdue / cancelled.
+*/
+function DeliverablesSection({ partnerId }: { partnerId: string }) {
+  const [rows, setRows] = useState<Deliverable[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const [title, setTitle] = useState('');
+  const [owedBy, setOwedBy] = useState<'us' | 'partner'>('partner');
+  const [dueDate, setDueDate] = useState('');
+  const [status, setStatus] = useState<(typeof DELIVERABLE_STATUSES)[number]>('pending');
+  const [description, setDescription] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data, error: err } = await supabase
+      .from('partner_deliverables')
+      .select('*')
+      .eq('partner_id', partnerId)
+      .order('status', { ascending: true })
+      .order('due_date', { ascending: true, nullsFirst: false });
+    if (err) {
+      setError(err.message);
+      setLoading(false);
+      return;
+    }
+    setRows((data ?? []) as Deliverable[]);
+    setLoading(false);
+  }, [partnerId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function add() {
+    if (!title.trim()) {
+      setError('Title is required.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const { data: userResp } = await supabase.auth.getUser();
+    const { error: insErr } = await supabase.from('partner_deliverables').insert({
+      partner_id: partnerId,
+      title: title.trim(),
+      description: description.trim() || null,
+      owed_by: owedBy,
+      due_date: dueDate || null,
+      status,
+      created_by: userResp.user?.id ?? null,
+    });
+    setBusy(false);
+    if (insErr) {
+      setError(insErr.message);
+      return;
+    }
+    setTitle('');
+    setOwedBy('partner');
+    setDueDate('');
+    setStatus('pending');
+    setDescription('');
+    await load();
+  }
+
+  async function setRowStatus(id: string, newStatus: (typeof DELIVERABLE_STATUSES)[number]) {
+    setBusy(true);
+    const patch: Partial<Deliverable> = { status: newStatus };
+    if (newStatus === 'completed') {
+      patch.completed_at = new Date().toISOString();
+    } else {
+      // Reset completed_at when status moves back away from completed.
+      patch.completed_at = null;
+    }
+    const { error: err } = await supabase
+      .from('partner_deliverables')
+      .update(patch)
+      .eq('id', id);
+    setBusy(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    await load();
+  }
+
+  async function deleteRow(id: string) {
+    if (!window.confirm('Delete this deliverable?')) return;
+    setBusy(true);
+    const { error: err } = await supabase
+      .from('partner_deliverables')
+      .delete()
+      .eq('id', id);
+    setBusy(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    await load();
+  }
+
+  const usOwes = rows.filter((r) => r.owed_by === 'us');
+  const theyOwe = rows.filter((r) => r.owed_by === 'partner');
+
+  return (
+    <fieldset className="space-y-3 rounded-md border border-border-soft p-4">
+      <legend className="kicker text-accent">Deliverables</legend>
+      <p className="text-[11.5px] leading-relaxed text-text-2">
+        Bidirectional commitment tracker. Separate what we owe the partner
+        from what they owe us — the next-step is always visible.
+      </p>
+
+      {loading ? (
+        <p className="font-mono text-[11px] text-muted">Loading…</p>
+      ) : rows.length > 0 ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <DeliverableColumn
+            heading="We owe them"
+            rows={usOwes}
+            busy={busy}
+            onStatus={setRowStatus}
+            onDelete={deleteRow}
+          />
+          <DeliverableColumn
+            heading="They owe us"
+            rows={theyOwe}
+            busy={busy}
+            onStatus={setRowStatus}
+            onDelete={deleteRow}
+          />
+        </div>
+      ) : (
+        <p className="font-mono text-[11px] text-muted">No deliverables tracked yet.</p>
+      )}
+
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1.5fr_120px_140px_140px_auto]">
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="Title (e.g. Submit Phase 2 budget)"
+          className={inputClass}
+        />
+        <select
+          value={owedBy}
+          onChange={(e) => setOwedBy(e.target.value as 'us' | 'partner')}
+          className={inputClass}
+        >
+          <option value="partner">They owe us</option>
+          <option value="us">We owe them</option>
+        </select>
+        <input
+          type="date"
+          value={dueDate}
+          onChange={(e) => setDueDate(e.target.value)}
+          className={inputClass}
+        />
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value as (typeof DELIVERABLE_STATUSES)[number])}
+          className={inputClass}
+        >
+          {DELIVERABLE_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s.replace('_', ' ')}
+            </option>
+          ))}
+        </select>
+        <Button type="button" onClick={add} disabled={busy}>
+          {busy ? 'Adding' : '+ Add'}
+        </Button>
+      </div>
+      <input
+        type="text"
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        placeholder="Description (optional)"
+        className={inputClass}
+      />
+
+      {error && (
+        <p className="rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2 text-[12px] text-status-blocked">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+function DeliverableColumn({
+  heading,
+  rows,
+  busy,
+  onStatus,
+  onDelete,
+}: {
+  heading: string;
+  rows: Deliverable[];
+  busy: boolean;
+  onStatus: (id: string, status: (typeof DELIVERABLE_STATUSES)[number]) => void;
+  onDelete: (id: string) => void;
+}) {
+  return (
+    <div className="rounded-md border border-border-soft bg-surface-2 p-3">
+      <p className="kicker mb-2 text-text-2">{heading}</p>
+      {rows.length === 0 ? (
+        <p className="font-mono text-[11px] text-muted">—</p>
+      ) : (
+        <ul className="space-y-1.5">
+          {rows.map((r) => {
+            const due = r.due_date ? parseISO(r.due_date) : null;
+            const daysOut = due
+              ? Math.ceil((due.getTime() - Date.now()) / 86_400_000)
+              : null;
+            const tone =
+              r.status === 'completed'
+                ? 'text-status-done line-through opacity-60'
+                : r.status === 'cancelled'
+                  ? 'text-muted line-through opacity-60'
+                  : daysOut !== null && daysOut < 0
+                    ? 'text-status-blocked'
+                    : daysOut !== null && daysOut <= 7
+                      ? 'text-status-warning'
+                      : 'text-text';
+            return (
+              <li key={r.id} className="space-y-1 rounded-md bg-surface px-2.5 py-2">
+                <p className={`text-[12.5px] font-semibold ${tone}`}>{r.title}</p>
+                {r.description && (
+                  <p className="font-mono text-[10.5px] text-text-2">{r.description}</p>
+                )}
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-mono text-[10.5px] text-muted">
+                    {due
+                      ? `${format(due, 'd MMM yyyy')}${
+                          daysOut !== null && r.status !== 'completed' && r.status !== 'cancelled'
+                            ? ` · ${
+                                daysOut < 0
+                                  ? `${-daysOut}d overdue`
+                                  : daysOut === 0
+                                    ? 'today'
+                                    : `in ${daysOut}d`
+                              }`
+                            : ''
+                        }`
+                      : 'no due date'}
+                  </p>
+                  <div className="flex items-center gap-1">
+                    <select
+                      value={r.status}
+                      onChange={(e) =>
+                        onStatus(r.id, e.target.value as (typeof DELIVERABLE_STATUSES)[number])
+                      }
+                      disabled={busy}
+                      className="rounded-md border border-border bg-surface px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-text-2"
+                    >
+                      {DELIVERABLE_STATUSES.map((s) => (
+                        <option key={s} value={s}>
+                          {s.replace('_', ' ')}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => onDelete(r.id)}
+                      disabled={busy}
+                      className="kicker text-muted transition-colors hover:text-status-blocked"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
