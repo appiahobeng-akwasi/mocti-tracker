@@ -43,7 +43,16 @@ export function DeliveryAdminPage() {
 }
 
 function DeliveryAdminContent() {
-  const [tab, setTab] = useState<Tab>('outcomes');
+  const [tab, setTab] = useState<Tab>(() => {
+    // Initial tab can come from ?tab=… on the URL — board cards deep-link
+    // into individual tabs that way.
+    if (typeof window === 'undefined') return 'outcomes';
+    const param = new URLSearchParams(window.location.search).get('tab');
+    if (param === 'risks' || param === 'decisions' || param === 'highlights' || param === 'outcomes') {
+      return param;
+    }
+    return 'outcomes';
+  });
   const [pillars, setPillars] = useState<Pillar[]>([]);
 
   useEffect(() => {
@@ -59,6 +68,17 @@ function DeliveryAdminContent() {
       cancelled = true;
     };
   }, []);
+
+  // Keep the URL in sync when the user clicks between tabs — so deep links
+  // copied from the board still resolve, and back/forward works.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('tab') !== tab) {
+      url.searchParams.set('tab', tab);
+      window.history.replaceState({}, '', url.toString());
+    }
+  }, [tab]);
 
   return (
     <div>

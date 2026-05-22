@@ -19,8 +19,8 @@ type Highlight = Tables<'weekly_highlights'>;
     - Outcomes strip per workstream (target vs current, this quarter)
 
   Everything is auto-derived from the underlying tables; admins curate by
-  managing the rows in /admin/board, /admin/risks, /admin/decisions,
-  /admin/outcomes.
+  managing the rows in /admin/delivery?tab=highlights, /admin/delivery?tab=risks, /admin/delivery?tab=decisions,
+  /admin/delivery?tab=outcomes.
 */
 export function BoardPage() {
   return (
@@ -206,7 +206,7 @@ function WinsCard({
         {highlights.length === 0 ? (
           <li className="p-5 text-[13px] text-muted">
             No highlights posted this week.{' '}
-            <a href="/admin/board" className="text-accent hover:underline">
+            <a href="/admin/delivery?tab=highlights" className="text-accent hover:underline">
               Add some
             </a>
             .
@@ -278,7 +278,7 @@ function RisksCard({
         {risks.length === 0 ? (
           <li className="p-5 text-[13px] text-muted">
             Nothing flagged.{' '}
-            <a href="/admin/risks" className="text-accent hover:underline">
+            <a href="/admin/delivery?tab=risks" className="text-accent hover:underline">
               Manage register
             </a>
             .
@@ -357,7 +357,7 @@ function DecisionsCard({
         {decisions.length === 0 ? (
           <li className="p-5 text-[13px] text-muted">
             No pending decisions.{' '}
-            <a href="/admin/decisions" className="text-accent hover:underline">
+            <a href="/admin/delivery?tab=decisions" className="text-accent hover:underline">
               Manage log
             </a>
             .
@@ -443,7 +443,7 @@ function OutcomesStrip({
           </h2>
         </div>
         <a
-          href="/admin/outcomes"
+          href="/admin/delivery?tab=outcomes"
           className="kicker text-accent transition-opacity hover:opacity-80"
         >
           Manage outcomes →
