@@ -220,10 +220,14 @@ export type Database = {
       pipeline_engagements: {
         Row: {
           created_at: string
+          drive_folder_url: string | null
+          expected_amount_usd: number | null
+          expected_close_date: string | null
           id: string
           lead: string | null
           next_action: string | null
           partner_id: string
+          probability_pct: number | null
           stage: string
           status: string
           track_or_theme: string
@@ -231,10 +235,14 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          drive_folder_url?: string | null
+          expected_amount_usd?: number | null
+          expected_close_date?: string | null
           id?: string
           lead?: string | null
           next_action?: string | null
           partner_id: string
+          probability_pct?: number | null
           stage: string
           status: string
           track_or_theme: string
@@ -242,10 +250,14 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          drive_folder_url?: string | null
+          expected_amount_usd?: number | null
+          expected_close_date?: string | null
           id?: string
           lead?: string | null
           next_action?: string | null
           partner_id?: string
+          probability_pct?: number | null
           stage?: string
           status?: string
           track_or_theme?: string
@@ -543,6 +555,174 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      engagement_closures: {
+        Row: {
+          id: string
+          engagement_id: string
+          outcome: string
+          amount_won_usd: number | null
+          closed_at: string
+          debrief_summary: string | null
+          lessons_learned: string | null
+          would_pursue_again: boolean | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          engagement_id: string
+          outcome: string
+          amount_won_usd?: number | null
+          closed_at?: string
+          debrief_summary?: string | null
+          lessons_learned?: string | null
+          would_pursue_again?: boolean | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          engagement_id?: string
+          outcome?: string
+          amount_won_usd?: number | null
+          closed_at?: string
+          debrief_summary?: string | null
+          lessons_learned?: string | null
+          would_pursue_again?: boolean | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      funder_interactions: {
+        Row: {
+          id: string
+          engagement_id: string | null
+          partner_id: string | null
+          kind: string
+          direction: string
+          occurred_at: string
+          summary: string
+          next_action: string | null
+          next_action_date: string | null
+          logged_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          engagement_id?: string | null
+          partner_id?: string | null
+          kind?: string
+          direction?: string
+          occurred_at?: string
+          summary: string
+          next_action?: string | null
+          next_action_date?: string | null
+          logged_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          engagement_id?: string | null
+          partner_id?: string | null
+          kind?: string
+          direction?: string
+          occurred_at?: string
+          summary?: string
+          next_action?: string | null
+          next_action_date?: string | null
+          logged_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      funding_commitments: {
+        Row: {
+          id: string
+          partner_id: string | null
+          engagement_id: string | null
+          label: string
+          amount_usd: number
+          status: string
+          committed_date: string | null
+          received_date: string | null
+          notes: string | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          partner_id?: string | null
+          engagement_id?: string | null
+          label: string
+          amount_usd: number
+          status?: string
+          committed_date?: string | null
+          received_date?: string | null
+          notes?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          partner_id?: string | null
+          engagement_id?: string | null
+          label?: string
+          amount_usd?: number
+          status?: string
+          committed_date?: string | null
+          received_date?: string | null
+          notes?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      grant_cycles: {
+        Row: {
+          id: string
+          partner_id: string | null
+          name: string
+          application_open: string | null
+          application_close: string
+          decision_date: string | null
+          notes: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          partner_id?: string | null
+          name: string
+          application_open?: string | null
+          application_close: string
+          decision_date?: string | null
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          partner_id?: string | null
+          name?: string
+          application_open?: string | null
+          application_close?: string
+          decision_date?: string | null
+          notes?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       outcomes: {
         Row: {
