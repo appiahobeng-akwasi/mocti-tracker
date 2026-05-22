@@ -53,6 +53,7 @@ export function RecognisedDayEditModal({
   const [owner, setOwner] = useState('');
   const [source, setSource] = useState('');
   const [notes, setNotes] = useState('');
+  const [driveFolderUrl, setDriveFolderUrl] = useState('');
   const [assigneeId, setAssigneeId] = useState<string>('');
   const [notifyOnSave, setNotifyOnSave] = useState(true);
   const [profiles, setProfiles] = useState<Profile[]>([]);
@@ -92,6 +93,7 @@ export function RecognisedDayEditModal({
       setOwner(day.owner ?? '');
       setSource(day.source ?? '');
       setNotes(day.notes ?? '');
+      setDriveFolderUrl(day.drive_folder_url ?? '');
       setAssigneeId(day.assignee_id ?? '');
     } else {
       setDate('');
@@ -105,6 +107,7 @@ export function RecognisedDayEditModal({
       setOwner('');
       setSource('');
       setNotes('');
+      setDriveFolderUrl('');
       setAssigneeId('');
     }
     setNotifyOnSave(true);
@@ -181,6 +184,7 @@ export function RecognisedDayEditModal({
       owner: owner.trim() || null,
       source: source.trim() || null,
       notes: notes.trim() || null,
+      drive_folder_url: driveFolderUrl.trim() || null,
       assignee_id: nextAssignee,
     };
 
@@ -437,6 +441,19 @@ export function RecognisedDayEditModal({
             />
           </Field>
         </div>
+
+        <Field
+          label="Drive folder"
+          hint="Briefs, drafts, and finished assets for this day. Opens in a new tab."
+        >
+          <input
+            type="url"
+            value={driveFolderUrl}
+            onChange={(e) => setDriveFolderUrl(e.target.value)}
+            placeholder="https://drive.google.com/drive/folders/…"
+            className={inputClass}
+          />
+        </Field>
 
         {notice && (
           <p className="rounded-md border border-status-on-track/30 bg-status-on-track/5 px-3 py-2.5 text-[12.5px] leading-relaxed text-status-on-track">

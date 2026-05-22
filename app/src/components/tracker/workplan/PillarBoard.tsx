@@ -133,6 +133,25 @@ export function PillarBoard({
     onReload();
   }
 
+  async function handleSetDriveFolder(pillar: Pillar) {
+    const current = pillar.drive_folder_url ?? '';
+    const next = window.prompt(
+      `Google Drive folder URL for ${pillar.name}`,
+      current,
+    );
+    if (next === null) return; // cancelled
+    const value = next.trim() || null;
+    const { error } = await supabase
+      .from('pillars')
+      .update({ drive_folder_url: value })
+      .eq('id', pillar.id);
+    if (error) {
+      setError(error.message);
+      return;
+    }
+    onReload();
+  }
+
   return (
     <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -144,6 +163,7 @@ export function PillarBoard({
             isAdmin={isAdmin}
             onEdit={onEdit}
             onAdd={() => onAdd(pillar.id)}
+            onSetDriveFolder={() => handleSetDriveFolder(pillar)}
           />
         ))}
       </div>
@@ -157,12 +177,14 @@ function PillarColumn({
   isAdmin,
   onEdit,
   onAdd,
+  onSetDriveFolder,
 }: {
   pillar: Pillar;
   cards: Workstream[];
   isAdmin: boolean;
   onEdit: (w: Workstream) => void;
   onAdd: () => void;
+  onSetDriveFolder: () => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: pillar.id });
 
@@ -173,9 +195,33 @@ function PillarColumn({
           <span className="font-mono text-[10px] tracking-[0.05em] text-accent">{pillar.num}</span>
           <span className="text-text">{pillar.name}</span>
         </div>
-        <span className="rounded-full bg-surface-3 px-2 py-0.5 font-mono text-[11px] text-text-2">
-          {cards.length}
-        </span>
+        <div className="flex items-center gap-1.5">
+          {pillar.drive_folder_url && (
+            <a
+              href={pillar.drive_folder_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open documents in Drive"
+              aria-label={`Open ${pillar.name} documents in Drive`}
+              className="rounded p-1 text-text-2 transition-colors hover:bg-surface-3 hover:text-accent"
+            >
+              <FolderIcon />
+            </a>
+          )}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={onSetDriveFolder}
+              title={pillar.drive_folder_url ? 'Change Drive folder' : 'Set Drive folder'}
+              className="rounded p-1 text-muted transition-colors hover:bg-surface-3 hover:text-accent"
+            >
+              <PencilSmallIcon />
+            </button>
+          )}
+          <span className="rounded-full bg-surface-3 px-2 py-0.5 font-mono text-[11px] text-text-2">
+            {cards.length}
+          </span>
+        </div>
       </div>
 
       <div
@@ -249,6 +295,23 @@ function PlusIcon() {
     >
       <path d="M12 5v14" />
       <path d="M5 12h14" />
+    </svg>
+  );
+}
+
+function FolderIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 4h5l2 2.5h9a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" />
+    </svg>
+  );
+}
+
+function PencilSmallIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+      <path d="m15 5 4 4" />
     </svg>
   );
 }

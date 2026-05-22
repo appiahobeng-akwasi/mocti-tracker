@@ -102,21 +102,45 @@ export function WorkstreamCard({
         </div>
       )}
 
-      {isAdmin && onEdit && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onEdit();
-          }}
-          onPointerDown={(e) => e.stopPropagation()}
-          aria-label="Edit activity"
-          className="absolute right-2 top-2 rounded p-1 text-white/70 opacity-0 transition-opacity hover:bg-white/15 hover:text-white group-hover:opacity-100"
-        >
-          <PencilIcon />
-        </button>
-      )}
+      <div className="absolute right-2 top-2 flex items-center gap-1">
+        {card.drive_folder_url && (
+          <a
+            href={card.drive_folder_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+            aria-label="Open documents in Drive"
+            title="Open documents"
+            className="rounded p-1 text-white/85 transition-colors hover:bg-white/15 hover:text-white"
+          >
+            <FolderIcon />
+          </a>
+        )}
+        {isAdmin && onEdit && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit();
+            }}
+            onPointerDown={(e) => e.stopPropagation()}
+            aria-label="Edit activity"
+            className="rounded p-1 text-white/70 opacity-0 transition-opacity hover:bg-white/15 hover:text-white group-hover:opacity-100"
+          >
+            <PencilIcon />
+          </button>
+        )}
+      </div>
     </div>
+  );
+}
+
+function FolderIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 4h5l2 2.5h9a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" />
+    </svg>
   );
 }
 

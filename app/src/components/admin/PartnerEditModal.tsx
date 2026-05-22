@@ -61,6 +61,7 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
   const [engagementIntensity, setEngagementIntensity] = useState<'' | 'high' | 'medium' | 'low'>('');
   const [riskFlag, setRiskFlag] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
+  const [driveFolderUrl, setDriveFolderUrl] = useState('');
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +91,7 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
       setEngagementIntensity((partner.engagement_intensity ?? '') as '' | 'high' | 'medium' | 'low');
       setRiskFlag(partner.risk_flag ?? '');
       setLogoUrl(partner.logo_url ?? '');
+      setDriveFolderUrl(partner.drive_folder_url ?? '');
     } else {
       setId('');
       setName('');
@@ -113,6 +115,7 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
       setEngagementIntensity('');
       setRiskFlag('');
       setLogoUrl('');
+      setDriveFolderUrl('');
     }
     setBusy(false);
     setError(null);
@@ -162,6 +165,7 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
       engagement_intensity: engagementIntensity || null,
       risk_flag: riskFlag.trim() || null,
       logo_url: logoUrl.trim() || null,
+      drive_folder_url: driveFolderUrl.trim() || null,
     };
 
     let dbError;
@@ -280,6 +284,19 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
               </select>
             </Field>
           </div>
+
+          <Field
+            label="Drive folder"
+            hint="Google Drive folder for proposals, MOUs, and presentations. Opens in a new tab."
+          >
+            <input
+              type="url"
+              value={driveFolderUrl}
+              onChange={(e) => setDriveFolderUrl(e.target.value)}
+              placeholder="https://drive.google.com/drive/folders/…"
+              className={inputClass}
+            />
+          </Field>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_220px]">
             <Field label="Logo URL" hint="Square logo image. Shows on the dashboard cards.">

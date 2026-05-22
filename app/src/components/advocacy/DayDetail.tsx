@@ -253,6 +253,23 @@ function DayDetail() {
               </p>
             </div>
           )}
+
+          {day.drive_folder_url && (
+            <div className="card p-6">
+              <p className="kicker mb-3">Documents</p>
+              <a
+                href={day.drive_folder_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M4 4h5l2 2.5h9a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" />
+                </svg>
+                Open Drive folder
+              </a>
+            </div>
+          )}
         </div>
 
         <aside className="space-y-4">

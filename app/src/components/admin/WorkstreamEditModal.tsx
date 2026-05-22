@@ -51,6 +51,7 @@ export function WorkstreamEditModal({
   const [dueDate, setDueDate] = useState('');
   const [dueLabel, setDueLabel] = useState('');
   const [note, setNote] = useState('');
+  const [driveFolderUrl, setDriveFolderUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [categories, setCategories] = useState<Array<{ kind: 'track' | 'theme'; name: string }>>([]);
@@ -89,6 +90,7 @@ export function WorkstreamEditModal({
       setDueDate(workstream.due_date ?? '');
       setDueLabel(workstream.due_label ?? '');
       setNote(workstream.note ?? '');
+      setDriveFolderUrl(workstream.drive_folder_url ?? '');
     } else {
       setTitle('');
       setPillarId(defaultPillarId ?? pillars[0]?.id ?? '');
@@ -99,6 +101,7 @@ export function WorkstreamEditModal({
       setDueDate('');
       setDueLabel('');
       setNote('');
+      setDriveFolderUrl('');
     }
     setError(null);
     setBusy(false);
@@ -122,6 +125,7 @@ export function WorkstreamEditModal({
       due_date: dueKind === 'date' && dueDate ? dueDate : null,
       due_label: dueKind === 'label' && dueLabel.trim() ? dueLabel.trim() : null,
       note: note.trim() || null,
+      drive_folder_url: driveFolderUrl.trim() || null,
     };
 
     let dbError;
@@ -296,6 +300,19 @@ export function WorkstreamEditModal({
             className={textareaClass}
             rows={3}
             placeholder="e.g. Awaiting partner confirmation; pick up after Friday's call."
+          />
+        </Field>
+
+        <Field
+          label="Drive folder"
+          hint="Paste a Google Drive folder or file URL. A document button appears on the activity card."
+        >
+          <input
+            type="url"
+            value={driveFolderUrl}
+            onChange={(e) => setDriveFolderUrl(e.target.value)}
+            placeholder="https://drive.google.com/drive/folders/…"
+            className={inputClass}
           />
         </Field>
 

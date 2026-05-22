@@ -115,6 +115,7 @@ export type Database = {
           country: string | null
           created_at: string
           description: string | null
+          drive_folder_url: string | null
           engagement_intensity: string | null
           focus_areas: string[] | null
           funding_size_label: string | null
@@ -141,6 +142,7 @@ export type Database = {
           country?: string | null
           created_at?: string
           description?: string | null
+          drive_folder_url?: string | null
           engagement_intensity?: string | null
           focus_areas?: string[] | null
           funding_size_label?: string | null
@@ -167,6 +169,7 @@ export type Database = {
           country?: string | null
           created_at?: string
           description?: string | null
+          drive_folder_url?: string | null
           engagement_intensity?: string | null
           focus_areas?: string[] | null
           funding_size_label?: string | null
@@ -193,18 +196,21 @@ export type Database = {
       pillars: {
         Row: {
           description: string | null
+          drive_folder_url: string | null
           id: string
           name: string
           num: string
         }
         Insert: {
           description?: string | null
+          drive_folder_url?: string | null
           id: string
           name: string
           num: string
         }
         Update: {
           description?: string | null
+          drive_folder_url?: string | null
           id?: string
           name?: string
           num?: string
@@ -359,6 +365,7 @@ export type Database = {
           assignee_id: string | null
           created_at: string
           date: string
+          drive_folder_url: string | null
           id: string
           lead_time_tier: string
           messaging_angle: string | null
@@ -376,6 +383,7 @@ export type Database = {
           assignee_id?: string | null
           created_at?: string
           date: string
+          drive_folder_url?: string | null
           id?: string
           lead_time_tier?: string
           messaging_angle?: string | null
@@ -393,6 +401,7 @@ export type Database = {
           assignee_id?: string | null
           created_at?: string
           date?: string
+          drive_folder_url?: string | null
           id?: string
           lead_time_tier?: string
           messaging_angle?: string | null
@@ -496,6 +505,7 @@ export type Database = {
       workstreams: {
         Row: {
           created_at: string
+          drive_folder_url: string | null
           due_date: string | null
           due_label: string | null
           id: string
@@ -510,6 +520,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          drive_folder_url?: string | null
           due_date?: string | null
           due_label?: string | null
           id?: string
@@ -524,6 +535,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          drive_folder_url?: string | null
           due_date?: string | null
           due_label?: string | null
           id?: string
