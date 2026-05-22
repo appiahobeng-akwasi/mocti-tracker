@@ -5,6 +5,7 @@ import type { Tables } from '../../lib/database.types';
 import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
 
 type Commitment = Tables<'funding_commitments'>;
+type GrantCycle = Tables<'grant_cycles'>;
 const COMMITMENT_STATUSES = ['expected', 'committed', 'received', 'spent', 'cancelled'] as const;
 
 type Partner = Tables<'partners'>;
@@ -507,6 +508,10 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
           <CommitmentsSection partnerId={partner.id} />
         )}
 
+        {mode === 'edit' && partner && (
+          <GrantCyclesSection partnerId={partner.id} />
+        )}
+
         {error && (
           <p className="rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2.5 text-[12.5px] leading-relaxed text-status-blocked">
             {error}
@@ -796,4 +801,190 @@ function formatUsdShort(value: number): string {
   if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
   if (value >= 1_000) return `$${(value / 1_000).toFixed(0)}k`;
   return `$${value.toFixed(0)}`;
+}
+
+/*
+  Grant cycles per partner. Application open / close / decision dates.
+  Surfaces on the /calendar page with its own colour, and on the funder
+  card via "next cycle closes in X days" once we wire that.
+*/
+function GrantCyclesSection({ partnerId }: { partnerId: string }) {
+  const [rows, setRows] = useState<GrantCycle[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [name, setName] = useState('');
+  const [applicationOpen, setApplicationOpen] = useState('');
+  const [applicationClose, setApplicationClose] = useState('');
+  const [decisionDate, setDecisionDate] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data, error: err } = await supabase
+      .from('grant_cycles')
+      .select('*')
+      .eq('partner_id', partnerId)
+      .order('application_close', { ascending: true });
+    if (err) {
+      setError(err.message);
+      setLoading(false);
+      return;
+    }
+    setRows((data ?? []) as GrantCycle[]);
+    setLoading(false);
+  }, [partnerId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function add() {
+    if (!name.trim() || !applicationClose) {
+      setError('Cycle name and application-close date are required.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const { error: insErr } = await supabase.from('grant_cycles').insert({
+      partner_id: partnerId,
+      name: name.trim(),
+      application_open: applicationOpen || null,
+      application_close: applicationClose,
+      decision_date: decisionDate || null,
+      notes: notes.trim() || null,
+    });
+    setBusy(false);
+    if (insErr) {
+      setError(insErr.message);
+      return;
+    }
+    setName('');
+    setApplicationOpen('');
+    setApplicationClose('');
+    setDecisionDate('');
+    setNotes('');
+    await load();
+  }
+
+  async function deleteRow(id: string) {
+    if (!window.confirm('Delete this grant cycle?')) return;
+    setBusy(true);
+    const { error: err } = await supabase.from('grant_cycles').delete().eq('id', id);
+    setBusy(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    await load();
+  }
+
+  return (
+    <fieldset className="space-y-3 rounded-md border border-border-soft p-4">
+      <legend className="kicker text-accent">Grant cycles</legend>
+      <p className="text-[11.5px] leading-relaxed text-text-2">
+        Application windows for this funder. Each row appears on{' '}
+        <a href="/calendar" className="text-accent hover:underline">/calendar</a>{' '}
+        as an event so the team never misses a deadline.
+      </p>
+
+      {loading ? (
+        <p className="font-mono text-[11px] text-muted">Loading…</p>
+      ) : rows.length > 0 ? (
+        <ul className="space-y-1.5">
+          {rows.map((c) => {
+            const close = parseISO(c.application_close);
+            const daysOut = Math.ceil((close.getTime() - Date.now()) / 86_400_000);
+            const overdue = daysOut < 0;
+            return (
+              <li
+                key={c.id}
+                className={`grid grid-cols-[1fr_120px_100px_70px] items-center gap-2 rounded-md bg-surface-2 px-3 py-2 ${overdue ? 'opacity-60' : ''}`}
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] font-bold text-text">{c.name}</p>
+                  <p className="font-mono text-[10.5px] text-muted">
+                    {c.application_open && `opens ${format(parseISO(c.application_open), 'd MMM yyyy')} · `}
+                    closes {format(close, 'd MMM yyyy')}
+                    {c.decision_date && ` · decision ${format(parseISO(c.decision_date), 'd MMM')}`}
+                  </p>
+                </div>
+                <p className="font-mono text-[11.5px] text-text-2">
+                  {overdue ? 'closed' : daysOut === 0 ? 'today' : `in ${daysOut}d`}
+                </p>
+                {c.notes ? (
+                  <p
+                    className="truncate font-mono text-[10.5px] text-text-2"
+                    title={c.notes}
+                  >
+                    {c.notes}
+                  </p>
+                ) : (
+                  <span />
+                )}
+                <button
+                  type="button"
+                  onClick={() => deleteRow(c.id)}
+                  disabled={busy}
+                  className="kicker text-muted transition-colors hover:text-status-blocked"
+                >
+                  Delete
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="font-mono text-[11px] text-muted">No grant cycles logged yet.</p>
+      )}
+
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1.5fr_140px_140px_140px_auto]">
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Cycle name (e.g. Mastercard EdTech Spring 2027)"
+          className={inputClass}
+        />
+        <input
+          type="date"
+          value={applicationOpen}
+          onChange={(e) => setApplicationOpen(e.target.value)}
+          placeholder="Opens"
+          className={inputClass}
+        />
+        <input
+          type="date"
+          value={applicationClose}
+          onChange={(e) => setApplicationClose(e.target.value)}
+          placeholder="Closes"
+          className={inputClass}
+        />
+        <input
+          type="date"
+          value={decisionDate}
+          onChange={(e) => setDecisionDate(e.target.value)}
+          placeholder="Decision"
+          className={inputClass}
+        />
+        <Button type="button" onClick={add} disabled={busy}>
+          {busy ? 'Adding' : '+ Add'}
+        </Button>
+      </div>
+      <input
+        type="text"
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        placeholder="Notes (optional)"
+        className={inputClass}
+      />
+
+      {error && (
+        <p className="rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2 text-[12px] text-status-blocked">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
 }

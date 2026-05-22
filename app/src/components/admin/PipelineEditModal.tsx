@@ -7,8 +7,10 @@ import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
 type Engagement = Tables<'pipeline_engagements'>;
 type Partner = Tables<'partners'>;
 type Interaction = Tables<'funder_interactions'>;
+type Closure = Tables<'engagement_closures'>;
 
 const INTERACTION_KINDS = ['meeting', 'email', 'call', 'event', 'submission', 'decision', 'note'] as const;
+const CLOSURE_OUTCOMES = ['won', 'lost', 'withdrawn', 'paused'] as const;
 
 interface PipelineEditModalProps {
   open: boolean;
@@ -303,6 +305,10 @@ export function PipelineEditModal({
         </Field>
 
         {mode === 'edit' && engagement && (
+          <ClosureSection engagementId={engagement.id} expectedAmountUsd={engagement.expected_amount_usd} />
+        )}
+
+        {mode === 'edit' && engagement && (
           <InteractionsSection engagementId={engagement.id} partnerId={engagement.partner_id} />
         )}
 
@@ -511,5 +517,289 @@ function InteractionsSection({
         </p>
       )}
     </div>
+  );
+}
+
+/*
+  Win/loss debrief. When an engagement reaches a terminal state, the team
+  fills in a short post-mortem — the lessons-learned register that turns
+  the pipeline into a learning system. Single row per engagement
+  (engagement_closures has UNIQUE(engagement_id)); deleting the row
+  re-opens the engagement.
+*/
+function ClosureSection({
+  engagementId,
+  expectedAmountUsd,
+}: {
+  engagementId: string;
+  expectedAmountUsd: number | null;
+}) {
+  const [closure, setClosure] = useState<Closure | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [composing, setComposing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Form
+  const [outcome, setOutcome] = useState<(typeof CLOSURE_OUTCOMES)[number]>('won');
+  const [amountWon, setAmountWon] = useState('');
+  const [debrief, setDebrief] = useState('');
+  const [lessons, setLessons] = useState('');
+  const [wouldPursueAgain, setWouldPursueAgain] = useState<'yes' | 'no' | 'unsure'>('yes');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data, error: err } = await supabase
+      .from('engagement_closures')
+      .select('*')
+      .eq('engagement_id', engagementId)
+      .maybeSingle();
+    if (err) {
+      setError(err.message);
+      setLoading(false);
+      return;
+    }
+    setClosure((data as Closure | null) ?? null);
+    setLoading(false);
+  }, [engagementId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function save() {
+    if (!debrief.trim()) {
+      setError('A short debrief summary is required.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const { data: userResp } = await supabase.auth.getUser();
+    const amountNum =
+      outcome === 'won' && amountWon.trim() ? Number(amountWon) : null;
+    if (amountNum !== null && (!Number.isFinite(amountNum) || amountNum < 0)) {
+      setBusy(false);
+      setError('Amount won must be a non-negative number.');
+      return;
+    }
+    const payload = {
+      engagement_id: engagementId,
+      outcome,
+      amount_won_usd: amountNum,
+      debrief_summary: debrief.trim(),
+      lessons_learned: lessons.trim() || null,
+      would_pursue_again:
+        wouldPursueAgain === 'yes' ? true : wouldPursueAgain === 'no' ? false : null,
+      created_by: userResp.user?.id ?? null,
+      closed_at: new Date().toISOString(),
+    };
+    const { error: insErr } = await supabase
+      .from('engagement_closures')
+      .upsert(payload, { onConflict: 'engagement_id' });
+    setBusy(false);
+    if (insErr) {
+      setError(insErr.message);
+      return;
+    }
+    setComposing(false);
+    setDebrief('');
+    setLessons('');
+    setAmountWon('');
+    setOutcome('won');
+    setWouldPursueAgain('yes');
+    await load();
+  }
+
+  async function reopen() {
+    if (
+      !window.confirm(
+        'Re-open this engagement? The debrief will be deleted — copy anything worth keeping first.',
+      )
+    ) {
+      return;
+    }
+    setBusy(true);
+    const { error: err } = await supabase
+      .from('engagement_closures')
+      .delete()
+      .eq('engagement_id', engagementId);
+    setBusy(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    await load();
+  }
+
+  function startCompose() {
+    setError(null);
+    setOutcome('won');
+    setAmountWon(expectedAmountUsd != null ? String(expectedAmountUsd) : '');
+    setDebrief('');
+    setLessons('');
+    setWouldPursueAgain('yes');
+    setComposing(true);
+  }
+
+  if (loading) {
+    return (
+      <div className="rounded-md border border-border-soft bg-surface-2/40 p-3">
+        <p className="font-mono text-[11px] text-muted">Loading closure…</p>
+      </div>
+    );
+  }
+
+  if (closure) {
+    return (
+      <div className="rounded-md border border-border-soft bg-surface-2/40 p-3">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.1em]">
+            <span className="text-text-2">Closed</span>
+            <ClosureBadge outcome={closure.outcome} />
+            <span className="text-muted">
+              · {format(parseISO(closure.closed_at), 'd MMM yyyy')}
+            </span>
+          </p>
+          <button
+            type="button"
+            onClick={reopen}
+            disabled={busy}
+            className="kicker text-muted transition-colors hover:text-accent"
+          >
+            Re-open
+          </button>
+        </div>
+        {closure.amount_won_usd != null && (
+          <p className="mb-1 font-mono text-[12px] text-status-on-track">
+            ${Number(closure.amount_won_usd).toLocaleString()} won
+          </p>
+        )}
+        {closure.debrief_summary && (
+          <p className="text-[12.5px] leading-relaxed text-text">{closure.debrief_summary}</p>
+        )}
+        {closure.lessons_learned && (
+          <p className="mt-2 text-[12px] leading-relaxed text-text-2">
+            <span className="font-mono uppercase tracking-[0.06em] text-muted">
+              Lessons:{' '}
+            </span>
+            {closure.lessons_learned}
+          </p>
+        )}
+        {closure.would_pursue_again !== null && (
+          <p className="mt-1 font-mono text-[10.5px] uppercase tracking-[0.06em] text-text-2">
+            Would pursue again: {closure.would_pursue_again ? 'yes' : 'no'}
+          </p>
+        )}
+        {error && (
+          <p className="mt-2 rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2 text-[12px] text-status-blocked">
+            {error}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  if (!composing) {
+    return (
+      <div className="flex items-center justify-between gap-3 rounded-md border border-border-soft bg-surface-2/40 p-3">
+        <p className="text-[12.5px] text-text-2">
+          When this engagement closes, log a short debrief so the team
+          captures the lesson.
+        </p>
+        <Button type="button" variant="secondary" onClick={startCompose}>
+          Close engagement
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <fieldset className="space-y-3 rounded-md border border-accent/30 bg-accent/5 p-4">
+      <legend className="kicker text-accent">Closure debrief</legend>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[140px_160px_1fr]">
+        <Field label="Outcome">
+          <select
+            value={outcome}
+            onChange={(e) => setOutcome(e.target.value as (typeof CLOSURE_OUTCOMES)[number])}
+            className={inputClass}
+          >
+            {CLOSURE_OUTCOMES.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={outcome === 'won' ? 'Amount won (USD)' : 'Amount won (n/a)'}>
+          <input
+            type="number"
+            min="0"
+            step="any"
+            value={amountWon}
+            onChange={(e) => setAmountWon(e.target.value)}
+            disabled={outcome !== 'won'}
+            placeholder="e.g. 2500000"
+            className={inputClass}
+          />
+        </Field>
+        <Field label="Would pursue again?">
+          <select
+            value={wouldPursueAgain}
+            onChange={(e) => setWouldPursueAgain(e.target.value as 'yes' | 'no' | 'unsure')}
+            className={inputClass}
+          >
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+            <option value="unsure">Unsure</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="Debrief summary" required>
+        <textarea
+          value={debrief}
+          onChange={(e) => setDebrief(e.target.value)}
+          className={textareaClass}
+          rows={3}
+          placeholder="What happened? 2-3 sentences for someone who wasn't in the room."
+        />
+      </Field>
+      <Field label="Lessons learned" hint="Optional. What would we do differently?">
+        <textarea
+          value={lessons}
+          onChange={(e) => setLessons(e.target.value)}
+          className={textareaClass}
+          rows={2}
+        />
+      </Field>
+      {error && (
+        <p className="rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2 text-[12px] text-status-blocked">
+          {error}
+        </p>
+      )}
+      <div className="flex items-center justify-end gap-2">
+        <Button type="button" variant="secondary" onClick={() => setComposing(false)} disabled={busy}>
+          Cancel
+        </Button>
+        <Button type="button" onClick={save} disabled={busy}>
+          {busy ? 'Saving' : 'Save closure'}
+        </Button>
+      </div>
+    </fieldset>
+  );
+}
+
+function ClosureBadge({ outcome }: { outcome: string }) {
+  const map: Record<string, string> = {
+    won: 'bg-status-on-track/15 text-status-on-track',
+    lost: 'bg-status-blocked/15 text-status-blocked',
+    withdrawn: 'bg-surface-3 text-text-2',
+    paused: 'bg-status-at-risk/15 text-status-at-risk',
+  };
+  return (
+    <span
+      className={`rounded-full px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.1em] ${map[outcome] ?? 'bg-surface-3 text-text-2'}`}
+    >
+      {outcome}
+    </span>
   );
 }

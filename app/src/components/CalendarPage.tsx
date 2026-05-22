@@ -27,6 +27,8 @@ type Pillar = Tables<'pillars'>;
 type Activity = Tables<'workstreams'>;
 type RecognisedDay = Tables<'recognised_days'>;
 type PrincipalMoment = Tables<'principal_moments'>;
+type GrantCycle = Tables<'grant_cycles'>;
+type Partner = Tables<'partners'>;
 
 /*
   Unified delivery calendar at /calendar. Four views over the same dataset:
@@ -57,6 +59,9 @@ const COLOURS = {
   activity_done: { bg: '#3b82f6', text: '#ffffff' },
   day: { bg: '#8b5cf6', text: '#ffffff' },
   moment: { bg: '#2563eb', text: '#ffffff' },
+  grant_open: { bg: '#0ea5e9', text: '#ffffff' },
+  grant_close: { bg: '#dc2626', text: '#ffffff' },
+  grant_decision: { bg: '#9333ea', text: '#ffffff' },
 };
 
 function activityColour(status: string) {
@@ -88,11 +93,13 @@ function CalendarContent() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [days, setDays] = useState<RecognisedDay[]>([]);
   const [moments, setMoments] = useState<PrincipalMoment[]>([]);
+  const [cycles, setCycles] = useState<GrantCycle[]>([]);
+  const [partners, setPartners] = useState<Partner[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
-    const [pillarsR, activitiesR, daysR, momentsR] = await Promise.all([
+    const [pillarsR, activitiesR, daysR, momentsR, cyclesR, partnersR] = await Promise.all([
       supabase.from('pillars').select('*').order('id'),
       supabase
         .from('workstreams')
@@ -101,12 +108,16 @@ function CalendarContent() {
         .order('due_date'),
       supabase.from('recognised_days').select('*').order('date'),
       supabase.from('principal_moments').select('*').order('date'),
+      supabase.from('grant_cycles').select('*').order('application_close'),
+      supabase.from('partners').select('id,name').order('name'),
     ]);
     const err =
       pillarsR.error ??
       activitiesR.error ??
       daysR.error ??
-      momentsR.error;
+      momentsR.error ??
+      cyclesR.error ??
+      partnersR.error;
     if (err) {
       setError(err.message);
       return;
@@ -115,6 +126,8 @@ function CalendarContent() {
     setActivities(activitiesR.data ?? []);
     setDays(daysR.data ?? []);
     setMoments(momentsR.data ?? []);
+    setCycles((cyclesR.data ?? []) as GrantCycle[]);
+    setPartners((partnersR.data ?? []) as Partner[]);
     setLoaded(true);
   }, []);
 
@@ -167,6 +180,8 @@ function CalendarContent() {
           activities={activities}
           days={days}
           moments={moments}
+          cycles={cycles}
+          partners={partners}
         />
       ) : view === 'list' ? (
         <CalendarListView
@@ -174,6 +189,8 @@ function CalendarContent() {
           activities={activities}
           days={days}
           moments={moments}
+          cycles={cycles}
+          partners={partners}
         />
       ) : view === 'gantt' ? (
         <GanttPanel
@@ -199,6 +216,9 @@ function Legend() {
     { colour: COLOURS.activity_done.bg, label: 'Activity · done' },
     { colour: COLOURS.day.bg, label: 'Recognised day' },
     { colour: COLOURS.moment.bg, label: 'Principal moment' },
+    { colour: COLOURS.grant_open.bg, label: 'Grant cycle · opens' },
+    { colour: COLOURS.grant_close.bg, label: 'Grant cycle · closes' },
+    { colour: COLOURS.grant_decision.bg, label: 'Grant cycle · decision' },
   ];
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[10px] uppercase tracking-[0.06em] text-text-2">
@@ -224,7 +244,10 @@ function buildEvents(
   activities: Activity[],
   days: RecognisedDay[],
   moments: PrincipalMoment[],
+  cycles: GrantCycle[],
+  partners: Partner[],
 ): EventInput[] {
+  const partnerById = new Map(partners.map((p) => [p.id, p]));
   const pillarById = new Map(pillars.map((p) => [p.id, p]));
 
   const activityEvents: EventInput[] = activities
@@ -269,19 +292,64 @@ function buildEvents(
     extendedProps: { kind: 'moment' as const, id: m.id },
   }));
 
-  return [...activityEvents, ...dayEvents, ...momentEvents];
+  // Grant cycles emit 1-3 events per row: open / close / decision.
+  const cycleEvents: EventInput[] = [];
+  for (const c of cycles) {
+    const partnerName = c.partner_id ? partnerById.get(c.partner_id)?.name ?? '' : '';
+    const prefix = partnerName ? `${partnerName} · ` : '';
+    if (c.application_open) {
+      cycleEvents.push({
+        id: `cycle-open:${c.id}`,
+        title: `${prefix}${c.name} · opens`,
+        start: c.application_open,
+        allDay: true,
+        backgroundColor: COLOURS.grant_open.bg,
+        borderColor: COLOURS.grant_open.bg,
+        textColor: COLOURS.grant_open.text,
+        extendedProps: { kind: 'cycle' as const, id: c.id },
+      });
+    }
+    cycleEvents.push({
+      id: `cycle-close:${c.id}`,
+      title: `${prefix}${c.name} · closes`,
+      start: c.application_close,
+      allDay: true,
+      backgroundColor: COLOURS.grant_close.bg,
+      borderColor: COLOURS.grant_close.bg,
+      textColor: COLOURS.grant_close.text,
+      extendedProps: { kind: 'cycle' as const, id: c.id },
+    });
+    if (c.decision_date) {
+      cycleEvents.push({
+        id: `cycle-decision:${c.id}`,
+        title: `${prefix}${c.name} · decision`,
+        start: c.decision_date,
+        allDay: true,
+        backgroundColor: COLOURS.grant_decision.bg,
+        borderColor: COLOURS.grant_decision.bg,
+        textColor: COLOURS.grant_decision.text,
+        extendedProps: { kind: 'cycle' as const, id: c.id },
+      });
+    }
+  }
+
+  return [...activityEvents, ...dayEvents, ...momentEvents, ...cycleEvents];
 }
 
 function handleEventClick(arg: EventClickArg) {
-  const kind = arg.event.extendedProps.kind as 'activity' | 'day' | 'moment';
+  const kind = arg.event.extendedProps.kind as 'activity' | 'day' | 'moment' | 'cycle';
   const id = arg.event.extendedProps.id as string;
   arg.jsEvent.preventDefault();
   if (kind === 'activity') {
     window.location.href = `/tracker#pillars`;
   } else if (kind === 'day') {
     window.location.href = `/advocacy/day?id=${encodeURIComponent(id)}`;
-  } else {
+  } else if (kind === 'moment') {
     window.location.href = `/advocacy/moment?id=${encodeURIComponent(id)}`;
+  } else {
+    // Grant cycle — jump to the pipeline section for now; admins can edit
+    // cycles from the partner edit modal.
+    window.location.href = `/tracker#pipeline`;
   }
 }
 
@@ -294,10 +362,12 @@ function CalendarGridView(props: {
   activities: Activity[];
   days: RecognisedDay[];
   moments: PrincipalMoment[];
+  cycles: GrantCycle[];
+  partners: Partner[];
 }) {
   const events = useMemo(
-    () => buildEvents(props.pillars, props.activities, props.days, props.moments),
-    [props.pillars, props.activities, props.days, props.moments],
+    () => buildEvents(props.pillars, props.activities, props.days, props.moments, props.cycles, props.partners),
+    [props.pillars, props.activities, props.days, props.moments, props.cycles, props.partners],
   );
 
   const ref = useRef<FullCalendar | null>(null);
@@ -514,10 +584,12 @@ function CalendarListView(props: {
   activities: Activity[];
   days: RecognisedDay[];
   moments: PrincipalMoment[];
+  cycles: GrantCycle[];
+  partners: Partner[];
 }) {
   const events = useMemo(
-    () => buildEvents(props.pillars, props.activities, props.days, props.moments),
-    [props.pillars, props.activities, props.days, props.moments],
+    () => buildEvents(props.pillars, props.activities, props.days, props.moments, props.cycles, props.partners),
+    [props.pillars, props.activities, props.days, props.moments, props.cycles, props.partners],
   );
 
   return (

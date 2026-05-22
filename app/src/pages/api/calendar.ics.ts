@@ -123,7 +123,7 @@ export const GET: APIRoute = async ({ request }) => {
     return new Response('Invalid token', { status: 401 });
   }
 
-  const [activitiesR, daysR, momentsR] = await Promise.all([
+  const [activitiesR, daysR, momentsR, cyclesR, partnersR] = await Promise.all([
     supabaseAdmin
       .from('workstreams')
       .select('id, title, due_date, owner, note, drive_folder_url, pillar_id, status')
@@ -138,16 +138,26 @@ export const GET: APIRoute = async ({ request }) => {
       .from('principal_moments')
       .select('id, event_name, principal, date, end_date, location, notes')
       .order('date'),
+    supabaseAdmin
+      .from('grant_cycles')
+      .select('id, name, partner_id, application_open, application_close, decision_date, notes'),
+    supabaseAdmin.from('partners').select('id, name'),
   ]);
 
-  if (activitiesR.error || daysR.error || momentsR.error) {
+  if (activitiesR.error || daysR.error || momentsR.error || cyclesR.error || partnersR.error) {
     console.error('[calendar.ics] query failed', {
       activities: activitiesR.error,
       days: daysR.error,
       moments: momentsR.error,
+      cycles: cyclesR.error,
+      partners: partnersR.error,
     });
     return new Response('Server error', { status: 500 });
   }
+
+  const partnerName = new Map(
+    (partnersR.data ?? []).map((p) => [p.id, p.name] as const),
+  );
 
   const site = siteUrl();
   const now = new Date();
@@ -226,6 +236,48 @@ export const GET: APIRoute = async ({ request }) => {
         dtstamp,
       }),
     );
+  }
+
+  for (const c of cyclesR.data ?? []) {
+    const pName = c.partner_id ? partnerName.get(c.partner_id) ?? '' : '';
+    const prefix = pName ? `${pName} · ` : '';
+    const docs = c.notes ? `Notes: ${c.notes}` : '';
+    const link = `${site}/tracker#pipeline`;
+
+    if (c.application_open) {
+      lines.push(
+        vevent({
+          uid: `cycle-open-${c.id}@mocti-tracker`,
+          summary: `📂 ${prefix}${c.name} · opens`,
+          description: [docs, `Open: ${link}`].filter(Boolean).join('\n'),
+          dateOnly: c.application_open,
+          url: link,
+          dtstamp,
+        }),
+      );
+    }
+    lines.push(
+      vevent({
+        uid: `cycle-close-${c.id}@mocti-tracker`,
+        summary: `⏰ ${prefix}${c.name} · closes`,
+        description: [docs, `Open: ${link}`].filter(Boolean).join('\n'),
+        dateOnly: c.application_close,
+        url: link,
+        dtstamp,
+      }),
+    );
+    if (c.decision_date) {
+      lines.push(
+        vevent({
+          uid: `cycle-decision-${c.id}@mocti-tracker`,
+          summary: `🟣 ${prefix}${c.name} · decision`,
+          description: [docs, `Open: ${link}`].filter(Boolean).join('\n'),
+          dateOnly: c.decision_date,
+          url: link,
+          dtstamp,
+        }),
+      );
+    }
   }
 
   lines.push('END:VCALENDAR');
