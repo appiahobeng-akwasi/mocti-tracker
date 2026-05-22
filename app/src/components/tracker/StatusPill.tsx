@@ -71,9 +71,11 @@ export function PipelineStatusPill({ status }: { status: string }) {
 }
 
 /*
-  Five-segment progress bar for pipeline rows. Stages: Mapped -> Engaged ->
-  Pitched -> Committed -> Active. Segments fill up to and including the
-  current stage.
+  Gradient progress bar for pipeline rows. Stages: Mapped -> Engaged ->
+  Pitched -> Committed -> Active. Fill width = stageIndex / (n - 1), so
+  Mapped shows a small lead-in, Active fills the whole track. The fill
+  itself is a left-to-right gradient from a lighter blue into the brand
+  accent so longer bars read as "more progress".
 */
 export const STAGES = ['Mapped', 'Engaged', 'Pitched', 'Committed', 'Active'] as const;
 export type Stage = (typeof STAGES)[number];
@@ -84,18 +86,21 @@ interface StageProgressProps {
 
 export function StageProgress({ stage }: StageProgressProps) {
   const idx = STAGES.indexOf(stage as Stage);
-  const filled = idx >= 0 ? idx + 1 : 0;
+  // Map the 5 discrete stages to fill widths: Mapped=10%, Engaged=32%,
+  // Pitched=55%, Committed=78%, Active=100%. Anything off the scale → 0.
+  const fillPct = idx >= 0 ? 10 + (idx / (STAGES.length - 1)) * 90 : 0;
   return (
-    <div className="flex items-center gap-1">
-      <div className="flex flex-1 items-center gap-1">
-        {STAGES.map((_, i) => (
-          <div
-            key={i}
-            className={`h-1 flex-1 rounded-[1px] ${i < filled ? 'bg-accent' : 'bg-border'}`}
-          />
-        ))}
+    <div className="flex items-center gap-2">
+      <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-border-soft">
+        <div
+          className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-300"
+          style={{
+            width: `${fillPct}%`,
+            background: 'linear-gradient(90deg, #93c5fd 0%, #3b82f6 55%, #1d4ed8 100%)',
+          }}
+        />
       </div>
-      <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.06em] text-muted">
+      <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-muted">
         {stage}
       </span>
     </div>
