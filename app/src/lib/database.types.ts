@@ -544,6 +544,192 @@ export type Database = {
           },
         ]
       }
+      outcomes: {
+        Row: {
+          id: string
+          pillar_id: string | null
+          title: string
+          description: string | null
+          metric_unit: string | null
+          target_value: number | null
+          current_value: number | null
+          quarter: string
+          status: string
+          owner_id: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          pillar_id?: string | null
+          title: string
+          description?: string | null
+          metric_unit?: string | null
+          target_value?: number | null
+          current_value?: number | null
+          quarter: string
+          status?: string
+          owner_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          pillar_id?: string | null
+          title?: string
+          description?: string | null
+          metric_unit?: string | null
+          target_value?: number | null
+          current_value?: number | null
+          quarter?: string
+          status?: string
+          owner_id?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      risks: {
+        Row: {
+          id: string
+          pillar_id: string | null
+          title: string
+          description: string | null
+          category: string
+          severity: string
+          likelihood: string
+          status: string
+          mitigation: string | null
+          owner_id: string | null
+          target_close_date: string | null
+          closed_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          pillar_id?: string | null
+          title: string
+          description?: string | null
+          category?: string
+          severity?: string
+          likelihood?: string
+          status?: string
+          mitigation?: string | null
+          owner_id?: string | null
+          target_close_date?: string | null
+          closed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          pillar_id?: string | null
+          title?: string
+          description?: string | null
+          category?: string
+          severity?: string
+          likelihood?: string
+          status?: string
+          mitigation?: string | null
+          owner_id?: string | null
+          target_close_date?: string | null
+          closed_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      decisions: {
+        Row: {
+          id: string
+          pillar_id: string | null
+          title: string
+          rationale: string | null
+          status: string
+          decided_by: string | null
+          decision_date: string | null
+          urgency: string
+          linked_partner_id: string | null
+          linked_activity_id: string | null
+          tags: string[] | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          pillar_id?: string | null
+          title: string
+          rationale?: string | null
+          status?: string
+          decided_by?: string | null
+          decision_date?: string | null
+          urgency?: string
+          linked_partner_id?: string | null
+          linked_activity_id?: string | null
+          tags?: string[] | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          pillar_id?: string | null
+          title?: string
+          rationale?: string | null
+          status?: string
+          decided_by?: string | null
+          decision_date?: string | null
+          urgency?: string
+          linked_partner_id?: string | null
+          linked_activity_id?: string | null
+          tags?: string[] | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      weekly_highlights: {
+        Row: {
+          id: string
+          pillar_id: string | null
+          title: string
+          body: string | null
+          kind: string
+          featured_from: string
+          featured_until: string
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          pillar_id?: string | null
+          title: string
+          body?: string | null
+          kind?: string
+          featured_from?: string
+          featured_until?: string
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          pillar_id?: string | null
+          title?: string
+          body?: string | null
+          kind?: string
+          featured_from?: string
+          featured_until?: string
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       workstreams: {
         Row: {
           created_at: string

@@ -46,6 +46,12 @@ export function AdminPage() {
             description="Append-only record of every edit on sensitive tables. See who did what, when, with a full JSON diff."
             available
           />
+          <AdminCard
+            href="/admin/delivery"
+            title="Delivery layer"
+            description="Outcomes (quarterly targets), risk register, decision log, and weekly highlights for the Minister's board."
+            available
+          />
         </div>
       </div>
     </PageShell>

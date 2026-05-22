@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { Role } from '../lib/auth';
 import { MoctiMark } from './MoctiMark';
 
-type ActiveNav = 'tracker' | 'advocacy' | 'calendar' | 'admin' | 'account' | 'display';
+type ActiveNav = 'board' | 'tracker' | 'advocacy' | 'calendar' | 'admin' | 'account' | 'display';
 
 /*
   The MOCTI Delivery root folder lives in Akwasi's Google Drive at the URL
@@ -85,6 +85,9 @@ export function NavSidebar({
       </div>
 
       <nav className="flex flex-1 flex-col gap-1 px-3 py-4">
+        <NavItem href="/board" active={active === 'board'} icon={<BoardIcon />}>
+          Board
+        </NavItem>
         <NavItem href="/tracker" active={active === 'tracker'} icon={<TrackerIcon />}>
           Tracker
         </NavItem>
@@ -176,6 +179,29 @@ function NavItem({
 }
 
 // Icons (Heroicons-inspired, inline SVG to avoid an extra dependency)
+
+function BoardIcon() {
+  // Minister's brief — a clipboard with three lines.
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <rect x="5" y="4" width="14" height="17" rx="2" />
+      <rect x="9" y="2" width="6" height="4" rx="1" />
+      <path d="M9 11h6" />
+      <path d="M9 15h6" />
+      <path d="M9 19h3" />
+    </svg>
+  );
+}
 
 function TrackerIcon() {
   return (
