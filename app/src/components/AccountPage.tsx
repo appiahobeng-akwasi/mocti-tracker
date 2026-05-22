@@ -54,15 +54,17 @@ function AccountForm() {
   const [name, setName] = useState<string>(fullName ?? '');
   const [prefs, setPrefs] = useState(DEFAULT_PREFS);
   const [initialPrefs, setInitialPrefs] = useState(DEFAULT_PREFS);
+  const [calendarToken, setCalendarToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [copiedCal, setCopiedCal] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setSelected(new Set(workstreams));
   }, [workstreams]);
 
-  // Load reference data + the user's current prefs row.
+  // Load reference data + the user's current prefs row + calendar token.
   useEffect(() => {
     let cancelled = false;
     Promise.all([
@@ -72,7 +74,12 @@ function AccountForm() {
         .select('*')
         .eq('profile_id', userId)
         .maybeSingle(),
-    ]).then(([pillarsR, prefsR]) => {
+      supabase
+        .from('profiles')
+        .select('calendar_token')
+        .eq('id', userId)
+        .maybeSingle(),
+    ]).then(([pillarsR, prefsR, profR]) => {
       if (cancelled) return;
       setPillars(pillarsR.data ?? []);
       if (prefsR.data) {
@@ -85,6 +92,9 @@ function AccountForm() {
         };
         setPrefs(loaded);
         setInitialPrefs(loaded);
+      }
+      if (profR.data?.calendar_token) {
+        setCalendarToken(profR.data.calendar_token);
       }
     });
     return () => {
@@ -368,6 +378,55 @@ function AccountForm() {
               in the email that week.
             </p>
           </div>
+        </div>
+
+        {/* --- Calendar subscription --- */}
+        <div className="card p-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="kicker">Calendar subscription</p>
+            <span className="font-mono text-[10.5px] text-muted">read-only</span>
+          </div>
+          <p className="mb-3 text-[12.5px] leading-relaxed text-text-2">
+            Subscribe to a live feed of activity deadlines, recognised days, and
+            principal moments. Add the URL below to Google Calendar
+            (<a
+              href="https://calendar.google.com/calendar/u/0/r/settings/addbyurl"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-accent hover:underline"
+            >
+              Other calendars → From URL
+            </a>) or any iCal client.
+          </p>
+          {calendarToken ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <code className="min-w-0 flex-1 truncate rounded-md border border-border bg-surface-2 px-3 py-2 font-mono text-[11.5px] text-text-2">
+                {`${typeof window !== 'undefined' ? window.location.origin : ''}/api/calendar.ics?token=${calendarToken}`}
+              </code>
+              <button
+                type="button"
+                onClick={() => {
+                  const fullUrl = `${window.location.origin}/api/calendar.ics?token=${calendarToken}`;
+                  navigator.clipboard.writeText(fullUrl).then(
+                    () => {
+                      setCopiedCal(true);
+                      setTimeout(() => setCopiedCal(false), 1500);
+                    },
+                    () => null,
+                  );
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-2 text-[12.5px] font-semibold text-text-2 transition-colors hover:border-accent hover:text-accent"
+              >
+                {copiedCal ? 'Copied' : 'Copy URL'}
+              </button>
+            </div>
+          ) : (
+            <p className="font-mono text-[11.5px] text-muted">Loading subscription URL…</p>
+          )}
+          <p className="mt-3 text-[11.5px] text-text-2">
+            Keep this URL private — anyone with it can subscribe to your feed.
+            Rotate it via an admin if needed.
+          </p>
         </div>
 
         {error && (

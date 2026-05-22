@@ -338,6 +338,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          calendar_token: string
           created_at: string
           email: string
           full_name: string | null
@@ -345,6 +346,7 @@ export type Database = {
           role: string
         }
         Insert: {
+          calendar_token?: string
           created_at?: string
           email: string
           full_name?: string | null
@@ -352,6 +354,7 @@ export type Database = {
           role?: string
         }
         Update: {
+          calendar_token?: string
           created_at?: string
           email?: string
           full_name?: string | null
