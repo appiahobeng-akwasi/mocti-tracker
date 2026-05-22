@@ -52,6 +52,12 @@ export function AdminPage() {
             description="Outcomes (quarterly targets), risk register, decision log, and weekly highlights for the Minister's board."
             available
           />
+          <AdminCard
+            href="/admin/comms"
+            title="Strategic comms"
+            description="Message hierarchy, spokesperson register, press CRM, asset library, audience × message matrix, media mentions, and quarterly reach KPIs."
+            available
+          />
         </div>
       </div>
     </PageShell>
