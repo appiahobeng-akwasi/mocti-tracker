@@ -4,6 +4,15 @@ import { MoctiMark } from './MoctiMark';
 
 type ActiveNav = 'tracker' | 'advocacy' | 'calendar' | 'admin' | 'account' | 'display';
 
+/*
+  The MOCTI Delivery root folder lives in Akwasi's Google Drive at the URL
+  below (created via the Drive MCP, see commit history). Editing here is a
+  one-liner if the folder ever moves — could also be lifted into an env var
+  later if more flexibility is needed.
+*/
+const DRIVE_ROOT_URL =
+  'https://drive.google.com/drive/folders/1jhguKdAWMGAvTp4T6amkPhfQ4GG8u4F5';
+
 interface NavSidebarProps {
   email: string;
   role: Role;
@@ -81,6 +90,13 @@ export function NavSidebar({
         <NavItem href="/calendar" active={active === 'calendar'} icon={<CalendarIcon />}>
           Calendar
         </NavItem>
+        <NavItem
+          href={DRIVE_ROOT_URL}
+          icon={<DriveIcon />}
+          external
+        >
+          Drive
+        </NavItem>
         <NavItem href="/display" active={active === 'display'} icon={<DisplayIcon />}>
           Display
         </NavItem>
@@ -113,15 +129,19 @@ function NavItem({
   active,
   icon,
   children,
+  external,
 }: {
   href: string;
   active?: boolean;
   icon: ReactNode;
   children: ReactNode;
+  external?: boolean;
 }) {
   return (
     <a
       href={href}
+      target={external ? '_blank' : undefined}
+      rel={external ? 'noopener noreferrer' : undefined}
       className={`flex items-center gap-3 rounded-md px-3 py-2 text-[13.5px] font-medium transition-colors ${
         active
           ? 'bg-accent text-white shadow-sm shadow-accent/30'
@@ -129,7 +149,24 @@ function NavItem({
       }`}
     >
       <span className="shrink-0">{icon}</span>
-      {children}
+      <span className="flex-1">{children}</span>
+      {external && (
+        <svg
+          width="11"
+          height="11"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+          className="shrink-0 opacity-60"
+        >
+          <path d="M7 17 17 7" />
+          <path d="M8 7h9v9" />
+        </svg>
+      )}
     </a>
   );
 }
@@ -192,6 +229,28 @@ function AdminIcon() {
     >
       <path d="M12 3 4 6v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V6l-8-3Z" />
       <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+function DriveIcon() {
+  // Google Drive triangle mark, simplified to two strokes.
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M9 3h6l6 10-3 5H6l-3-5z" />
+      <path d="M9 3 3 13" />
+      <path d="m15 3 6 10" />
+      <path d="M6 18h12" />
     </svg>
   );
 }
