@@ -47,7 +47,7 @@ export async function fetchRole(userId: string): Promise<Role> {
 export async function fetchProfile(userId: string) {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, email, full_name, role')
+    .select('id, email, full_name, role, onboarded_at')
     .eq('id', userId)
     .maybeSingle();
 

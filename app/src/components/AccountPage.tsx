@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { PageShell } from './PageShell';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthGate';
+import { MfaSection } from './MfaSection';
 import type { Tables } from '../lib/database.types';
 
 type Pillar = Tables<'pillars'>;
@@ -379,6 +380,9 @@ function AccountForm() {
             </p>
           </div>
         </div>
+
+        {/* --- Two-factor auth --- */}
+        <MfaSection role={role} />
 
         {/* --- Calendar subscription --- */}
         <div className="card p-5">

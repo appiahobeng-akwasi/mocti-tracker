@@ -7,6 +7,7 @@ interface AuthState {
   session: Session;
   role: Role;
   fullName: string | null;
+  onboardedAt: string | null;
   workstreams: string[];
   refreshWorkstreams: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -31,6 +32,7 @@ interface CoreAuth {
   session: Session;
   role: Role;
   fullName: string | null;
+  onboardedAt: string | null;
   workstreams: string[];
 }
 
@@ -85,9 +87,36 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
         session: data.session,
         role: profile.role === 'admin' ? 'admin' : 'viewer',
         fullName: profile.full_name,
+        onboardedAt: profile.onboarded_at,
         workstreams,
       });
       setLoading(false);
+
+      // Step-up auth: if the user has a verified TOTP factor but the session
+      // is still AAL1, bounce them to /mfa to enter the code. Skips the
+      // bounce when they're already on /mfa or /welcome.
+      if (typeof window !== 'undefined') {
+        const path = window.location.pathname;
+        if (!path.startsWith('/mfa') && !path.startsWith('/welcome')) {
+          const { data: factors } = await supabase.auth.mfa.listFactors();
+          const hasVerified = (factors?.all ?? []).some(
+            (f) => f.factor_type === 'totp' && f.status === 'verified',
+          );
+          if (hasVerified) {
+            const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+            if (aal?.currentLevel === 'aal1') {
+              const next = encodeURIComponent(path + window.location.search);
+              window.location.href = `/mfa?next=${next}`;
+              return;
+            }
+          }
+        }
+
+        // Redirect unfinished onboarders to /welcome.
+        if (!profile.onboarded_at && !path.startsWith('/welcome')) {
+          window.location.href = '/welcome';
+        }
+      }
     }
 
     init();

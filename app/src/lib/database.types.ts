@@ -343,6 +343,7 @@ export type Database = {
           email: string
           full_name: string | null
           id: string
+          onboarded_at: string | null
           role: string
         }
         Insert: {
@@ -351,6 +352,7 @@ export type Database = {
           email: string
           full_name?: string | null
           id: string
+          onboarded_at?: string | null
           role?: string
         }
         Update: {
@@ -359,7 +361,44 @@ export type Database = {
           email?: string
           full_name?: string | null
           id?: string
+          onboarded_at?: string | null
           role?: string
+        }
+        Relationships: []
+      }
+      audit_log: {
+        Row: {
+          actor_email: string | null
+          actor_id: string | null
+          created_at: string
+          id: string
+          new_row: Json | null
+          old_row: Json | null
+          operation: string
+          row_id: string
+          table_name: string
+        }
+        Insert: {
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          new_row?: Json | null
+          old_row?: Json | null
+          operation: string
+          row_id: string
+          table_name: string
+        }
+        Update: {
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          new_row?: Json | null
+          old_row?: Json | null
+          operation?: string
+          row_id?: string
+          table_name?: string
         }
         Relationships: []
       }

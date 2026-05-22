@@ -40,6 +40,12 @@ export function AdminPage() {
             description="Tune your own Monday digest: master toggle, which sections to include, and the tone Gemini uses for the opening paragraph. Admins manage other people's prefs from User assignments."
             available
           />
+          <AdminCard
+            href="/admin/audit"
+            title="Audit log"
+            description="Append-only record of every edit on sensitive tables. See who did what, when, with a full JSON diff."
+            available
+          />
         </div>
       </div>
     </PageShell>
