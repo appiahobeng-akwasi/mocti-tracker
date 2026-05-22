@@ -43,12 +43,16 @@ export function NavSidebar({
       aria-hidden={onCloseMobile && !mobileOpen ? 'true' : undefined}
     >
       <div className="flex items-start justify-between border-b border-white/5 px-5 py-5">
-        <div>
+        <a
+          href="/tracker"
+          aria-label="MOCTI Delivery Tracker — go home"
+          className="-mx-1 -my-1 block rounded-md px-1 py-1 transition-colors hover:bg-sidebar-2 focus:outline-none focus:ring-2 focus:ring-accent/40"
+        >
           <MoctiMark variant="inline" tone="light" />
           <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.18em] text-sidebar-muted">
             Digital Delivery Tracker
           </p>
-        </div>
+        </a>
         {onCloseMobile && (
           <button
             type="button"
