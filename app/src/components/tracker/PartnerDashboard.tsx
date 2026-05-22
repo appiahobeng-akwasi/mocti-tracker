@@ -38,6 +38,13 @@ interface FilterState {
   country: Set<string>;
 }
 
+interface MoneyFlow {
+  expected: number;
+  committed: number;
+  received: number;
+  spent: number;
+}
+
 function emptyFilters(): FilterState {
   return {
     status: new Set(),
@@ -60,13 +67,14 @@ export function PartnerDashboard() {
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [partnerPillars, setPartnerPillars] = useState<Map<string, string[]>>(new Map());
   const [partnerTracks, setPartnerTracks] = useState<Map<string, string[]>>(new Map());
+  const [moneyByPartner, setMoneyByPartner] = useState<Map<string, MoneyFlow>>(new Map());
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<FilterState>(emptyFilters);
   const [editing, setEditing] = useState<Partner | null>(null);
 
   const load = useCallback(async () => {
-    const [partnersR, pillarsR, linksR] = await Promise.all([
+    const [partnersR, pillarsR, linksR, commitmentsR] = await Promise.all([
       supabase.from('partners').select('*').order('name'),
       supabase.from('pillars').select('*').order('id'),
       supabase
@@ -74,10 +82,17 @@ export function PartnerDashboard() {
         .select('source_id, target_id, target_type')
         .eq('source_type', 'partner')
         .in('target_type', ['pillar', 'track']),
+      supabase
+        .from('funding_commitments')
+        .select('partner_id, amount_usd, status'),
     ]);
-    if (partnersR.error || pillarsR.error || linksR.error) {
+    if (partnersR.error || pillarsR.error || linksR.error || commitmentsR.error) {
       setError(
-        partnersR.error?.message ?? pillarsR.error?.message ?? linksR.error?.message ?? 'Unknown',
+        partnersR.error?.message ??
+          pillarsR.error?.message ??
+          linksR.error?.message ??
+          commitmentsR.error?.message ??
+          'Unknown',
       );
       return;
     }
@@ -92,6 +107,27 @@ export function PartnerDashboard() {
       arr.push(l.target_id);
       map.set(l.source_id, arr);
     }
+    // Roll up commitments by partner into a money-flow summary.
+    const money = new Map<string, MoneyFlow>();
+    for (const c of (commitmentsR.data ?? []) as Array<{
+      partner_id: string | null;
+      amount_usd: number;
+      status: string;
+    }>) {
+      if (!c.partner_id) continue;
+      const m = money.get(c.partner_id) ?? {
+        expected: 0,
+        committed: 0,
+        received: 0,
+        spent: 0,
+      };
+      if (c.status === 'expected') m.expected += Number(c.amount_usd);
+      else if (c.status === 'committed') m.committed += Number(c.amount_usd);
+      else if (c.status === 'received') m.received += Number(c.amount_usd);
+      else if (c.status === 'spent') m.spent += Number(c.amount_usd);
+      money.set(c.partner_id, m);
+    }
+    setMoneyByPartner(money);
     setPartners(partnersR.data ?? []);
     setPillars(pillarsR.data ?? []);
     setPartnerPillars(pp);
@@ -322,6 +358,7 @@ export function PartnerDashboard() {
                 pillars={pillars}
                 pillarsLinked={partnerPillars.get(p.id) ?? []}
                 connectedPartners={connectedCount.get(p.id) ?? 0}
+                money={moneyByPartner.get(p.id) ?? null}
                 isAdmin={isAdmin}
                 onEdit={() => setEditing(p)}
               />
@@ -364,6 +401,7 @@ function PartnerCard({
   pillars,
   pillarsLinked,
   connectedPartners,
+  money,
   isAdmin,
   onEdit,
 }: {
@@ -371,6 +409,7 @@ function PartnerCard({
   pillars: Pillar[];
   pillarsLinked: string[];
   connectedPartners: number;
+  money: MoneyFlow | null;
   isAdmin: boolean;
   onEdit: () => void;
 }) {
@@ -470,6 +509,10 @@ function PartnerCard({
         ))}
       </dl>
 
+      {money && (money.committed + money.received + money.spent + money.expected > 0) && (
+        <MoneyFlowStrip money={money} />
+      )}
+
       {((partner.focus_areas ?? []).length > 0 || pillarsLinked.length > 0) && (
         <div className="mt-2 flex flex-wrap gap-1">
           {(partner.focus_areas ?? []).map((cat) => (
@@ -517,6 +560,50 @@ function PartnerCard({
       </div>
     </div>
   );
+}
+
+function MoneyFlowStrip({ money }: { money: MoneyFlow }) {
+  const total = money.expected + money.committed + money.received + money.spent;
+  const items: Array<{ label: string; value: number; tone: string; barCls: string }> = [
+    { label: 'committed', value: money.committed, tone: 'text-accent', barCls: 'bg-accent' },
+    { label: 'received', value: money.received, tone: 'text-status-on-track', barCls: 'bg-status-on-track' },
+    { label: 'spent', value: money.spent, tone: 'text-status-done', barCls: 'bg-status-done' },
+  ];
+  return (
+    <div className="mt-2 rounded-md border border-border-soft bg-surface-2/40 px-2 py-1.5">
+      <div className="flex items-center justify-between gap-1 font-mono text-[9px] uppercase tracking-[0.06em] text-muted">
+        <span>Money flow</span>
+        <span>{formatUsdCompact(total)} total</span>
+      </div>
+      <div className="mt-1 flex h-1 overflow-hidden rounded-full bg-border-soft">
+        {items.map((i) =>
+          i.value > 0 ? (
+            <div
+              key={i.label}
+              className={i.barCls}
+              style={{ width: `${(i.value / total) * 100}%` }}
+              title={`${i.label}: ${formatUsdCompact(i.value)}`}
+            />
+          ) : null,
+        )}
+      </div>
+      <div className="mt-1 flex items-center justify-between gap-2 font-mono text-[9.5px]">
+        {items.map((i) => (
+          <span key={i.label} className={i.tone}>
+            {formatUsdCompact(i.value)}{' '}
+            <span className="text-muted">{i.label}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function formatUsdCompact(value: number): string {
+  if (!value) return '$0';
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `$${(value / 1_000).toFixed(0)}k`;
+  return `$${value.toFixed(0)}`;
 }
 
 function RiskIcon() {

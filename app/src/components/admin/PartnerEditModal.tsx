@@ -1,7 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { format, parseISO } from 'date-fns';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
+
+type Commitment = Tables<'funding_commitments'>;
+const COMMITMENT_STATUSES = ['expected', 'committed', 'received', 'spent', 'cancelled'] as const;
 
 type Partner = Tables<'partners'>;
 
@@ -499,6 +503,10 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
           </Field>
         </Section>
 
+        {mode === 'edit' && partner && (
+          <CommitmentsSection partnerId={partner.id} />
+        )}
+
         {error && (
           <p className="rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2.5 text-[12.5px] leading-relaxed text-status-blocked">
             {error}
@@ -534,4 +542,258 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       {children}
     </fieldset>
   );
+}
+
+/*
+  Money-flow tranches for a partner. Lives in its own self-contained sub-form
+  so the parent partner-save doesn't fire when we add or update a commitment.
+*/
+function CommitmentsSection({ partnerId }: { partnerId: string }) {
+  const [rows, setRows] = useState<Commitment[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // New-tranche form state
+  const [label, setLabel] = useState('');
+  const [amount, setAmount] = useState('');
+  const [status, setStatus] = useState<(typeof COMMITMENT_STATUSES)[number]>('committed');
+  const [committedDate, setCommittedDate] = useState('');
+  const [receivedDate, setReceivedDate] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data, error: err } = await supabase
+      .from('funding_commitments')
+      .select('*')
+      .eq('partner_id', partnerId)
+      .order('committed_date', { ascending: false })
+      .order('created_at', { ascending: false });
+    if (err) {
+      setError(err.message);
+      setLoading(false);
+      return;
+    }
+    setRows((data ?? []) as Commitment[]);
+    setLoading(false);
+  }, [partnerId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function add() {
+    if (!label.trim() || !amount.trim()) {
+      setError('Label and amount are required.');
+      return;
+    }
+    const amountNum = Number(amount);
+    if (!Number.isFinite(amountNum) || amountNum < 0) {
+      setError('Amount must be a non-negative number.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const { data: userResp } = await supabase.auth.getUser();
+    const { error: insErr } = await supabase.from('funding_commitments').insert({
+      partner_id: partnerId,
+      label: label.trim(),
+      amount_usd: amountNum,
+      status,
+      committed_date: committedDate || null,
+      received_date: receivedDate || null,
+      created_by: userResp.user?.id ?? null,
+    });
+    setBusy(false);
+    if (insErr) {
+      setError(insErr.message);
+      return;
+    }
+    setLabel('');
+    setAmount('');
+    setStatus('committed');
+    setCommittedDate('');
+    setReceivedDate('');
+    await load();
+  }
+
+  async function setRowStatus(id: string, newStatus: (typeof COMMITMENT_STATUSES)[number]) {
+    setBusy(true);
+    const patch: Partial<Commitment> = { status: newStatus };
+    if (newStatus === 'received' && !rows.find((r) => r.id === id)?.received_date) {
+      patch.received_date = format(new Date(), 'yyyy-MM-dd');
+    }
+    const { error: err } = await supabase
+      .from('funding_commitments')
+      .update(patch)
+      .eq('id', id);
+    setBusy(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    await load();
+  }
+
+  async function deleteRow(id: string) {
+    if (!window.confirm('Delete this tranche? This cannot be undone.')) return;
+    setBusy(true);
+    const { error: err } = await supabase
+      .from('funding_commitments')
+      .delete()
+      .eq('id', id);
+    setBusy(false);
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    await load();
+  }
+
+  const totals = rows.reduce(
+    (acc, r) => {
+      acc[r.status as keyof typeof acc] =
+        (acc[r.status as keyof typeof acc] ?? 0) + Number(r.amount_usd);
+      return acc;
+    },
+    { expected: 0, committed: 0, received: 0, spent: 0, cancelled: 0 } as Record<
+      'expected' | 'committed' | 'received' | 'spent' | 'cancelled',
+      number
+    >,
+  );
+
+  return (
+    <fieldset className="space-y-3 rounded-md border border-border-soft p-4">
+      <legend className="kicker text-accent">Funding commitments</legend>
+      <p className="text-[11.5px] leading-relaxed text-text-2">
+        Track each tranche: expected → committed → received → spent. The
+        partner card's money-flow strip reads from here.
+      </p>
+
+      {loading ? (
+        <p className="font-mono text-[11px] text-muted">Loading…</p>
+      ) : rows.length > 0 ? (
+        <>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <TotalChip label="Committed" value={totals.committed} tone="text-accent" />
+            <TotalChip label="Received" value={totals.received} tone="text-status-on-track" />
+            <TotalChip label="Spent" value={totals.spent} tone="text-status-done" />
+            <TotalChip label="Expected" value={totals.expected} tone="text-text-2" />
+          </div>
+          <ul className="space-y-1.5">
+            {rows.map((r) => (
+              <li key={r.id} className="grid grid-cols-[1fr_100px_120px_70px] items-center gap-2 rounded-md bg-surface-2 px-3 py-2">
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] font-bold text-text">{r.label}</p>
+                  {(r.committed_date || r.received_date) && (
+                    <p className="font-mono text-[10.5px] text-muted">
+                      {r.committed_date && `committed ${format(parseISO(r.committed_date), 'd MMM yyyy')}`}
+                      {r.committed_date && r.received_date && ' · '}
+                      {r.received_date && `received ${format(parseISO(r.received_date), 'd MMM yyyy')}`}
+                    </p>
+                  )}
+                </div>
+                <p className="font-mono text-[13px] font-bold tabular-nums text-text">
+                  {formatUsdShort(Number(r.amount_usd))}
+                </p>
+                <select
+                  value={r.status}
+                  onChange={(e) =>
+                    setRowStatus(r.id, e.target.value as (typeof COMMITMENT_STATUSES)[number])
+                  }
+                  disabled={busy}
+                  className="rounded-md border border-border bg-surface px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.08em] text-text-2"
+                >
+                  {COMMITMENT_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => deleteRow(r.id)}
+                  disabled={busy}
+                  className="kicker text-muted transition-colors hover:text-status-blocked"
+                >
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="font-mono text-[11px] text-muted">No tranches logged yet.</p>
+      )}
+
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1.5fr_120px_140px_140px_140px_auto]">
+        <input
+          type="text"
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          placeholder="Tranche label (e.g. Phase 2 grant)"
+          className={inputClass}
+        />
+        <input
+          type="number"
+          min="0"
+          step="any"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          placeholder="Amount USD"
+          className={inputClass}
+        />
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value as (typeof COMMITMENT_STATUSES)[number])}
+          className={inputClass}
+        >
+          {COMMITMENT_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        <input
+          type="date"
+          value={committedDate}
+          onChange={(e) => setCommittedDate(e.target.value)}
+          placeholder="Committed date"
+          className={inputClass}
+        />
+        <input
+          type="date"
+          value={receivedDate}
+          onChange={(e) => setReceivedDate(e.target.value)}
+          placeholder="Received date"
+          className={inputClass}
+        />
+        <Button type="button" onClick={add} disabled={busy}>
+          {busy ? 'Adding' : '+ Add'}
+        </Button>
+      </div>
+
+      {error && (
+        <p className="rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2 text-[12px] text-status-blocked">
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
+}
+
+function TotalChip({ label, value, tone }: { label: string; value: number; tone: string }) {
+  return (
+    <div className="rounded-md border border-border-soft bg-surface-2 px-3 py-2">
+      <p className="font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">{label}</p>
+      <p className={`text-[15px] font-bold tabular-nums ${tone}`}>{formatUsdShort(value)}</p>
+    </div>
+  );
+}
+
+function formatUsdShort(value: number): string {
+  if (!value) return '$0';
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
+  if (value >= 1_000) return `$${(value / 1_000).toFixed(0)}k`;
+  return `$${value.toFixed(0)}`;
 }
