@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { Role } from '../lib/auth';
 import { MoctiMark } from './MoctiMark';
 
-type ActiveNav = 'tracker' | 'advocacy' | 'admin' | 'account' | 'display';
+type ActiveNav = 'tracker' | 'advocacy' | 'calendar' | 'admin' | 'account' | 'display';
 
 interface NavSidebarProps {
   email: string;
@@ -77,6 +77,9 @@ export function NavSidebar({
         </NavItem>
         <NavItem href="/advocacy" active={active === 'advocacy'} icon={<AdvocacyIcon />}>
           Advocacy
+        </NavItem>
+        <NavItem href="/calendar" active={active === 'calendar'} icon={<CalendarIcon />}>
+          Calendar
         </NavItem>
         <NavItem href="/display" active={active === 'display'} icon={<DisplayIcon />}>
           Display
@@ -155,6 +158,7 @@ function TrackerIcon() {
 }
 
 function AdvocacyIcon() {
+  // Megaphone — advocacy / announcement.
   return (
     <svg
       width="18"
@@ -167,10 +171,8 @@ function AdvocacyIcon() {
       strokeLinejoin="round"
       aria-hidden
     >
-      <rect x="3" y="5" width="18" height="16" rx="2" />
-      <path d="M3 9h18" />
-      <path d="M8 3v4" />
-      <path d="M16 3v4" />
+      <path d="M3 11v2a1 1 0 0 0 1 1h2l8 5V5L6 10H4a1 1 0 0 0-1 1z" />
+      <path d="M18 8a4 4 0 0 1 0 8" />
     </svg>
   );
 }
@@ -190,6 +192,27 @@ function AdminIcon() {
     >
       <path d="M12 3 4 6v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V6l-8-3Z" />
       <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18" />
+      <path d="M8 3v4" />
+      <path d="M16 3v4" />
     </svg>
   );
 }
