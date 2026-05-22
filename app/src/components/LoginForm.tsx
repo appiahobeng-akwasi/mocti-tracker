@@ -1,13 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { signInWithMagicLink } from '../lib/auth';
+import { setRememberPreference, getRememberPreference } from '../lib/supabase';
 import { MoctiMark } from './MoctiMark';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
 export function LoginForm() {
   const [email, setEmail] = useState('');
+  const [remember, setRemember] = useState(false);
   const [status, setStatus] = useState<Status>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Hydrate the toggle from the persisted preference so a returning user
+  // sees their previous choice.
+  useEffect(() => {
+    setRemember(getRememberPreference());
+  }, []);
 
   // Surface ?error=... from the callback when sign-in fails.
   useEffect(() => {
@@ -23,6 +31,10 @@ export function LoginForm() {
     e.preventDefault();
     setStatus('sending');
     setErrorMessage(null);
+    // Persist the device preference BEFORE the magic-link request — by the
+    // time the user clicks the link, the storage adapter on the callback
+    // page reads this to decide where to put the session.
+    setRememberPreference(remember);
     const { error } = await signInWithMagicLink(email);
     if (error) {
       setStatus('error');
@@ -64,10 +76,28 @@ export function LoginForm() {
                   className="w-full rounded-md border border-border bg-surface px-4 py-3 font-mono text-sm text-text placeholder:text-dim transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15"
                 />
 
+                <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-md border border-border bg-surface px-3 py-3 transition-colors hover:border-accent/40">
+                  <input
+                    type="checkbox"
+                    checked={remember}
+                    onChange={(e) => setRemember(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded accent-accent"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-bold text-text">
+                      Keep me signed in on this device
+                    </span>
+                    <span className="mt-0.5 block text-[11.5px] leading-snug text-text-2">
+                      Leave unchecked on a shared or public computer. We'll sign
+                      you out when you close the tab.
+                    </span>
+                  </span>
+                </label>
+
                 <button
                   type="submit"
                   disabled={status === 'sending' || !email}
-                  className="mt-6 w-full rounded-md bg-accent px-4 py-3 font-semibold text-white shadow-sm shadow-accent/30 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mt-5 w-full rounded-md bg-accent px-4 py-3 font-semibold text-white shadow-sm shadow-accent/30 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {status === 'sending' ? 'Sending' : 'Send magic link'}
                 </button>
@@ -113,7 +143,8 @@ function SentState({ email, onReset }: { email: string; onReset: () => void }) {
       <h2 className="mb-3 text-[20px] font-bold text-text">Magic link sent</h2>
       <p className="mb-6 text-[13.5px] leading-relaxed text-text-2">
         Tap the link we sent to <strong className="font-mono text-text">{email}</strong>.
-        It signs you in for the next session and expires in an hour.
+        It signs you in once and expires in 10 minutes — request a new one
+        if it lapses.
       </p>
       <button
         type="button"
