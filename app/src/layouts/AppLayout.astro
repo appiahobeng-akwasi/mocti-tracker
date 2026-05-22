@@ -12,7 +12,18 @@ const { title = 'MOCTI Delivery Tracker' } = Astro.props;
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!--
+      Favicon: the MOCTI / Government of Sierra Leone seal, served at the
+      sizes browsers ask for. .ico for legacy browsers, PNGs for modern
+      ones, apple-touch-icon for iOS home-screen pins, larger sizes for
+      Android home-screen + the web manifest.
+    -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#1b2a4e" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
