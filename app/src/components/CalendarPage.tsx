@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import listPlugin from '@fullcalendar/list';
@@ -13,6 +13,11 @@ import {
   startOfMonth,
   endOfMonth,
   addMonths,
+  isPast,
+  isSameDay,
+  isToday,
+  isTomorrow,
+  isThisWeek,
 } from 'date-fns';
 import { PageShell } from './PageShell';
 import { supabase } from '../lib/supabase';
@@ -24,28 +29,27 @@ type RecognisedDay = Tables<'recognised_days'>;
 type PrincipalMoment = Tables<'principal_moments'>;
 
 /*
-  Unified delivery calendar at /calendar. Three views over the same dataset:
+  Unified delivery calendar at /calendar. Four views over the same dataset:
 
-    - Calendar  : FullCalendar dayGridMonth — minimal Google-style grid.
-    - List      : FullCalendar listMonth   — chronological list of events.
-    - Gantt     : Custom horizontal swim-lane timeline. One row per
-                  workstream (activities), plus rows for recognised days
-                  and principal moments. Spans ~6 months from today.
-
-  Pulls activities (workstreams.due_date), recognised days, and principal
-  moments. Clicking an event jumps to its detail page (or scrolls to the
-  workstream section on /tracker for activities).
+    - Calendar  : Google-style month grid. FullCalendar dayGridMonth with
+                  heavy CSS overrides to match the Google Calendar dark
+                  aesthetic — round event chips with a bullet dot, today
+                  circled, custom toolbar.
+    - List      : FullCalendar listMonth. Chronological agenda.
+    - Gantt     : Custom horizontal swim-lane timeline.
+    - Tasks     : Pending activities grouped by due-date bucket (overdue,
+                  today, this week, later). Read-only checklist view.
 */
 
-type ViewKey = 'calendar' | 'list' | 'gantt';
+type ViewKey = 'calendar' | 'list' | 'gantt' | 'tasks';
 
 const VIEW_BUTTONS: Array<{ key: ViewKey; label: string }> = [
   { key: 'calendar', label: 'Calendar' },
   { key: 'list', label: 'List' },
   { key: 'gantt', label: 'Gantt' },
+  { key: 'tasks', label: 'Tasks' },
 ];
 
-// Colours used in both FullCalendar and the Gantt swim lanes.
 const COLOURS = {
   activity_on_track: { bg: '#16a34a', text: '#ffffff' },
   activity_at_risk: { bg: '#f59e0b', text: '#ffffff' },
@@ -129,19 +133,14 @@ function CalendarContent() {
   }
 
   return (
-    <div className="px-4 py-8 sm:px-8">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mb-4 flex items-end justify-between gap-4">
         <div>
-          <p className="text-[14px] text-text-2">Calendar</p>
-          <h1 className="text-[34px] font-extrabold tracking-[-0.02em] text-text">
+          <p className="text-[13px] text-text-2">Calendar</p>
+          <h1 className="text-[28px] font-extrabold tracking-[-0.02em] text-text">
             Across the delivery
           </h1>
-          <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-text-2">
-            Activities, recognised days, and principal moments on a single timeline.
-            Click any event to jump to its detail page.
-          </p>
         </div>
-
         <div className="flex gap-1 rounded-md border border-border bg-surface p-1">
           {VIEW_BUTTONS.map((b) => (
             <button
@@ -160,26 +159,34 @@ function CalendarContent() {
         </div>
       </div>
 
-      <Legend />
-
       {!loaded ? (
-        <div className="card mt-4 h-[520px] animate-pulse" />
-      ) : view === 'calendar' || view === 'list' ? (
-        <FullCalendarPanel
-          fcView={view === 'calendar' ? 'dayGridMonth' : 'listMonth'}
+        <div className="card mt-2 h-[520px] animate-pulse" />
+      ) : view === 'calendar' ? (
+        <CalendarGridView
           pillars={pillars}
           activities={activities}
           days={days}
           moments={moments}
         />
-      ) : (
+      ) : view === 'list' ? (
+        <CalendarListView
+          pillars={pillars}
+          activities={activities}
+          days={days}
+          moments={moments}
+        />
+      ) : view === 'gantt' ? (
         <GanttPanel
           pillars={pillars}
           activities={activities}
           days={days}
           moments={moments}
         />
+      ) : (
+        <TasksView pillars={pillars} activities={activities} />
       )}
+
+      <Legend />
     </div>
   );
 }
@@ -194,11 +201,11 @@ function Legend() {
     { colour: COLOURS.moment.bg, label: 'Principal moment' },
   ];
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[10.5px] uppercase tracking-[0.06em] text-text-2">
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[10px] uppercase tracking-[0.06em] text-text-2">
       {items.map((i) => (
         <span key={i.label} className="flex items-center gap-1.5">
           <span
-            className="block h-2.5 w-2.5 rounded-full"
+            className="block h-2 w-2 rounded-full"
             style={{ background: i.colour }}
           />
           {i.label}
@@ -209,103 +216,342 @@ function Legend() {
 }
 
 // -----------------------------------------------------------------------------
-// FullCalendar (Calendar + List views)
+// Shared event builder
 // -----------------------------------------------------------------------------
 
-function FullCalendarPanel({
-  fcView,
-  pillars,
-  activities,
-  days,
-  moments,
-}: {
-  fcView: 'dayGridMonth' | 'listMonth';
+function buildEvents(
+  pillars: Pillar[],
+  activities: Activity[],
+  days: RecognisedDay[],
+  moments: PrincipalMoment[],
+): EventInput[] {
+  const pillarById = new Map(pillars.map((p) => [p.id, p]));
+
+  const activityEvents: EventInput[] = activities
+    .filter((a) => a.due_date)
+    .map((a) => {
+      const c = activityColour(a.status);
+      const pillar = pillarById.get(a.pillar_id);
+      return {
+        id: `activity:${a.id}`,
+        title: `${pillar?.num ?? ''} ${a.title}`.trim(),
+        start: a.due_date ?? undefined,
+        allDay: true,
+        backgroundColor: c.bg,
+        borderColor: c.bg,
+        textColor: c.text,
+        extendedProps: { kind: 'activity' as const, id: a.id },
+      };
+    });
+
+  const dayEvents: EventInput[] = days.map((d) => ({
+    id: `day:${d.id}`,
+    title: d.name,
+    start: d.date,
+    allDay: true,
+    backgroundColor: COLOURS.day.bg,
+    borderColor: COLOURS.day.bg,
+    textColor: COLOURS.day.text,
+    extendedProps: { kind: 'day' as const, id: d.id },
+  }));
+
+  const momentEvents: EventInput[] = moments.map((m) => ({
+    id: `moment:${m.id}`,
+    title: `${m.principal} · ${m.event_name}`,
+    start: m.date,
+    end: m.end_date
+      ? format(addDays(parseISO(m.end_date), 1), 'yyyy-MM-dd')
+      : undefined,
+    allDay: true,
+    backgroundColor: COLOURS.moment.bg,
+    borderColor: COLOURS.moment.bg,
+    textColor: COLOURS.moment.text,
+    extendedProps: { kind: 'moment' as const, id: m.id },
+  }));
+
+  return [...activityEvents, ...dayEvents, ...momentEvents];
+}
+
+function handleEventClick(arg: EventClickArg) {
+  const kind = arg.event.extendedProps.kind as 'activity' | 'day' | 'moment';
+  const id = arg.event.extendedProps.id as string;
+  arg.jsEvent.preventDefault();
+  if (kind === 'activity') {
+    window.location.href = `/tracker#pillars`;
+  } else if (kind === 'day') {
+    window.location.href = `/advocacy/day?id=${encodeURIComponent(id)}`;
+  } else {
+    window.location.href = `/advocacy/moment?id=${encodeURIComponent(id)}`;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Calendar grid view (Google Calendar style)
+// -----------------------------------------------------------------------------
+
+function CalendarGridView(props: {
   pillars: Pillar[];
   activities: Activity[];
   days: RecognisedDay[];
   moments: PrincipalMoment[];
 }) {
-  const pillarById = useMemo(() => new Map(pillars.map((p) => [p.id, p])), [pillars]);
+  const events = useMemo(
+    () => buildEvents(props.pillars, props.activities, props.days, props.moments),
+    [props.pillars, props.activities, props.days, props.moments],
+  );
 
-  const events = useMemo<EventInput[]>(() => {
-    const activityEvents: EventInput[] = activities
-      .filter((a) => a.due_date)
-      .map((a) => {
-        const c = activityColour(a.status);
-        const pillar = pillarById.get(a.pillar_id);
-        return {
-          id: `activity:${a.id}`,
-          title: `${pillar?.num ?? ''} ${a.title}`.trim(),
-          start: a.due_date ?? undefined,
-          allDay: true,
-          backgroundColor: c.bg,
-          borderColor: c.bg,
-          textColor: c.text,
-          extendedProps: { kind: 'activity' as const, id: a.id },
-        };
-      });
+  const ref = useRef<FullCalendar | null>(null);
+  const [title, setTitle] = useState('');
 
-    const dayEvents: EventInput[] = days.map((d) => ({
-      id: `day:${d.id}`,
-      title: `🗓️ ${d.name}`,
-      start: d.date,
-      allDay: true,
-      backgroundColor: COLOURS.day.bg,
-      borderColor: COLOURS.day.bg,
-      textColor: COLOURS.day.text,
-      extendedProps: { kind: 'day' as const, id: d.id },
-    }));
-
-    const momentEvents: EventInput[] = moments.map((m) => ({
-      id: `moment:${m.id}`,
-      title: `🎤 ${m.principal} · ${m.event_name}`,
-      start: m.date,
-      end: m.end_date
-        ? format(addDays(parseISO(m.end_date), 1), 'yyyy-MM-dd')
-        : undefined,
-      allDay: true,
-      backgroundColor: COLOURS.moment.bg,
-      borderColor: COLOURS.moment.bg,
-      textColor: COLOURS.moment.text,
-      extendedProps: { kind: 'moment' as const, id: m.id },
-    }));
-
-    return [...activityEvents, ...dayEvents, ...momentEvents];
-  }, [activities, days, moments, pillarById]);
-
-  function handleEventClick(arg: EventClickArg) {
-    const kind = arg.event.extendedProps.kind as 'activity' | 'day' | 'moment';
-    const id = arg.event.extendedProps.id as string;
-    arg.jsEvent.preventDefault();
-    if (kind === 'activity') {
-      // Activities don't have a detail page; jump to the workstreams section.
-      window.location.href = `/tracker#pillars`;
-    } else if (kind === 'day') {
-      window.location.href = `/advocacy/day?id=${encodeURIComponent(id)}`;
-    } else {
-      window.location.href = `/advocacy/moment?id=${encodeURIComponent(id)}`;
-    }
+  // Update the title from the FullCalendar API after each nav.
+  function refreshTitle() {
+    const api = ref.current?.getApi();
+    if (api) setTitle(api.view.title);
   }
 
+  useEffect(() => {
+    const id = window.setTimeout(refreshTitle, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
   return (
-    <div className="card overflow-hidden p-4">
+    <div className="fc-google card overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              ref.current?.getApi().today();
+              refreshTitle();
+            }}
+            className="rounded-full border border-border bg-surface px-4 py-1.5 text-[12.5px] font-semibold text-text transition-colors hover:bg-surface-2"
+          >
+            Today
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              ref.current?.getApi().prev();
+              refreshTitle();
+            }}
+            aria-label="Previous month"
+            className="ml-2 flex h-8 w-8 items-center justify-center rounded-full text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              ref.current?.getApi().next();
+              refreshTitle();
+            }}
+            aria-label="Next month"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+          <p className="ml-3 text-[18px] font-bold text-text">{title}</p>
+        </div>
+      </div>
+
+      <div className="bg-surface">
+        <FullCalendar
+          ref={ref}
+          plugins={[dayGridPlugin, interactionPlugin]}
+          initialView="dayGridMonth"
+          headerToolbar={false}
+          events={events}
+          eventClick={handleEventClick}
+          datesSet={refreshTitle}
+          height="auto"
+          firstDay={1}
+          fixedWeekCount={true}
+          showNonCurrentDates={true}
+          dayMaxEventRows={4}
+          eventDisplay="block"
+          displayEventTime={false}
+          dayHeaderFormat={{ weekday: 'short' }}
+        />
+      </div>
+
+      {/* Google-Calendar-flavoured styling. Scoped to .fc-google. */}
+      <style>{`
+        .fc-google .fc {
+          font-family: var(--font-sans);
+          --fc-border-color: var(--color-border);
+          --fc-today-bg-color: transparent;
+          --fc-page-bg-color: var(--color-surface);
+          --fc-neutral-bg-color: var(--color-surface);
+          --fc-list-event-hover-bg-color: var(--color-surface-2);
+          color: var(--color-text);
+          background: var(--color-surface);
+        }
+
+        /* Column headers: SUN MON TUE…  */
+        .fc-google .fc-col-header-cell {
+          background: var(--color-surface);
+          border-color: var(--color-border);
+        }
+        .fc-google .fc-col-header-cell-cushion {
+          padding: 8px 6px;
+          font-family: var(--font-mono);
+          font-size: 10.5px;
+          letter-spacing: 0.12em;
+          text-transform: uppercase;
+          color: var(--color-text-2);
+          text-decoration: none;
+        }
+
+        /* Day cells */
+        .fc-google .fc-daygrid-day {
+          background: var(--color-surface);
+          border-color: var(--color-border);
+        }
+        .fc-google .fc-day-other .fc-daygrid-day-top {
+          opacity: 0.4;
+        }
+        .fc-google .fc-daygrid-day-top {
+          padding: 4px 8px;
+          flex-direction: row;
+        }
+        .fc-google .fc-daygrid-day-number {
+          color: var(--color-text);
+          font-size: 12.5px;
+          font-weight: 500;
+          padding: 4px 6px;
+          text-decoration: none;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-width: 26px;
+          height: 26px;
+          border-radius: 9999px;
+        }
+
+        /* Today: filled blue circle around the date number. */
+        .fc-google .fc-day-today .fc-daygrid-day-number {
+          background: var(--color-accent);
+          color: #fff;
+          font-weight: 600;
+        }
+
+        /* Events */
+        .fc-google .fc-event {
+          border: 0;
+          border-radius: 6px;
+          padding: 2px 6px;
+          margin: 1px 4px;
+          font-size: 11.5px;
+          font-weight: 500;
+          line-height: 1.35;
+          cursor: pointer;
+          opacity: 0.96;
+        }
+        .fc-google .fc-event:hover { opacity: 1; }
+        .fc-google .fc-event-title {
+          font-weight: 500;
+          padding: 0;
+        }
+
+        /* "More" link */
+        .fc-google .fc-daygrid-more-link {
+          color: var(--color-text-2);
+          font-family: var(--font-mono);
+          font-size: 10.5px;
+          letter-spacing: 0.04em;
+          text-transform: lowercase;
+          padding: 2px 6px;
+        }
+        .fc-google .fc-daygrid-more-link:hover { color: var(--color-accent); }
+
+        /* List view */
+        .fc-google .fc-list {
+          border-color: var(--color-border);
+        }
+        .fc-google .fc-list-day-cushion {
+          background: var(--color-surface-2) !important;
+          font-family: var(--font-mono);
+          font-size: 11px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--color-text-2);
+        }
+        .fc-google .fc-list-event:hover td {
+          background: var(--color-surface-2);
+        }
+        .fc-google .fc-list-event-dot {
+          border-color: currentColor;
+        }
+
+        /* Dark mode tweaks — our surface tokens already flip, but cell
+           backgrounds in FullCalendar need a nudge. */
+        :where(.dark) .fc-google .fc-day-other {
+          background: rgba(255,255,255,0.02);
+        }
+      `}</style>
+    </div>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// List view (Google-style agenda)
+// -----------------------------------------------------------------------------
+
+function CalendarListView(props: {
+  pillars: Pillar[];
+  activities: Activity[];
+  days: RecognisedDay[];
+  moments: PrincipalMoment[];
+}) {
+  const events = useMemo(
+    () => buildEvents(props.pillars, props.activities, props.days, props.moments),
+    [props.pillars, props.activities, props.days, props.moments],
+  );
+
+  return (
+    <div className="fc-google card overflow-hidden bg-surface">
       <FullCalendar
-        plugins={[dayGridPlugin, listPlugin, interactionPlugin]}
-        initialView={fcView}
-        headerToolbar={{
-          left: 'prev,next today',
-          center: 'title',
-          right: '',
-        }}
+        plugins={[listPlugin, interactionPlugin]}
+        initialView="listMonth"
+        headerToolbar={{ left: 'prev,next today', center: 'title', right: '' }}
         events={events}
         eventClick={handleEventClick}
         height="auto"
-        firstDay={1}
-        nowIndicator
-        eventDisplay="block"
         displayEventTime={false}
-        dayMaxEventRows={4}
       />
+
+      <style>{`
+        .fc-google .fc-toolbar { padding: 12px 16px; }
+        .fc-google .fc-toolbar-title {
+          font-size: 18px;
+          font-weight: 700;
+          color: var(--color-text);
+        }
+        .fc-google .fc-button {
+          background: var(--color-surface);
+          color: var(--color-text);
+          border: 1px solid var(--color-border);
+          border-radius: 9999px;
+          padding: 4px 12px;
+          font-size: 12.5px;
+          font-weight: 500;
+          box-shadow: none;
+          text-transform: capitalize;
+        }
+        .fc-google .fc-button:hover {
+          background: var(--color-surface-2);
+        }
+        .fc-google .fc-button-primary:not(:disabled).fc-button-active,
+        .fc-google .fc-button-primary:not(:disabled):active {
+          background: var(--color-accent);
+          color: #fff;
+          border-color: var(--color-accent);
+        }
+      `}</style>
     </div>
   );
 }
@@ -343,18 +589,14 @@ function GanttPanel({
   const rangeEnd = endOfMonth(addMonths(rangeStart, GANTT_MONTHS - 1));
   const totalDays = differenceInCalendarDays(rangeEnd, rangeStart) + 1;
 
-  // Month columns header
   const months = useMemo(() => {
-    const out: Array<{ label: string; offset: number; widthPct: number }> = [];
+    const out: Array<{ label: string; widthPct: number }> = [];
     let cursor = rangeStart;
     while (cursor <= rangeEnd) {
-      const monthStart = cursor;
       const monthEnd = endOfMonth(cursor);
-      const offset = differenceInCalendarDays(monthStart, rangeStart);
-      const span = differenceInCalendarDays(monthEnd, monthStart) + 1;
+      const span = differenceInCalendarDays(monthEnd, cursor) + 1;
       out.push({
-        label: format(monthStart, 'MMM yyyy'),
-        offset,
+        label: format(cursor, 'MMM yyyy'),
         widthPct: (span / totalDays) * 100,
       });
       cursor = addMonths(cursor, 1);
@@ -362,8 +604,6 @@ function GanttPanel({
     return out;
   }, [rangeStart, rangeEnd, totalDays]);
 
-  // Pillar rows + the two cross-cutting rows. We always render all six;
-  // empty ones show "Nothing scheduled".
   const rows = useMemo(() => {
     const pillarRows = pillars.map((p) => {
       const events: GanttEvent[] = activities
@@ -429,8 +669,7 @@ function GanttPanel({
     <div className="card overflow-hidden">
       <div className="overflow-x-auto">
         <div className="min-w-[1100px]">
-          {/* Month strip */}
-          <div className="relative grid grid-cols-[200px_1fr] border-b border-border bg-surface-2">
+          <div className="grid grid-cols-[200px_1fr] border-b border-border bg-surface-2">
             <div className="px-4 py-3 font-mono text-[10.5px] uppercase tracking-[0.1em] text-text-2">
               Lane
             </div>
@@ -449,12 +688,11 @@ function GanttPanel({
             </div>
           </div>
 
-          {/* Lanes */}
           {rows.map((row, rowIdx) => {
             const lanesByEvent = layoutLanes(row.events);
             const laneCount = Math.max(1, lanesByEvent.maxLane + 1);
-            const laneHeight = 28;
-            const padY = 12;
+            const laneHeight = 26;
+            const padY = 10;
             const rowHeight = laneCount * laneHeight + padY * 2;
             return (
               <div
@@ -465,7 +703,6 @@ function GanttPanel({
                   {row.label}
                 </div>
                 <div className="relative" style={{ height: rowHeight }}>
-                  {/* Today indicator */}
                   {todayPct >= 0 && todayPct <= 100 && (
                     <div
                       aria-hidden
@@ -483,13 +720,13 @@ function GanttPanel({
                       const left = offsetPct(ev.startDate);
                       const width = widthPct(ev.startDate, ev.endDate);
                       const top = padY + lane * laneHeight;
-                      if (left >= 100) return null; // beyond range
+                      if (left >= 100) return null;
                       return (
                         <a
                           key={ev.id}
                           href={ev.href}
                           title={`${ev.title} — ${ev.hint}`}
-                          className="absolute flex items-center overflow-hidden rounded-sm px-2 text-[11.5px] font-bold text-white shadow-sm transition-opacity hover:opacity-90"
+                          className="absolute flex items-center overflow-hidden rounded-sm px-2 text-[11px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
                           style={{
                             left: `${left}%`,
                             width: `max(36px, ${width}%)`,
@@ -513,17 +750,12 @@ function GanttPanel({
         </div>
       </div>
       <p className="border-t border-border bg-surface-2 px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.08em] text-text-2">
-        ← Today is the vertical accent line · scroll horizontally if needed
+        Today is the vertical accent line · scroll horizontally if needed
       </p>
     </div>
   );
 }
 
-/*
-  Pack events into vertical lanes so overlapping bars don't sit on top of each
-  other. Greedy left-to-right: each event takes the first lane whose previous
-  occupant has ended.
-*/
 function layoutLanes(events: GanttEvent[]): {
   assignment: Map<string, number>;
   maxLane: number;
@@ -531,7 +763,7 @@ function layoutLanes(events: GanttEvent[]): {
   const sorted = [...events].sort(
     (a, b) => a.startDate.getTime() - b.startDate.getTime(),
   );
-  const laneEnds: number[] = []; // unix ms of the rightmost occupied position per lane
+  const laneEnds: number[] = [];
   const assignment = new Map<string, number>();
   for (const ev of sorted) {
     const startMs = ev.startDate.getTime();
@@ -551,4 +783,202 @@ function layoutLanes(events: GanttEvent[]): {
     }
   }
   return { assignment, maxLane: Math.max(0, laneEnds.length - 1) };
+}
+
+// -----------------------------------------------------------------------------
+// Tasks view (Google Tasks-style checklist)
+// -----------------------------------------------------------------------------
+
+interface TaskGroup {
+  key: string;
+  label: string;
+  tone: 'overdue' | 'today' | 'tomorrow' | 'week' | 'later' | 'undated';
+  tasks: TaskRow[];
+}
+
+interface TaskRow {
+  id: string;
+  title: string;
+  due: Date | null;
+  owner: string;
+  pillarLabel: string;
+  status: string;
+  href: string;
+}
+
+function bucketise(activities: Activity[], pillars: Pillar[]): TaskGroup[] {
+  const today = startOfDay(new Date());
+  const pillarById = new Map(pillars.map((p) => [p.id, p]));
+
+  const groups: Record<string, TaskGroup> = {
+    overdue: { key: 'overdue', label: 'Overdue', tone: 'overdue', tasks: [] },
+    today: { key: 'today', label: 'Today', tone: 'today', tasks: [] },
+    tomorrow: { key: 'tomorrow', label: 'Tomorrow', tone: 'tomorrow', tasks: [] },
+    week: { key: 'week', label: 'This week', tone: 'week', tasks: [] },
+    later: { key: 'later', label: 'Later', tone: 'later', tasks: [] },
+    undated: { key: 'undated', label: 'Undated', tone: 'undated', tasks: [] },
+  };
+
+  for (const a of activities) {
+    if (a.status === 'done') continue;
+    const due = a.due_date ? parseISO(a.due_date) : null;
+    const pillar = pillarById.get(a.pillar_id);
+    const row: TaskRow = {
+      id: a.id,
+      title: a.title,
+      due,
+      owner: a.owner ?? 'TBC',
+      pillarLabel: pillar ? `${pillar.num} · ${pillar.name}` : a.pillar_id,
+      status: a.status,
+      href: '/tracker#pillars',
+    };
+
+    if (!due) {
+      groups.undated.tasks.push(row);
+    } else if (isPast(due) && !isSameDay(due, today)) {
+      groups.overdue.tasks.push(row);
+    } else if (isToday(due)) {
+      groups.today.tasks.push(row);
+    } else if (isTomorrow(due)) {
+      groups.tomorrow.tasks.push(row);
+    } else if (isThisWeek(due, { weekStartsOn: 1 })) {
+      groups.week.tasks.push(row);
+    } else {
+      groups.later.tasks.push(row);
+    }
+  }
+
+  // Order tasks within each bucket by due date asc.
+  for (const g of Object.values(groups)) {
+    g.tasks.sort((a, b) => {
+      if (!a.due && !b.due) return 0;
+      if (!a.due) return 1;
+      if (!b.due) return -1;
+      return a.due.getTime() - b.due.getTime();
+    });
+  }
+
+  return [
+    groups.overdue,
+    groups.today,
+    groups.tomorrow,
+    groups.week,
+    groups.later,
+    groups.undated,
+  ].filter((g) => g.tasks.length > 0);
+}
+
+function TasksView({
+  pillars,
+  activities,
+}: {
+  pillars: Pillar[];
+  activities: Activity[];
+}) {
+  const groups = useMemo(() => bucketise(activities, pillars), [activities, pillars]);
+  const totalPending = useMemo(
+    () => activities.filter((a) => a.status !== 'done').length,
+    [activities],
+  );
+
+  if (groups.length === 0) {
+    return (
+      <div className="card flex h-[280px] flex-col items-center justify-center px-8 text-center">
+        <p className="kicker mb-2 text-status-on-track">All clear</p>
+        <p className="text-[14px] text-text-2">
+          No pending activities. Good time to plan the next one.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="card overflow-hidden">
+      <div className="flex items-center justify-between border-b border-border bg-surface-2 px-5 py-3">
+        <p className="kicker">My tasks</p>
+        <span className="font-mono text-[11px] text-text-2">
+          {totalPending} pending
+        </span>
+      </div>
+
+      <div className="divide-y divide-border-soft">
+        {groups.map((g) => (
+          <TaskGroupBlock key={g.key} group={g} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TaskGroupBlock({ group }: { group: TaskGroup }) {
+  const toneClass = {
+    overdue: 'text-status-blocked',
+    today: 'text-accent',
+    tomorrow: 'text-status-at-risk',
+    week: 'text-text',
+    later: 'text-text-2',
+    undated: 'text-muted',
+  }[group.tone];
+
+  return (
+    <div>
+      <div className="flex items-center justify-between px-5 py-3">
+        <p className={`font-mono text-[10.5px] uppercase tracking-[0.12em] ${toneClass}`}>
+          {group.label}
+        </p>
+        <span className="font-mono text-[10.5px] text-muted">
+          {group.tasks.length}
+        </span>
+      </div>
+      <ul className="px-2 pb-2">
+        {group.tasks.map((t) => (
+          <li key={t.id}>
+            <a
+              href={t.href}
+              className="flex items-start gap-3 rounded-md px-3 py-2.5 transition-colors hover:bg-surface-2"
+            >
+              <span
+                className="mt-1 block h-4 w-4 shrink-0 rounded-full border-2 border-border"
+                aria-hidden
+              />
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-bold text-text leading-snug">
+                  {t.title}
+                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[10.5px] text-text-2">
+                  <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 uppercase tracking-[0.06em]">
+                    {t.pillarLabel}
+                  </span>
+                  <StatusChip status={t.status} />
+                  <span>{t.owner}</span>
+                  {t.due && (
+                    <span className={group.tone === 'overdue' ? 'text-status-blocked' : ''}>
+                      · due {format(t.due, 'EEE d MMM')}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function StatusChip({ status }: { status: string }) {
+  const map: Record<string, { label: string; cls: string }> = {
+    on_track: { label: 'on track', cls: 'bg-status-on-track/15 text-status-on-track' },
+    at_risk: { label: 'at risk', cls: 'bg-status-at-risk/15 text-status-at-risk' },
+    blocked: { label: 'blocked', cls: 'bg-status-blocked/15 text-status-blocked' },
+    done: { label: 'done', cls: 'bg-status-done/15 text-status-done' },
+  };
+  const m = map[status] ?? { label: status, cls: 'bg-surface-3 text-text-2' };
+  return (
+    <span
+      className={`rounded-full px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.1em] ${m.cls}`}
+    >
+      {m.label}
+    </span>
+  );
 }
