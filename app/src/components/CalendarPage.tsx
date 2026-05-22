@@ -97,6 +97,7 @@ function CalendarContent() {
   const [partners, setPartners] = useState<Partner[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [search, setSearch] = useState('');
 
   const load = useCallback(async () => {
     const [pillarsR, activitiesR, daysR, momentsR, cyclesR, partnersR] = await Promise.all([
@@ -135,6 +136,68 @@ function CalendarContent() {
     load();
   }, [load]);
 
+  // Free-text search across all event types. Matches title, owner/principal,
+  // notes, partner name, etc. Empty query returns the dataset unchanged.
+  const q = search.trim().toLowerCase();
+  const pillarById = useMemo(() => new Map(pillars.map((p) => [p.id, p])), [pillars]);
+  const partnerById = useMemo(() => new Map(partners.map((p) => [p.id, p])), [partners]);
+
+  const filteredActivities = useMemo(() => {
+    if (!q) return activities;
+    return activities.filter((a) => {
+      const pillar = pillarById.get(a.pillar_id);
+      return (
+        a.title.toLowerCase().includes(q) ||
+        (a.owner ?? '').toLowerCase().includes(q) ||
+        (a.note ?? '').toLowerCase().includes(q) ||
+        (a.track_or_theme ?? '').toLowerCase().includes(q) ||
+        (pillar?.name ?? '').toLowerCase().includes(q) ||
+        (pillar?.num ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [q, activities, pillarById]);
+
+  const filteredDays = useMemo(() => {
+    if (!q) return days;
+    return days.filter(
+      (d) =>
+        d.name.toLowerCase().includes(q) ||
+        (d.why_it_matters ?? '').toLowerCase().includes(q) ||
+        (d.messaging_angle ?? '').toLowerCase().includes(q) ||
+        (d.notes ?? '').toLowerCase().includes(q) ||
+        (d.owner ?? '').toLowerCase().includes(q),
+    );
+  }, [q, days]);
+
+  const filteredMoments = useMemo(() => {
+    if (!q) return moments;
+    return moments.filter(
+      (m) =>
+        m.principal.toLowerCase().includes(q) ||
+        m.event_name.toLowerCase().includes(q) ||
+        (m.location ?? '').toLowerCase().includes(q) ||
+        (m.notes ?? '').toLowerCase().includes(q),
+    );
+  }, [q, moments]);
+
+  const filteredCycles = useMemo(() => {
+    if (!q) return cycles;
+    return cycles.filter((c) => {
+      const partner = c.partner_id ? partnerById.get(c.partner_id) : null;
+      return (
+        c.name.toLowerCase().includes(q) ||
+        (c.notes ?? '').toLowerCase().includes(q) ||
+        (partner?.name ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [q, cycles, partnerById]);
+
+  const totalMatches =
+    filteredActivities.length +
+    filteredDays.length +
+    filteredMoments.length +
+    filteredCycles.length;
+
   if (error) {
     return (
       <div className="px-8 py-8">
@@ -147,63 +210,150 @@ function CalendarContent() {
 
   return (
     <div className="px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mb-4 flex items-end justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[13px] text-text-2">Calendar</p>
           <h1 className="text-[28px] font-extrabold tracking-[-0.02em] text-text">
             Across the delivery
           </h1>
         </div>
-        <div className="flex gap-1 rounded-md border border-border bg-surface p-1">
-          {VIEW_BUTTONS.map((b) => (
-            <button
-              key={b.key}
-              type="button"
-              onClick={() => setView(b.key)}
-              className={`rounded px-3 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] transition-colors ${
-                view === b.key
-                  ? 'bg-accent text-white shadow-sm'
-                  : 'text-text-2 hover:bg-surface-2 hover:text-text'
-              }`}
-            >
-              {b.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-3">
+          <SearchInput value={search} onChange={setSearch} />
+          <div className="flex gap-1 rounded-md border border-border bg-surface p-1">
+            {VIEW_BUTTONS.map((b) => (
+              <button
+                key={b.key}
+                type="button"
+                onClick={() => setView(b.key)}
+                className={`rounded px-3 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] transition-colors ${
+                  view === b.key
+                    ? 'bg-accent text-white shadow-sm'
+                    : 'text-text-2 hover:bg-surface-2 hover:text-text'
+                }`}
+              >
+                {b.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
+
+      {q && (
+        <p className="mb-3 font-mono text-[11px] text-text-2">
+          {totalMatches === 0
+            ? 'No matches for '
+            : `${totalMatches} match${totalMatches === 1 ? '' : 'es'} for `}
+          <span className="text-accent">"{search.trim()}"</span>
+          {totalMatches === 0 && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="ml-3 underline transition-colors hover:text-accent"
+            >
+              Clear
+            </button>
+          )}
+        </p>
+      )}
 
       {!loaded ? (
         <div className="card mt-2 h-[520px] animate-pulse" />
       ) : view === 'calendar' ? (
         <CalendarGridView
           pillars={pillars}
-          activities={activities}
-          days={days}
-          moments={moments}
-          cycles={cycles}
+          activities={filteredActivities}
+          days={filteredDays}
+          moments={filteredMoments}
+          cycles={filteredCycles}
           partners={partners}
         />
       ) : view === 'list' ? (
         <CalendarListView
           pillars={pillars}
-          activities={activities}
-          days={days}
-          moments={moments}
-          cycles={cycles}
+          activities={filteredActivities}
+          days={filteredDays}
+          moments={filteredMoments}
+          cycles={filteredCycles}
           partners={partners}
         />
       ) : view === 'gantt' ? (
         <GanttPanel
           pillars={pillars}
-          activities={activities}
-          days={days}
-          moments={moments}
+          activities={filteredActivities}
+          days={filteredDays}
+          moments={filteredMoments}
         />
       ) : (
-        <TasksView pillars={pillars} activities={activities} />
+        <TasksView pillars={pillars} activities={filteredActivities} />
       )}
 
       <Legend />
+    </div>
+  );
+}
+
+/*
+  Free-text search input. Lives next to the view toggle in the header.
+  Filters every entity type (activities, recognised days, principal moments,
+  grant cycles) by title / owner / notes / partner name. Empty query is a
+  no-op — the calendar shows everything.
+*/
+function SearchInput({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+      </span>
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Search activities, partners, days…"
+        aria-label="Search calendar"
+        className="h-[34px] w-full min-w-[220px] rounded-md border border-border bg-surface pl-8 pr-8 text-[12.5px] text-text placeholder:text-muted focus:border-accent focus:outline-none sm:w-[280px]"
+      />
+      {value && (
+        <button
+          type="button"
+          onClick={() => onChange('')}
+          aria-label="Clear search"
+          className="absolute right-1.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      )}
     </div>
   );
 }
