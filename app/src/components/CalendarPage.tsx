@@ -391,19 +391,27 @@ function CalendarGridView(props: {
           background: var(--color-surface);
         }
 
-        /* Column headers: SUN MON TUE…  */
+        /* Column headers: MON TUE WED…
+           Distinct strip above the date grid. In dark mode the default
+           text-2 fades too far against the canvas; bump to text + slightly
+           heavier weight so the labels read as a clear table header. */
+        .fc-google .fc-col-header {
+          background: var(--color-surface-2);
+        }
         .fc-google .fc-col-header-cell {
-          background: var(--color-surface);
+          background: var(--color-surface-2);
           border-color: var(--color-border);
         }
         .fc-google .fc-col-header-cell-cushion {
-          padding: 8px 6px;
+          padding: 10px 6px;
           font-family: var(--font-mono);
-          font-size: 10.5px;
-          letter-spacing: 0.12em;
+          font-size: 11px;
+          font-weight: 600;
+          letter-spacing: 0.14em;
           text-transform: uppercase;
-          color: var(--color-text-2);
+          color: var(--color-text);
           text-decoration: none;
+          opacity: 0.9;
         }
 
         /* Day cells */
