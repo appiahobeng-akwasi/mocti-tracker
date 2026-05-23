@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { signInWithMagicLink } from '../lib/auth';
+import { signInWithMagicLink, signInWithGoogle } from '../lib/auth';
 import { setRememberPreference, getRememberPreference } from '../lib/supabase';
 import { MoctiMark } from './MoctiMark';
 
@@ -10,6 +10,7 @@ export function LoginForm() {
   const [remember, setRemember] = useState(false);
   const [status, setStatus] = useState<Status>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   // Hydrate the toggle from the persisted preference so a returning user
   // sees their previous choice.
@@ -44,6 +45,22 @@ export function LoginForm() {
     }
   }
 
+  async function handleGoogle() {
+    setGoogleBusy(true);
+    setErrorMessage(null);
+    // Same remember-me persistence — the storage adapter reads it on
+    // the callback page regardless of which provider got us there.
+    setRememberPreference(remember);
+    const { error } = await signInWithGoogle();
+    if (error) {
+      setGoogleBusy(false);
+      setStatus('error');
+      setErrorMessage(error.message);
+    }
+    // On success Supabase redirects to Google — no need to clear busy
+    // state; the page is about to unload.
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-sidebar px-6 py-16">
       <div className="w-full max-w-md">
@@ -60,6 +77,22 @@ export function LoginForm() {
               <h2 className="mb-8 text-center text-[20px] font-bold text-text">
                 Welcome back
               </h2>
+
+              <button
+                type="button"
+                onClick={handleGoogle}
+                disabled={googleBusy || status === 'sending'}
+                className="mb-6 flex w-full items-center justify-center gap-2.5 rounded-md border border-border bg-surface px-4 py-3 text-[14px] font-semibold text-text transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <GoogleLogo />
+                {googleBusy ? 'Redirecting to Google…' : 'Continue with Google'}
+              </button>
+
+              <div className="mb-6 flex items-center gap-3 text-text-2">
+                <span className="h-px flex-1 bg-border" />
+                <span className="kicker">or magic link</span>
+                <span className="h-px flex-1 bg-border" />
+              </div>
 
               <form onSubmit={handleSubmit}>
                 <label htmlFor="email" className="kicker mb-2 block">
@@ -154,5 +187,33 @@ function SentState({ email, onReset }: { email: string; onReset: () => void }) {
         Use a different email
       </button>
     </div>
+  );
+}
+
+/*
+  Google "G" mark — Google's brand guidelines require the 4-colour logo
+  exactly when used as a sign-in affordance. SVG inlined to avoid an
+  external asset round-trip on the login page.
+*/
+function GoogleLogo() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
+      <path
+        fill="#4285F4"
+        d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 0 1-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.616z"
+      />
+      <path
+        fill="#34A853"
+        d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 0 0 9 18z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M3.964 10.707A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.707V4.96H.957A8.996 8.996 0 0 0 0 9c0 1.452.348 2.827.957 4.04l3.007-2.333z"
+      />
+      <path
+        fill="#EA4335"
+        d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"
+      />
+    </svg>
   );
 }

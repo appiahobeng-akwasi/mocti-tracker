@@ -17,6 +17,36 @@ export async function signInWithMagicLink(email: string) {
   });
 }
 
+/*
+  Google OAuth sign in. Supabase redirects the user to Google's consent
+  screen, then back to /auth/callback with the session in the URL fragment.
+  The callback page's SIGNED_IN handler picks it up and redirects to
+  /tracker — same path as magic-link.
+
+  The Google provider must be enabled in the Supabase Auth dashboard with
+  a Client ID + Secret from Google Cloud Console. Sign-in is gated to the
+  whitelist (allowed_emails) via the handle_new_user trigger — a Google
+  user whose email isn't on the whitelist gets a profile-less session and
+  AuthGate denies them.
+*/
+export async function signInWithGoogle() {
+  return supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: `${window.location.origin}/auth/callback`,
+      // Ask for openid + email + profile (the defaults) explicitly so the
+      // consent screen lists them. Later we'll widen this with Drive scopes
+      // when we wire the folder auto-create flow.
+      scopes: 'openid email profile',
+      queryParams: {
+        // Force account chooser so users on shared machines aren't
+        // silently signed in with the wrong Google account.
+        prompt: 'select_account',
+      },
+    },
+  });
+}
+
 export async function signOut(): Promise<void> {
   await supabase.auth.signOut();
   window.location.href = '/login';
