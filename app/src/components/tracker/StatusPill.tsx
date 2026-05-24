@@ -74,8 +74,9 @@ export function PipelineStatusPill({ status }: { status: string }) {
   Gradient progress bar for pipeline rows. Stages: Mapped -> Engaged ->
   Pitched -> Committed -> Active. Fill width = stageIndex / (n - 1), so
   Mapped shows a small lead-in, Active fills the whole track. The fill
-  itself is a left-to-right gradient from a lighter blue into the brand
-  accent so longer bars read as "more progress".
+  itself is a left-to-right green gradient — lighter on the left,
+  deeper on the right — so longer bars read as "more progress" and the
+  colour leans into the "active engagement" semantics.
 */
 export const STAGES = ['Mapped', 'Engaged', 'Pitched', 'Committed', 'Active'] as const;
 export type Stage = (typeof STAGES)[number];
@@ -96,7 +97,7 @@ export function StageProgress({ stage }: StageProgressProps) {
           className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-300"
           style={{
             width: `${fillPct}%`,
-            background: 'linear-gradient(90deg, #93c5fd 0%, #3b82f6 55%, #1d4ed8 100%)',
+            background: 'linear-gradient(90deg, #86efac 0%, #22c55e 55%, #15803d 100%)',
           }}
         />
       </div>
