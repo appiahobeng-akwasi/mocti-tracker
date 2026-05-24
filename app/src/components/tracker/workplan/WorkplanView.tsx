@@ -58,6 +58,21 @@ export function WorkplanView() {
     load();
   }, [load]);
 
+  // If the URL hash points at a specific pillar (the sidebar's per-pillar
+  // links use #pillar-{id}), make sure we're on the Pillar view so the
+  // PillarBoard's focused-column behaviour can take over.
+  useEffect(() => {
+    function snapToPillarView() {
+      if (typeof window === 'undefined') return;
+      if (/^#pillar-([\w-]+)$/.test(window.location.hash)) {
+        setView('pillar');
+      }
+    }
+    snapToPillarView();
+    window.addEventListener('hashchange', snapToPillarView);
+    return () => window.removeEventListener('hashchange', snapToPillarView);
+  }, []);
+
   if (error) {
     return (
       <p className="rounded border border-status-blocked/30 bg-status-blocked/5 p-4 text-sm text-status-blocked">

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   DndContext,
   PointerSensor,
@@ -47,12 +48,48 @@ export function PillarBoard({
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
   );
 
-  const columns = pillars.map((p) => ({
+  // Focused-pillar mode: when the URL hash is `#pillar-{id}` (sidebar
+  // workstream links use this format), filter the board to render only
+  // that pillar full-width — gives users the "go to that workstream's
+  // page" feel that hash-only navigation can't on a 4-column desktop
+  // grid where all columns are already in view.
+  const [focusedPillarId, setFocusedPillarId] = useState<string | null>(null);
+  useEffect(() => {
+    function syncFromHash() {
+      const m = window.location.hash.match(/^#pillar-([\w-]+)$/);
+      setFocusedPillarId(m ? m[1] : null);
+    }
+    syncFromHash();
+    window.addEventListener('hashchange', syncFromHash);
+    return () => window.removeEventListener('hashchange', syncFromHash);
+  }, []);
+
+  const allColumns = pillars.map((p) => ({
     pillar: p,
     cards: workstreams
       .filter((w) => w.pillar_id === p.id)
       .sort((a, b) => a.sort_order - b.sort_order),
   }));
+  const focusedPillar =
+    focusedPillarId != null
+      ? pillars.find((p) => p.id === focusedPillarId) ?? null
+      : null;
+  const columns = focusedPillar
+    ? allColumns.filter((c) => c.pillar.id === focusedPillar.id)
+    : allColumns;
+
+  function clearFocus() {
+    // Removing the hash via replaceState avoids pushing a new history
+    // entry just for clearing focus.
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(
+        null,
+        '',
+        window.location.pathname + window.location.search,
+      );
+      setFocusedPillarId(null);
+    }
+  }
 
   async function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
@@ -154,7 +191,30 @@ export function PillarBoard({
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      {focusedPillar && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-accent/30 bg-accent/5 px-4 py-3">
+          <div>
+            <p className="kicker text-accent">Showing only</p>
+            <p className="text-[14px] font-extrabold text-text">
+              {focusedPillar.num} · {focusedPillar.name}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={clearFocus}
+            className="kicker text-accent transition-opacity hover:opacity-80"
+          >
+            ← Show all workstreams
+          </button>
+        </div>
+      )}
+      <div
+        className={
+          focusedPillar
+            ? 'grid grid-cols-1 gap-4'
+            : 'grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4'
+        }
+      >
         {columns.map(({ pillar, cards }) => (
           <PillarColumn
             key={pillar.id}
