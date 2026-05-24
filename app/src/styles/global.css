@@ -1,10 +1,8 @@
 @import "tailwindcss";
 
 /*
-  Fonts are loaded from Google Fonts directly via <link> tags in
-  app/src/layouts/AppLayout.astro. Manrope and JetBrains Mono are both
-  Google Fonts. We previously self-hosted via @fontsource; switched to
-  the Google CDN at Akwasi's request.
+  Fonts loaded from Google Fonts directly via <link> tags in
+  app/src/layouts/AppLayout.astro. Inter (sans) + JetBrains Mono (mono).
 */
 
 /*
@@ -14,31 +12,33 @@
 @variant dark (&:where(.dark, .dark *));
 
 /*
-  MOCTI design tokens. Originally pivoted from the prototype's dark/amber
-  aesthetic to a Logistix-style light theme with a dark navy sidebar. Token
-  names are kept stable so the component tree didn't need a sweep of class
-  renames; only the values flip. Dark-mode overrides live in the .dark block
-  below; the sidebar is intentionally identical in both modes because it's a
-  "permanent dark surface" by design.
+  Ramp-inspired design tokens. Off-white canvas, pure-white card, near-
+  black ink, lightly warmed borders. Status colours stay vivid so they
+  still work as accents on neutral surfaces. Sidebar stays dark navy
+  in both modes (intentional "permanent dark surface").
 */
 @theme {
   /* Surfaces */
-  --color-bg: #f4f6fb;
-  --color-surface: #ffffff;
-  --color-surface-2: #f0f3f9;
-  --color-surface-3: #e6ebf3;
-  --color-border: #e4e7ef;
-  --color-border-soft: #eef0f5;
+  --color-bg: #f7f7f5;          /* warm off-white, the document canvas */
+  --color-surface: #ffffff;     /* pure white cards */
+  --color-surface-2: #f4f3ef;   /* hover / inset surface */
+  --color-surface-3: #ecebe6;
+  --color-border: #e5e4df;      /* hairline border, warm grey */
+  --color-border-soft: #efeeea;
 
   /* Text */
-  --color-text: #1c2434;
-  --color-text-2: #5b6478;
-  --color-muted: #8d97ac;
-  --color-dim: #c1c8d4;
+  --color-text: #18181b;        /* near-black ink */
+  --color-text-2: #57585e;
+  --color-muted: #86878d;
+  --color-dim: #c5c6cb;
 
-  /* Brand accent (was amber) */
+  /* Brand accent */
   --color-accent: #2563eb;
   --color-accent-2: #38bdf8;
+
+  /* Ramp signature: acid yellow-green. Used sparingly — for delta
+     indicators or the single most important highlight on a page. */
+  --color-brand-acid: #d4ff1f;
 
   /* Status */
   --color-status-on-track: #16a34a;
@@ -54,32 +54,29 @@
   --color-sidebar-muted: #6c7795;
 
   /* Fonts */
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   --tracking-display: -0.02em;
 }
 
 /*
-  Dark mode overrides. We flip the bg / surface / text / border tokens and
-  leave the brand + status palette alone. The sidebar already lives in a
-  dark navy so its tokens are unchanged.
+  Dark mode overrides. We flip the bg / surface / text / border tokens
+  and leave the brand + status palette alone.
 */
 :where(.dark) {
-  --color-bg: #0c1424;
-  --color-surface: #151d33;
-  --color-surface-2: #1c2745;
-  --color-surface-3: #243156;
-  --color-border: #2a385f;
-  --color-border-soft: #1f2b4a;
+  --color-bg: #0d0d0f;
+  --color-surface: #161618;
+  --color-surface-2: #1d1d20;
+  --color-surface-3: #2a2a2e;
+  --color-border: #2f2f33;
+  --color-border-soft: #232327;
 
-  --color-text: #f1f4fb;
-  --color-text-2: #b5bed5;
-  --color-muted: #7782a0;
-  --color-dim: #4c5673;
+  --color-text: #f5f5f4;
+  --color-text-2: #a8a8ad;
+  --color-muted: #6f6f74;
+  --color-dim: #45454a;
 
-  /* The brand accent stays vivid; the secondary accent gets a touch brighter
-     so links on the dark canvas don't go washed out. */
   --color-accent-2: #5bc8ff;
 }
 
@@ -92,26 +89,28 @@
 
   body {
     font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01', 'ss03';
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
 
   /*
-    Heading weight ladder, set in the base layer so it applies across the
-    app even where component-level Tailwind classes don't override.
-      h1 -> extrabold (800), main headings
-      h2 -> bold (700), section headings
-      h3 -> bold (700), sub headings
-    Body weights default to 400 (set by font-family on body).
+    Heading weight ladder — Ramp/Linear-style, capped at 600 (semibold).
+    Numbers and big metrics use 500–600 so the design reads as editorial
+    rather than chunky. Reach for explicit Tailwind weight utilities on
+    individual elements when a heading needs more emphasis.
+      h1 -> 600 semibold
+      h2 -> 600 semibold
+      h3 -> 500 medium
   */
-  h1 {
+  h1,
+  h2 {
     letter-spacing: var(--tracking-display);
-    font-weight: 800;
+    font-weight: 600;
   }
-  h2,
   h3 {
     letter-spacing: var(--tracking-display);
-    font-weight: 700;
+    font-weight: 500;
   }
 }
 
@@ -125,17 +124,17 @@
   }
 
   /*
-    Card primitive for the main content area. Subtle border + soft shadow,
-    matching the Logistix look. Reusable in components that need a card
-    surface without manually composing the same classes everywhere.
+    Card primitive: hairline border, 12px radius, NO shadow on default
+    state. Ramp / Linear / Stripe pattern — flat surfaces let
+    typography do the visual work. Hover lifts a half-step via a
+    slightly stronger border so it stays subtle.
   */
   .card {
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
-    border-radius: 8px;
-    box-shadow: 0 1px 2px rgba(28, 36, 52, 0.04), 0 1px 1px rgba(28, 36, 52, 0.02);
+    border-radius: 12px;
   }
-  :where(.dark) .card {
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 1px rgba(0, 0, 0, 0.2);
+  .card-elevated {
+    box-shadow: 0 1px 2px rgba(24, 24, 27, 0.04);
   }
 }

@@ -164,15 +164,17 @@ function Hero() {
   return (
     <div>
       <div className="flex flex-col gap-1">
-        <p className="text-[14px] text-text-2">Welcome back, {greetingName},</p>
-        <h1 className="text-[34px] font-extrabold tracking-[-0.02em] text-text">Digital Delivery Tracker</h1>
-        <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-text-2">
+        <p className="text-[14px] text-text-2">Welcome back, {greetingName}.</p>
+        <h1 className="text-[34px] font-semibold tracking-[-0.02em] text-text">
+          Digital Delivery Tracker
+        </h1>
+        <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-text-2">
           One view across the four workstreams, the fundraising pipeline, and the partner
           network. Updated as the team works.
         </p>
       </div>
 
-      <div className="mt-7 grid grid-cols-2 divide-x divide-border-soft overflow-hidden rounded-md border border-border bg-surface lg:grid-cols-4 lg:divide-y-0">
+      <div className="mt-8 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
         <StatBlock
           label="Active funders"
           value={kpis?.activeFunders}
@@ -206,18 +208,16 @@ function Hero() {
 }
 
 /*
-  Typography-led stat block. No icons, no colour, no per-card border —
-  the four blocks live inside one bordered container divided by 1px
-  rules. Reads as a clean data row, like the headline strips on
-  Linear / Stripe / Notion dashboards.
+  Ramp-style stat tile. Sentence-case label up top in muted grey, a
+  generous semibold tabular number underneath, and one quiet detail
+  line below it. The four tiles sit on a 1px grid (gap-px on a border-
+  coloured container) so the dividers are hairline-thin in both light
+  and dark mode.
 
-  Hierarchy:
-    KICKER (mono caps, text-2)   — what we're counting
-    47                            — big tabular-nums, text-text, extrabold
-    foot · note                   — small mono details below
-
-  Tabular-nums means the digits in adjacent blocks vertically align,
-  which makes the row read as a single piece of UI.
+  Typography ladder (Ramp / Linear / Stripe house style):
+    label    14px / 500 / text-2     (sentence case, no caps mono)
+    value    34px / 600 / text       (tabular-nums, -0.02em)
+    footnote 12px / 400 / muted      (regular Inter, not mono)
 */
 function StatBlock({
   label,
@@ -229,13 +229,13 @@ function StatBlock({
   footnote?: string;
 }) {
   return (
-    <div className="px-5 py-4">
-      <p className="kicker text-text-2">{label}</p>
-      <p className="mt-1.5 text-[30px] font-extrabold leading-none tracking-[-0.02em] tabular-nums text-text">
+    <div className="bg-surface px-6 py-5">
+      <p className="text-[13.5px] font-medium text-text-2">{label}</p>
+      <p className="mt-2 text-[34px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-text">
         {value === undefined || value === null ? '—' : value}
       </p>
       {footnote && (
-        <p className="mt-2 font-mono text-[10px] leading-snug text-text-2">{footnote}</p>
+        <p className="mt-2.5 text-[12px] leading-snug text-muted">{footnote}</p>
       )}
     </div>
   );
