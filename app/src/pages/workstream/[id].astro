@@ -1,0 +1,28 @@
+---
+// Dynamic per-pillar workstream hub. URL = /workstream/p2 (etc.).
+//
+// Each pillar gets a dedicated landing page with a status-at-a-glance
+// strip and tab navigation organising the workflow end-to-end, instead
+// of one long /tracker scroll. The React island handles all the
+// per-pillar logic and renders the right "workstream view" based on the
+// id param.
+export const prerender = true;
+
+export function getStaticPaths() {
+  return [
+    { params: { id: 'p1' } },
+    { params: { id: 'p2' } },
+    { params: { id: 'p3' } },
+    { params: { id: 'p4' } },
+  ];
+}
+
+import AppLayout from '../../layouts/AppLayout.astro';
+import { WorkstreamHub } from '../../components/workstream/WorkstreamHub';
+
+const { id } = Astro.params;
+---
+
+<AppLayout title="Workstream · MOCTI">
+  <WorkstreamHub pillarId={id ?? 'p2'} client:load />
+</AppLayout>

@@ -2,7 +2,18 @@ import type { ReactNode } from 'react';
 import type { Role } from '../lib/auth';
 import { MoctiMark } from './MoctiMark';
 
-type ActiveNav = 'board' | 'tracker' | 'advocacy' | 'calendar' | 'admin' | 'account' | 'display';
+type ActiveNav =
+  | 'board'
+  | 'tracker'
+  | 'advocacy'
+  | 'calendar'
+  | 'admin'
+  | 'account'
+  | 'display'
+  | 'p1'
+  | 'p2'
+  | 'p3'
+  | 'p4';
 
 /*
   The MOCTI Delivery root folder lives in Akwasi's Google Drive at the URL
@@ -101,16 +112,32 @@ export function NavSidebar({
         <p className="mt-3 px-3 pb-1 font-mono text-[9.5px] uppercase tracking-[0.16em] text-sidebar-muted">
           Workstreams
         </p>
-        <NavItem href="/tracker#pillar-p1" icon={<FundraisingIcon />}>
+        <NavItem
+          href="/tracker#pillar-p1"
+          active={active === 'p1'}
+          icon={<FundraisingIcon />}
+        >
           P1 · Fundraising
         </NavItem>
-        <NavItem href="/tracker#pillar-p2" icon={<PartnerCoordIcon />}>
+        <NavItem
+          href="/workstream/p2"
+          active={active === 'p2'}
+          icon={<PartnerCoordIcon />}
+        >
           P2 · Partners
         </NavItem>
-        <NavItem href="/tracker#pillar-p3" icon={<CommsIcon />}>
+        <NavItem
+          href="/workstream/p3"
+          active={active === 'p3'}
+          icon={<CommsIcon />}
+        >
           P3 · Strategic comms
         </NavItem>
-        <NavItem href="/tracker#pillar-p4" icon={<MegaphoneIcon />}>
+        <NavItem
+          href="/workstream/p4"
+          active={active === 'p4'}
+          icon={<MegaphoneIcon />}
+        >
           P4 · Advocacy
         </NavItem>
 
