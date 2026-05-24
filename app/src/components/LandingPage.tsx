@@ -40,7 +40,7 @@ export function LandingPage() {
         <MoctiMark variant="inline" tone="light" />
         <a
           href="/login"
-          className="font-mono text-[11px] uppercase tracking-[0.12em] text-sidebar-text-2 hover:text-accent-2"
+          className="font-mono text-[11px] uppercase tracking-[0.12em] text-sidebar-text-2 hover:text-sidebar-text"
         >
           Sign in →
         </a>
@@ -48,7 +48,7 @@ export function LandingPage() {
 
       <div className="flex flex-1 items-center px-8 py-12 sm:px-12 lg:px-20 lg:py-0">
         <div className="max-w-xl">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-accent-2">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-sidebar-text-2">
             Sierra Leone · MOCTI
           </p>
           <h1 className="mt-3 text-[44px] font-extrabold leading-[1.05] tracking-[-0.03em] text-sidebar-text sm:text-[56px]">
@@ -63,7 +63,7 @@ export function LandingPage() {
           <div className="mt-9 flex flex-wrap items-center gap-4">
             <a
               href="/login"
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-6 py-3 text-[14px] font-semibold text-white shadow-md shadow-accent/30 transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-2 rounded-lg bg-sidebar-text px-6 py-3 text-[14px] font-semibold text-sidebar shadow-md transition-opacity hover:opacity-90"
             >
               Sign in
               <ArrowRight />
