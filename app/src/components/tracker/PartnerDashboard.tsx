@@ -7,6 +7,7 @@ import { FilterDropdown } from './FilterDropdown';
 import { ManagePartnersLink } from './ManagePartnersLink';
 import { PartnerEditModal } from '../admin/PartnerEditModal';
 import { PartnerDetailPanel } from '../workstream/partners/PartnerDetailPanel';
+import { withViewTransition } from '../workstream/DrillPanel';
 
 type Partner = Tables<'partners'>;
 type Pillar = Tables<'pillars'>;
@@ -77,27 +78,11 @@ export function PartnerDashboard() {
   // Admin can still flip to the edit modal from inside the panel.
   const [drillPartner, setDrillPartner] = useState<Partner | null>(null);
 
-  // Wrap state changes in document.startViewTransition when available so
-  // the partner-name view-transition-name (set on both the card and the
-  // panel header) gets the continuity morph for free on Chrome/Edge/Safari.
-  function openDrill(p: Partner) {
-    if (typeof document !== 'undefined' && 'startViewTransition' in document) {
-      (document as { startViewTransition: (cb: () => void) => void }).startViewTransition(() => {
-        setDrillPartner(p);
-      });
-    } else {
-      setDrillPartner(p);
-    }
-  }
-  function closeDrill() {
-    if (typeof document !== 'undefined' && 'startViewTransition' in document) {
-      (document as { startViewTransition: (cb: () => void) => void }).startViewTransition(() => {
-        setDrillPartner(null);
-      });
-    } else {
-      setDrillPartner(null);
-    }
-  }
+  // View-transition wrapper drives the continuity morph on supporting
+  // browsers (matching viewTransitionName on the card name and the
+  // panel header h2). Graceful no-op elsewhere.
+  const openDrill = withViewTransition((p: Partner) => setDrillPartner(p));
+  const closeDrill = withViewTransition(() => setDrillPartner(null));
 
   const load = useCallback(async () => {
     const [partnersR, pillarsR, linksR, commitmentsR] = await Promise.all([

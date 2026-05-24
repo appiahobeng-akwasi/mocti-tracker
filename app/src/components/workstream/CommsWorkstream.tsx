@@ -6,6 +6,10 @@ import type { Tables } from '../../lib/database.types';
 import { StatusStrip, SectionHeader, type StatusKpi } from './StatusStrip';
 import { TabBar, TabPanel, readTabFromUrl } from './TabBar';
 import { OutcomesRisksTab } from './OutcomesRisksTab';
+import { withViewTransition } from './DrillPanel';
+import { MessageDetailPanel } from './comms/MessageDetailPanel';
+import { SpokespersonDetailPanel } from './comms/SpokespersonDetailPanel';
+import { PressContactDetailPanel } from './comms/PressContactDetailPanel';
 
 type Pillar = Tables<'pillars'>;
 type Message = Tables<'comms_messages'>;
@@ -63,6 +67,17 @@ export function CommsWorkstream({ pillar: _pillar }: { pillar: Pillar }) {
   const [mentions, setMentions] = useState<MediaMention[]>([]);
   const [kpis, setKpis] = useState<ReachKpi[]>([]);
   const [loaded, setLoaded] = useState(false);
+
+  // Drill panels — only one open at a time.
+  const [drillMessage, setDrillMessage] = useState<Message | null>(null);
+  const [drillSpokesperson, setDrillSpokesperson] = useState<Spokesperson | null>(null);
+  const [drillPressContact, setDrillPressContact] = useState<PressContact | null>(null);
+  const openMessage = withViewTransition((m: Message) => setDrillMessage(m));
+  const closeMessage = withViewTransition(() => setDrillMessage(null));
+  const openSpokesperson = withViewTransition((s: Spokesperson) => setDrillSpokesperson(s));
+  const closeSpokesperson = withViewTransition(() => setDrillSpokesperson(null));
+  const openPress = withViewTransition((p: PressContact) => setDrillPressContact(p));
+  const closePress = withViewTransition(() => setDrillPressContact(null));
 
   useEffect(() => {
     let cancelled = false;
@@ -178,18 +193,18 @@ export function CommsWorkstream({ pillar: _pillar }: { pillar: Pillar }) {
             <>
               <SectionHeader
                 title="Narrative hierarchy"
-                description="Pillar narrative → key message → proof point. Approved messages cascade into briefings and the weekly digest."
+                description="Pillar narrative → key message → proof point. Click any message to drill into its audience framings, parent narrative, and tagged media mentions."
               />
-              <MessagesView messages={messages} />
+              <MessagesView messages={messages} onOpen={openMessage} />
             </>
           )}
           {tab === 'spokespersons' && (
             <>
               <SectionHeader
                 title="Spokesperson register"
-                description="Who can speak on what, with topics, pillar coverage, and briefing status."
+                description="Who can speak on what. Click a card to see their audience × message assignments and contact."
               />
-              <SpokespersonsView rows={spokes} />
+              <SpokespersonsView rows={spokes} pillars={[]} onOpen={openSpokesperson} />
             </>
           )}
           {tab === 'matrix' && (
@@ -214,9 +229,9 @@ export function CommsWorkstream({ pillar: _pillar }: { pillar: Pillar }) {
             <>
               <SectionHeader
                 title="Press CRM"
-                description="Journalists and outlets we work with — sentiment, beat, last-touch, next action."
+                description="Journalists and outlets we work with. Click a row to see notes, next action, and contact."
               />
-              <PressView rows={press} />
+              <PressView rows={press} onOpen={openPress} />
             </>
           )}
           {tab === 'monitoring' && (
@@ -239,13 +254,35 @@ export function CommsWorkstream({ pillar: _pillar }: { pillar: Pillar }) {
           )}
         </TabPanel>
       )}
+
+      <MessageDetailPanel
+        message={drillMessage}
+        onClose={closeMessage}
+        isAdmin={isAdmin}
+      />
+      <SpokespersonDetailPanel
+        spokesperson={drillSpokesperson}
+        onClose={closeSpokesperson}
+        isAdmin={isAdmin}
+      />
+      <PressContactDetailPanel
+        contact={drillPressContact}
+        onClose={closePress}
+        isAdmin={isAdmin}
+      />
     </div>
   );
 }
 
 // --- Tab views (read-only) ---------------------------------------------
 
-function MessagesView({ messages }: { messages: Message[] }) {
+function MessagesView({
+  messages,
+  onOpen,
+}: {
+  messages: Message[];
+  onOpen: (m: Message) => void;
+}) {
   if (messages.length === 0) {
     return <p className="card px-5 py-8 text-center text-[13px] text-muted">No messages drafted yet.</p>;
   }
@@ -256,17 +293,17 @@ function MessagesView({ messages }: { messages: Message[] }) {
     <div className="card divide-y divide-border-soft overflow-hidden">
       {narratives.map((n) => (
         <div key={n.id} className="px-5 py-3">
-          <MessageRow row={n} depth={0} />
+          <MessageRow row={n} onOpen={() => onOpen(n)} />
           {keys
             .filter((k) => k.parent_id === n.id)
             .map((k) => (
               <div key={k.id} className="mt-3" style={{ paddingLeft: 20 }}>
-                <MessageRow row={k} depth={1} />
+                <MessageRow row={k} onOpen={() => onOpen(k)} />
                 {proofs
                   .filter((p) => p.parent_id === k.id)
                   .map((p) => (
                     <div key={p.id} className="mt-2" style={{ paddingLeft: 20 }}>
-                      <MessageRow row={p} depth={2} />
+                      <MessageRow row={p} onOpen={() => onOpen(p)} />
                     </div>
                   ))}
               </div>
@@ -276,7 +313,7 @@ function MessagesView({ messages }: { messages: Message[] }) {
       {narratives.length === 0 && (
         <div className="px-5 py-3">
           {keys.map((k) => (
-            <MessageRow key={k.id} row={k} depth={0} />
+            <MessageRow key={k.id} row={k} onOpen={() => onOpen(k)} />
           ))}
         </div>
       )}
@@ -284,8 +321,7 @@ function MessagesView({ messages }: { messages: Message[] }) {
   );
 }
 
-function MessageRow({ row, depth: _depth }: { row: Message; depth: number }) {
-  void _depth;
+function MessageRow({ row, onOpen }: { row: Message; onOpen: () => void }) {
   const tierLabel =
     row.tier === 'pillar_narrative'
       ? 'Pillar narrative'
@@ -293,7 +329,19 @@ function MessageRow({ row, depth: _depth }: { row: Message; depth: number }) {
         ? 'Key message'
         : 'Proof point';
   return (
-    <div>
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+      className="-mx-2 cursor-pointer rounded-md px-2 py-1.5 transition-colors hover:bg-surface-2 focus:bg-surface-2 focus:outline-none focus:ring-2 focus:ring-accent/30"
+      aria-label={`Open ${row.title}`}
+    >
       <div className="flex items-center gap-2">
         <span className="kicker text-accent">{tierLabel}</span>
         <span
@@ -304,7 +352,12 @@ function MessageRow({ row, depth: _depth }: { row: Message; depth: number }) {
           {row.status}
         </span>
       </div>
-      <p className="mt-1 text-[13.5px] font-bold text-text">{row.title}</p>
+      <p
+        className="mt-1 text-[13.5px] font-bold text-text"
+        style={{ viewTransitionName: `message-title-${row.id}` } as React.CSSProperties}
+      >
+        {row.title}
+      </p>
       {row.body && (
         <p className="mt-0.5 line-clamp-3 font-mono text-[10.5px] text-text-2">{row.body}</p>
       )}
@@ -312,17 +365,48 @@ function MessageRow({ row, depth: _depth }: { row: Message; depth: number }) {
   );
 }
 
-function SpokespersonsView({ rows }: { rows: Spokesperson[] }) {
+function SpokespersonsView({
+  rows,
+  pillars: _pillars,
+  onOpen,
+}: {
+  rows: Spokesperson[];
+  pillars: Tables<'pillars'>[];
+  onOpen: (s: Spokesperson) => void;
+}) {
+  void _pillars;
   if (rows.length === 0) {
     return <p className="card px-5 py-8 text-center text-[13px] text-muted">No spokespersons registered yet.</p>;
   }
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {rows.map((s) => (
-        <div key={s.id} className="card p-4">
+        <div
+          key={s.id}
+          role="button"
+          tabIndex={0}
+          onClick={() => onOpen(s)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onOpen(s);
+            }
+          }}
+          aria-label={`Open ${s.name}`}
+          className="card cursor-pointer p-4 text-left transition-all hover:border-accent/40 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-accent/40"
+        >
           <div className="flex items-baseline justify-between gap-2">
             <div className="min-w-0">
-              <p className="truncate text-[14px] font-extrabold text-text">{s.name}</p>
+              <p
+                className="truncate text-[14px] font-extrabold text-text"
+                style={
+                  {
+                    viewTransitionName: `spokesperson-name-${s.id}`,
+                  } as React.CSSProperties
+                }
+              >
+                {s.name}
+              </p>
               {s.title && <p className="truncate font-mono text-[10.5px] text-text-2">{s.title}</p>}
             </div>
             <span
@@ -501,7 +585,13 @@ function AssetsView({ rows }: { rows: Asset[] }) {
   );
 }
 
-function PressView({ rows }: { rows: PressContact[] }) {
+function PressView({
+  rows,
+  onOpen,
+}: {
+  rows: PressContact[];
+  onOpen: (p: PressContact) => void;
+}) {
   if (rows.length === 0) {
     return <p className="card px-5 py-8 text-center text-[13px] text-muted">No press contacts logged yet.</p>;
   }
@@ -519,10 +609,29 @@ function PressView({ rows }: { rows: PressContact[] }) {
           {rows.map((r) => (
             <div
               key={r.id}
-              className="grid grid-cols-[1.4fr_1.2fr_1fr_100px_140px] items-center gap-3 border-b border-border-soft px-5 py-3 last:border-b-0"
+              role="button"
+              tabIndex={0}
+              onClick={() => onOpen(r)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onOpen(r);
+                }
+              }}
+              aria-label={`Open ${r.name}`}
+              className="grid cursor-pointer grid-cols-[1.4fr_1.2fr_1fr_100px_140px] items-center gap-3 border-b border-border-soft px-5 py-3 last:border-b-0 transition-colors hover:bg-surface-2 focus:bg-surface-2 focus:outline-none focus:ring-2 focus:ring-accent/30"
             >
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-bold text-text">{r.name}</p>
+                <p
+                  className="truncate text-[13px] font-bold text-text"
+                  style={
+                    {
+                      viewTransitionName: `press-contact-name-${r.id}`,
+                    } as React.CSSProperties
+                  }
+                >
+                  {r.name}
+                </p>
                 {r.email && <p className="truncate font-mono text-[10.5px] text-muted">{r.email}</p>}
               </div>
               <p className="truncate font-mono text-[11.5px] text-text-2">{r.outlet ?? '—'}</p>

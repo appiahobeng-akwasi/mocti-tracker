@@ -3,6 +3,7 @@ import { format, parseISO } from 'date-fns';
 import { supabase } from '../../../lib/supabase';
 import { useAuth } from '../../AuthGate';
 import type { Tables } from '../../../lib/database.types';
+import { DrillPanel } from '../DrillPanel';
 
 type Partner = Tables<'partners'>;
 type Stakeholder = Tables<'partner_stakeholders'>;
@@ -72,21 +73,6 @@ export function PartnerDetailPanel({ partner, onClose, onEdit }: PartnerDetailPa
     commitments: Commitment[];
   } | null>(null);
 
-  // Lock body scroll while the panel is open.
-  useEffect(() => {
-    if (!partner) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose();
-    }
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [partner, onClose]);
-
   // Reset tab + refetch when the partner changes.
   useEffect(() => {
     if (!partner) {
@@ -134,138 +120,95 @@ export function PartnerDetailPanel({ partner, onClose, onEdit }: PartnerDetailPa
     : { stakeholders: 0, mous: 0, meetings: 0, deliverables: 0 };
 
   return (
-    <>
-      {/* Backdrop */}
-      <button
-        type="button"
-        aria-label="Close partner details"
-        onClick={onClose}
-        className="fixed inset-0 z-40 bg-text/40 backdrop-blur-sm"
-        style={{ animation: 'pdp-fade-in 180ms ease-out' }}
-      />
-
-      {/* Panel */}
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${partner.name} details`}
-        className="fixed inset-y-0 right-0 z-50 flex h-screen w-full max-w-3xl flex-col bg-surface shadow-2xl"
-        style={{ animation: 'pdp-slide-in 220ms ease-out' }}
-      >
-        {/* Header */}
-        <header className="flex items-start justify-between gap-4 border-b border-border bg-surface px-6 py-5">
-          <div className="min-w-0">
-            <p className="kicker mb-1 text-text-2">
-              {partner.is_ta ? 'Technical assistance' : 'Funding partner'} ·{' '}
-              <span className="text-accent">{partner.status}</span>
+    <DrillPanel
+      open={true}
+      onClose={onClose}
+      header={
+        <>
+          <p className="kicker mb-1 text-text-2">
+            {partner.is_ta ? 'Technical assistance' : 'Funding partner'} ·{' '}
+            <span className="text-accent">{partner.status}</span>
+          </p>
+          <h2
+            className="truncate text-[24px] font-extrabold leading-tight tracking-[-0.01em] text-text"
+            style={
+              {
+                viewTransitionName: `partner-name-${partner.id}`,
+              } as React.CSSProperties
+            }
+          >
+            {partner.name}
+          </h2>
+          {partner.description && (
+            <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-text-2">
+              {partner.description}
             </p>
-            <h2
-              className="truncate text-[24px] font-extrabold leading-tight tracking-[-0.01em] text-text"
-              style={
-                {
-                  // Continuity transition target — paired with the card's
-                  // matching view-transition-name in PartnerDashboard.
-                  viewTransitionName: `partner-name-${partner.id}`,
-                } as React.CSSProperties
-              }
-            >
-              {partner.name}
-            </h2>
-            {partner.description && (
-              <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-text-2">
-                {partner.description}
-              </p>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {isAdmin && onEdit && (
-              <button
-                type="button"
-                onClick={onEdit}
-                className="rounded-md border border-border bg-surface px-3 py-1.5 text-[11.5px] font-semibold text-text-2 transition-colors hover:border-accent hover:text-accent"
-              >
-                Edit
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="flex h-9 w-9 items-center justify-center rounded-md text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
-            >
-              <CloseIcon />
-            </button>
-          </div>
-        </header>
-
-        {/* Tab nav */}
-        <nav
-          role="tablist"
-          aria-label="Partner sections"
-          className="flex gap-1 overflow-x-auto border-b border-border bg-surface-2 px-4 py-2"
-        >
-          <TabButton active={tab === 'overview'} onClick={() => setTab('overview')}>
-            Overview
-          </TabButton>
-          <TabButton active={tab === 'money'} onClick={() => setTab('money')}>
-            Money flow
-          </TabButton>
-          <TabButton
-            active={tab === 'stakeholders'}
-            onClick={() => setTab('stakeholders')}
-            badge={counts.stakeholders}
-          >
-            Stakeholders
-          </TabButton>
-          <TabButton active={tab === 'mous'} onClick={() => setTab('mous')} badge={counts.mous}>
-            MoUs
-          </TabButton>
-          <TabButton active={tab === 'meetings'} onClick={() => setTab('meetings')}>
-            Meetings
-          </TabButton>
-          <TabButton
-            active={tab === 'deliverables'}
-            onClick={() => setTab('deliverables')}
-            badge={counts.deliverables}
-          >
-            Deliverables
-          </TabButton>
-        </nav>
-
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5">
-          {!data ? (
-            <div className="h-[200px] animate-pulse rounded-md bg-surface-2" />
-          ) : tab === 'overview' ? (
-            <OverviewTab partner={partner} commitments={data.commitments} />
-          ) : tab === 'money' ? (
-            <MoneyTab commitments={data.commitments} />
-          ) : tab === 'stakeholders' ? (
-            <StakeholdersTab rows={data.stakeholders} />
-          ) : tab === 'mous' ? (
-            <MousTab rows={data.mous} />
-          ) : tab === 'meetings' ? (
-            <MeetingsTab rows={data.meetings} />
-          ) : (
-            <DeliverablesTab rows={data.deliverables} />
           )}
-        </div>
+        </>
+      }
+      headerActions={
+        isAdmin && onEdit ? (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="rounded-md border border-border bg-surface px-3 py-1.5 text-[11.5px] font-semibold text-text-2 transition-colors hover:border-accent hover:text-accent"
+          >
+            Edit
+          </button>
+        ) : null
+      }
+    >
+      <nav
+        role="tablist"
+        aria-label="Partner sections"
+        className="flex gap-1 overflow-x-auto border-b border-border bg-surface-2 px-4 py-2"
+      >
+        <TabButton active={tab === 'overview'} onClick={() => setTab('overview')}>
+          Overview
+        </TabButton>
+        <TabButton active={tab === 'money'} onClick={() => setTab('money')}>
+          Money flow
+        </TabButton>
+        <TabButton
+          active={tab === 'stakeholders'}
+          onClick={() => setTab('stakeholders')}
+          badge={counts.stakeholders}
+        >
+          Stakeholders
+        </TabButton>
+        <TabButton active={tab === 'mous'} onClick={() => setTab('mous')} badge={counts.mous}>
+          MoUs
+        </TabButton>
+        <TabButton active={tab === 'meetings'} onClick={() => setTab('meetings')}>
+          Meetings
+        </TabButton>
+        <TabButton
+          active={tab === 'deliverables'}
+          onClick={() => setTab('deliverables')}
+          badge={counts.deliverables}
+        >
+          Deliverables
+        </TabButton>
+      </nav>
 
-        <style>{`
-          @keyframes pdp-fade-in {
-            from { opacity: 0; }
-            to   { opacity: 1; }
-          }
-          @keyframes pdp-slide-in {
-            from { transform: translateX(100%); }
-            to   { transform: translateX(0); }
-          }
-          @media (prefers-reduced-motion: reduce) {
-            [data-pdp] { animation: none !important; }
-          }
-        `}</style>
-      </aside>
-    </>
+      <div className="px-6 py-5">
+        {!data ? (
+          <div className="h-[200px] animate-pulse rounded-md bg-surface-2" />
+        ) : tab === 'overview' ? (
+          <OverviewTab partner={partner} commitments={data.commitments} />
+        ) : tab === 'money' ? (
+          <MoneyTab commitments={data.commitments} />
+        ) : tab === 'stakeholders' ? (
+          <StakeholdersTab rows={data.stakeholders} />
+        ) : tab === 'mous' ? (
+          <MousTab rows={data.mous} />
+        ) : tab === 'meetings' ? (
+          <MeetingsTab rows={data.meetings} />
+        ) : (
+          <DeliverablesTab rows={data.deliverables} />
+        )}
+      </div>
+    </DrillPanel>
   );
 }
 
@@ -303,15 +246,6 @@ function TabButton({
         </span>
       )}
     </button>
-  );
-}
-
-function CloseIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M18 6 6 18" />
-      <path d="m6 6 12 12" />
-    </svg>
   );
 }
 
