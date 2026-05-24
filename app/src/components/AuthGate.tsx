@@ -98,12 +98,12 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
         Step-up auth + admin MFA enforcement.
 
         Rules:
-          - Any user with a verified TOTP factor must have an AAL2 session;
-            AAL1 bounces them to /mfa.
-          - Admins must additionally HAVE a TOTP factor. If they don't,
-            we send them to /account where MfaSection walks them through
-            enrolment, with ?force-mfa=1 so the page can show a banner
-            explaining why.
+          - Anyone with a verified TOTP factor must have an AAL2 session;
+            AAL1 bounces them to /mfa. (Applies to every protected page.)
+          - Admins must additionally HAVE a TOTP factor — but the bounce
+            to enrolment fires ONLY when they hit an /admin/* page.
+            Browsing /tracker, /chat, /calendar etc. works without MFA;
+            an unmissable banner there reminds them to enrol.
 
         Skips both checks when the user is already on /mfa, /account,
         or /welcome to avoid redirect loops.
@@ -128,8 +128,11 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
               window.location.href = `/mfa?next=${next}`;
               return;
             }
-          } else if (resolvedRole === 'admin') {
-            // Admin without a verified TOTP factor → force enrolment.
+          } else if (resolvedRole === 'admin' && path.startsWith('/admin')) {
+            // Admin without a verified TOTP factor is bounced to enrolment
+            // — but only when they try to reach an admin-only page. The
+            // rest of the app stays usable so they can finish set-up at
+            // their own pace.
             const next = encodeURIComponent(path + window.location.search);
             window.location.href = `/account?force-mfa=1&next=${next}`;
             return;
