@@ -1,0 +1,48 @@
+# Dependabot keeps the supply chain honest. Two ecosystems to watch:
+#
+#   1. npm — the app's runtime + dev deps. Scoped to /app where
+#      package.json lives. Groups patch/minor bumps into a single weekly
+#      PR so the inbox stays calm; majors get their own PR so they're
+#      easier to review and roll back.
+#
+#   2. github-actions — once CI lands, Dependabot will pick this up
+#      automatically. Harmless to have it on now.
+#
+# Vercel auto-builds the PR preview, so each bump is one click away
+# from a "does it still compile + render" smoke test.
+
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/app"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "Africa/Freetown"
+    open-pull-requests-limit: 5
+    groups:
+      patches-and-minors:
+        applies-to: version-updates
+        update-types:
+          - "patch"
+          - "minor"
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "deps"
+      include: "scope"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "Africa/Freetown"
+    labels:
+      - "dependencies"
+      - "github-actions"
+    commit-message:
+      prefix: "ci"
+      include: "scope"

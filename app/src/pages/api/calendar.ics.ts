@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { format, parseISO } from 'date-fns';
 import { supabaseAdmin } from '../../lib/supabase-admin';
+import { rateLimitOrReject } from '../../lib/rate-limit';
 
 /*
   Per-user iCal subscription feed. The only auth signal is the calendar_token
@@ -106,6 +107,15 @@ function vevent(opts: {
 }
 
 export const GET: APIRoute = async ({ request }) => {
+  // Rate limit by IP. Google Calendar polls this every ~15 min normally;
+  // 30/min budget swallows that easily while still throttling enumeration
+  // attacks against the token namespace.
+  const limited = await rateLimitOrReject(request, 'calendar-ics', {
+    windowSecs: 60,
+    maxHits: 30,
+  });
+  if (limited) return limited;
+
   const url = new URL(request.url);
   const token = url.searchParams.get('token');
   if (!token) {

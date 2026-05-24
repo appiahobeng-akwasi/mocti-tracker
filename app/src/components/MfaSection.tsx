@@ -132,12 +132,28 @@ export function MfaSection({ role }: { role: string }) {
       ? 'Required for the admin role. Without it you can sign in, but admin pages stay locked.'
       : 'Recommended. Closes the door on a stolen magic link.';
 
+  // Surface the force-mfa banner when AuthGate bounced an admin here
+  // because they're missing a verified TOTP factor.
+  const forceMfa =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('force-mfa') === '1' &&
+    !verifiedTotp;
+
   return (
-    <div className="card p-5">
+    <div className={`card p-5 ${forceMfa ? 'border-text' : ''}`} id="mfa-section">
+      {forceMfa && (
+        <div className="mb-4 rounded-md border border-border bg-surface-2 px-3 py-2.5 text-[12.5px] leading-relaxed text-text">
+          <span className="font-semibold">MFA is required for admins.</span>{' '}
+          Set up a TOTP authenticator below; once it's verified you'll get
+          back into the admin area on your next sign-in (or right now after
+          the next code prompt).
+        </div>
+      )}
+
       <div className="mb-3 flex items-center justify-between gap-3">
         <p className="kicker">Two-factor authentication</p>
         {verifiedTotp ? (
-          <span className="rounded-full bg-status-on-track/15 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-status-on-track">
+          <span className="rounded-full bg-surface-2 border border-border-soft px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-text">
             On
           </span>
         ) : (

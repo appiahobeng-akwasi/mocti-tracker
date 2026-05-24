@@ -73,6 +73,24 @@ export type Database = {
         }
         Relationships: []
       }
+      api_rate_limits: {
+        Row: {
+          bucket_key: string
+          hit_count: number
+          window_started_at: string
+        }
+        Insert: {
+          bucket_key: string
+          hit_count?: number
+          window_started_at: string
+        }
+        Update: {
+          bucket_key?: string
+          hit_count?: number
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           actor_email: string | null
@@ -1887,6 +1905,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consume_rate_limit: {
+        Args: { p_key: string; p_max_hits?: number; p_window_secs?: number }
+        Returns: boolean
+      }
+      gc_rate_limits: { Args: never; Returns: undefined }
       is_admin: { Args: { uid?: string }; Returns: boolean }
       is_channel_member_for_message: {
         Args: { p_message_id: string }

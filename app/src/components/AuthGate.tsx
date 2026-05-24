@@ -83,25 +83,44 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
       const workstreams = await fetchAssignedWorkstreams(data.session.user.id);
       if (cancelled) return;
 
+      const resolvedRole: Role = profile.role === 'admin' ? 'admin' : 'viewer';
+
       setCore({
         session: data.session,
-        role: profile.role === 'admin' ? 'admin' : 'viewer',
+        role: resolvedRole,
         fullName: profile.full_name,
         onboardedAt: profile.onboarded_at,
         workstreams,
       });
       setLoading(false);
 
-      // Step-up auth: if the user has a verified TOTP factor but the session
-      // is still AAL1, bounce them to /mfa to enter the code. Skips the
-      // bounce when they're already on /mfa or /welcome.
+      /*
+        Step-up auth + admin MFA enforcement.
+
+        Rules:
+          - Any user with a verified TOTP factor must have an AAL2 session;
+            AAL1 bounces them to /mfa.
+          - Admins must additionally HAVE a TOTP factor. If they don't,
+            we send them to /account where MfaSection walks them through
+            enrolment, with ?force-mfa=1 so the page can show a banner
+            explaining why.
+
+        Skips both checks when the user is already on /mfa, /account,
+        or /welcome to avoid redirect loops.
+      */
       if (typeof window !== 'undefined') {
         const path = window.location.pathname;
-        if (!path.startsWith('/mfa') && !path.startsWith('/welcome')) {
+        const inExempt =
+          path.startsWith('/mfa') ||
+          path.startsWith('/welcome') ||
+          path.startsWith('/account');
+
+        if (!inExempt) {
           const { data: factors } = await supabase.auth.mfa.listFactors();
           const hasVerified = (factors?.all ?? []).some(
             (f) => f.factor_type === 'totp' && f.status === 'verified',
           );
+
           if (hasVerified) {
             const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
             if (aal?.currentLevel === 'aal1') {
@@ -109,6 +128,11 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
               window.location.href = `/mfa?next=${next}`;
               return;
             }
+          } else if (resolvedRole === 'admin') {
+            // Admin without a verified TOTP factor → force enrolment.
+            const next = encodeURIComponent(path + window.location.search);
+            window.location.href = `/account?force-mfa=1&next=${next}`;
+            return;
           }
         }
 

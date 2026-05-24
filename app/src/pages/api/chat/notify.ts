@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { Resend } from 'resend';
 import { createClient } from '@supabase/supabase-js';
 import { supabaseAdmin } from '../../../lib/supabase-admin';
+import { rateLimitOrReject } from '../../../lib/rate-limit';
 import type { Database } from '../../../lib/database.types';
 
 /*
@@ -44,6 +45,14 @@ function bodyForEmail(body: string): string {
 }
 
 export const POST: APIRoute = async ({ request }) => {
+  // Rate limit FIRST — before any auth lookups — so a hot loop of
+  // unauthenticated calls also hits the throttle.
+  const limited = await rateLimitOrReject(request, 'chat-notify', {
+    windowSecs: 60,
+    maxHits: 60, // a normal human can't type 60 messages a minute
+  });
+  if (limited) return limited;
+
   const authHeader = request.headers.get('authorization') ?? '';
   const jwt = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
   if (!jwt) return json({ ok: false, error: 'unauthorized' }, 401);

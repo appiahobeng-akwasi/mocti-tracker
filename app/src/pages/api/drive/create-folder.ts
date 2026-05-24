@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { createClient } from '@supabase/supabase-js';
 import { supabaseAdmin } from '../../../lib/supabase-admin';
+import { rateLimitOrReject } from '../../../lib/rate-limit';
 import type { Database } from '../../../lib/database.types';
 
 /*
@@ -53,6 +54,14 @@ function json(body: Record<string, unknown>, status = 200) {
 }
 
 export const POST: APIRoute = async ({ request }) => {
+  // 0. Rate limit by IP. Drive folder creation is admin-only but also
+  //    talks to Google Drive — keep the budget tight.
+  const limited = await rateLimitOrReject(request, 'drive-create-folder', {
+    windowSecs: 60,
+    maxHits: 10,
+  });
+  if (limited) return limited;
+
   // 1. Caller auth via Supabase user JWT.
   const authHeader = request.headers.get('authorization') ?? '';
   const jwt = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';

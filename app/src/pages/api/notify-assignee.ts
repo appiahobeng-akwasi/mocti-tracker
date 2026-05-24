@@ -4,6 +4,7 @@ import { format, parseISO } from 'date-fns';
 import { createClient } from '@supabase/supabase-js';
 import { supabaseAdmin } from '../../lib/supabase-admin';
 import { generateText } from '../../lib/gemini';
+import { rateLimitOrReject } from '../../lib/rate-limit';
 import type { Database } from '../../lib/database.types';
 
 /*
@@ -42,6 +43,14 @@ function siteUrl(): string {
 }
 
 export const POST: APIRoute = async ({ request }) => {
+  // 0. Rate limit by IP — admin-only endpoint but a leaked admin token
+  //    shouldn't fan out unlimited Resend + Gemini calls.
+  const limited = await rateLimitOrReject(request, 'notify-assignee', {
+    windowSecs: 60,
+    maxHits: 20,
+  });
+  if (limited) return limited;
+
   // 1. Caller auth: require a valid Supabase session JWT for an admin user.
   const authHeader = request.headers.get('authorization') ?? '';
   const jwt = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
