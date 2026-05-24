@@ -533,11 +533,19 @@ function ToggleRow({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
-          checked ? 'bg-accent' : 'bg-surface-3'
+          checked ? 'bg-text' : 'bg-surface-3'
         }`}
       >
+        {/*
+          Knob uses bg-surface so it contrasts the track in both themes:
+          light mode → white knob on near-black track (on) or light-gray
+          track (off); dark mode → near-black knob on near-white track
+          (on) or dark-gray track (off). bg-white was a always-light
+          knob that collapsed to camouflage in dark mode on the now-light
+          accent track.
+        */}
         <span
-          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+          className={`inline-block h-4 w-4 transform rounded-full bg-surface shadow transition-transform ${
             checked ? 'translate-x-6' : 'translate-x-1'
           }`}
         />
