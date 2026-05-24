@@ -87,6 +87,16 @@
   --color-text-2: #a8a8ad;
   --color-muted: #6f6f74;
   --color-dim: #45454a;
+
+  /*
+    Sidebar flips from navy → near-black in dark mode so it stops
+    feeling like a "always navy" surface floating against a black
+    canvas. Slightly darker than --color-bg so there's still a subtle
+    hairline of hierarchy between rail and content. Light mode keeps
+    the original navy.
+  */
+  --color-sidebar: #08080a;
+  --color-sidebar-2: #18181b;
 }
 
 @layer base {
