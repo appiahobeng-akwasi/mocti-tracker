@@ -210,6 +210,26 @@ function AccountForm() {
     [name, selected, workstreams, userId, prefs, refreshWorkstreams],
   );
 
+  // Top-of-page banner: AuthGate sets ?force-mfa=1&next=/admin/... when
+  // an admin without TOTP tries to reach an /admin/* route. Surface the
+  // bounce loudly so the user doesn't think the sidebar is broken, and
+  // scroll them straight to the MFA card.
+  const params =
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const forceMfa = params?.get('force-mfa') === '1';
+  const nextPath = params?.get('next');
+
+  useEffect(() => {
+    if (!forceMfa) return;
+    const t = setTimeout(() => {
+      document.getElementById('mfa-section')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }, 250);
+    return () => clearTimeout(t);
+  }, [forceMfa]);
+
   return (
     <form onSubmit={save} className="max-w-2xl">
       <p className="text-[14px] text-text-2">Account</p>
@@ -218,6 +238,35 @@ function AccountForm() {
         Tell us your name, the workstreams you're on, and how you'd like the weekly briefing
         to look in your inbox.
       </p>
+
+      {forceMfa && (
+        <div className="mt-6 rounded-md border-2 border-text bg-surface-2 px-4 py-3">
+          <p className="text-[13.5px] font-semibold text-text">
+            Admin pages require two-factor auth
+          </p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-text-2">
+            You were redirected here because you tried to open{' '}
+            <span className="font-mono text-text">{nextPath ?? '/admin'}</span>{' '}
+            without a TOTP authenticator set up. Scroll to{' '}
+            <a
+              href="#mfa-section"
+              className="underline underline-offset-2 hover:text-text"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById('mfa-section')?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'center',
+                });
+              }}
+            >
+              Two-factor authentication
+            </a>{' '}
+            below and follow the prompts. Takes about 60 seconds with any
+            authenticator app (Google Authenticator, Authy, 1Password,
+            Bitwarden).
+          </p>
+        </div>
+      )}
 
       <div className="mt-8 space-y-6">
         {/* --- Profile --- */}
