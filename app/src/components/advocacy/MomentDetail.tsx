@@ -165,7 +165,7 @@ function MomentDetail() {
           <button
             type="button"
             onClick={() => setEditOpen(true)}
-            className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-sm shadow-accent/30 transition-opacity hover:opacity-90"
+            className="inline-flex items-center gap-2 rounded-md bg-text px-4 py-2.5 text-[13.5px] font-semibold text-surface shadow-sm shadow-accent/30 transition-opacity hover:opacity-90"
           >
             <PencilIcon />
             Edit
@@ -212,7 +212,7 @@ function MomentDetail() {
                   <li key={d.id}>
                     <a
                       href={`/advocacy/day?id=${d.id}`}
-                      className="block rounded-md border border-border-soft px-3 py-2.5 transition-colors hover:border-accent/40 hover:bg-accent/5"
+                      className="block rounded-md border border-border-soft px-3 py-2.5 transition-colors hover:border-accent/40 hover:bg-surface-2"
                     >
                       <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
                         {format(parseISO(d.date), 'd MMM')}

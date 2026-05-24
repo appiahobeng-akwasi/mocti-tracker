@@ -141,7 +141,7 @@ export function MfaChallengePage() {
           <button
             type="submit"
             disabled={busy || code.length !== 6 || !challengeId}
-            className="w-full rounded-md bg-accent px-5 py-3 text-[14px] font-semibold text-white shadow-sm transition-opacity disabled:cursor-not-allowed disabled:opacity-40 hover:enabled:opacity-90"
+            className="w-full rounded-md bg-text px-5 py-3 text-[14px] font-semibold text-surface shadow-sm transition-opacity disabled:cursor-not-allowed disabled:opacity-40 hover:enabled:opacity-90"
           >
             {busy ? 'Verifying…' : 'Verify'}
           </button>

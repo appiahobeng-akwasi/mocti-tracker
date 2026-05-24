@@ -8,7 +8,7 @@ export function ManagePartnersLink({ label }: { label: string }) {
   return (
     <a
       href="/admin/network"
-      className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-text-2 transition-colors hover:border-accent hover:bg-accent hover:text-white"
+      className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-text-2 transition-colors hover:border-accent hover:bg-text hover:text-surface"
       title="Open the network editor"
     >
       <svg

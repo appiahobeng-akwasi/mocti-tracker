@@ -134,7 +134,7 @@ function UserAssignments() {
         <button
           type="button"
           onClick={() => setModal({ open: true, mode: 'create' })}
-          className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-[12.5px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
+          className="inline-flex items-center gap-2 rounded-md bg-text px-4 py-2 text-[12.5px] font-semibold text-surface shadow-sm transition-opacity hover:opacity-90"
         >
           <PlusIcon />
           Add user
@@ -182,7 +182,7 @@ function UserAssignments() {
                   <span
                     className={`inline-flex w-fit rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
                       r.role === 'admin'
-                        ? 'bg-accent/10 text-accent'
+                        ? 'bg-surface-2 text-accent'
                         : 'bg-surface-3 text-text-2'
                     }`}
                   >
@@ -458,13 +458,13 @@ function UserEditModal({
                   onClick={() => toggle(p.id)}
                   className={`flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-left transition-colors ${
                     isOn
-                      ? 'border-accent bg-accent/5'
+                      ? 'border-accent bg-surface-2'
                       : 'border-border bg-surface hover:border-accent/40 hover:bg-accent/[0.03]'
                   }`}
                 >
                   <span
                     className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
-                      isOn ? 'border-accent bg-accent text-white' : 'border-border bg-surface'
+                      isOn ? 'border-accent bg-text text-surface' : 'border-border bg-surface'
                     }`}
                   >
                     {isOn && (

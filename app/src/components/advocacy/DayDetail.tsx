@@ -190,7 +190,7 @@ function DayDetail() {
             <button
               type="button"
               onClick={() => setEditOpen(true)}
-              className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-sm shadow-accent/30 transition-opacity hover:opacity-90"
+              className="inline-flex items-center gap-2 rounded-md bg-text px-4 py-2.5 text-[13.5px] font-semibold text-surface shadow-sm shadow-accent/30 transition-opacity hover:opacity-90"
             >
               <PencilIcon />
               Edit
@@ -261,7 +261,7 @@ function DayDetail() {
                 href={day.drive_folder_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
+                className="inline-flex items-center gap-2 rounded-md bg-text px-4 py-2 text-[13px] font-semibold text-surface shadow-sm transition-opacity hover:opacity-90"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M4 4h5l2 2.5h9a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" />
@@ -293,7 +293,7 @@ function DayDetail() {
                   <li key={m.id}>
                     <a
                       href={`/advocacy/moment?id=${m.id}`}
-                      className="block rounded-md border border-border-soft px-3 py-2.5 transition-colors hover:border-accent/40 hover:bg-accent/5"
+                      className="block rounded-md border border-border-soft px-3 py-2.5 transition-colors hover:border-accent/40 hover:bg-surface-2"
                     >
                       <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
                         {format(parseISO(m.date), 'd MMM')}

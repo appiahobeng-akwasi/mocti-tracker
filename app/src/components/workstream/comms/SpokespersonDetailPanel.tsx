@@ -148,7 +148,7 @@ export function SpokespersonDetailPanel({
                     return (
                       <span
                         key={pid}
-                        className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-mono text-[11px] text-accent"
+                        className="rounded-full border border-accent/30 bg-surface-2 px-3 py-1 font-mono text-[11px] text-accent"
                       >
                         {pillar.num} · {pillar.name}
                       </span>

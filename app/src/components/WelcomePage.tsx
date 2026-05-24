@@ -335,7 +335,7 @@ function TourStep({
           type="button"
           onClick={onFinish}
           disabled={busy}
-          className="inline-flex items-center gap-2 rounded-md bg-accent px-6 py-3 text-[14px] font-semibold text-white shadow-sm transition-opacity disabled:cursor-not-allowed disabled:opacity-40 hover:enabled:opacity-90"
+          className="inline-flex items-center gap-2 rounded-md bg-text px-6 py-3 text-[14px] font-semibold text-surface shadow-sm transition-opacity disabled:cursor-not-allowed disabled:opacity-40 hover:enabled:opacity-90"
         >
           {busy ? 'Setting up…' : 'Get started'}
           <ArrowRight />
@@ -356,7 +356,7 @@ function TourStep({
 
 function NavSidebarLogo() {
   return (
-    <div className="h-7 w-7 rounded-md bg-accent/30" aria-hidden />
+    <div className="h-7 w-7 rounded-md bg-surface-2" aria-hidden />
   );
 }
 

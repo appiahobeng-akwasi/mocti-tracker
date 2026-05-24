@@ -65,13 +65,13 @@ export function FilterDropdown({
         onClick={() => setOpen((v) => !v)}
         className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors ${
           count > 0
-            ? 'border-accent/40 bg-accent/5 text-accent'
+            ? 'border-accent/40 bg-surface-2 text-accent'
             : 'border-border bg-surface text-text-2 hover:bg-surface-2 hover:text-text'
         }`}
       >
         {label}
         {count > 0 && (
-          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-white">
+          <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-text px-1 text-[10px] font-bold text-surface">
             {count}
           </span>
         )}

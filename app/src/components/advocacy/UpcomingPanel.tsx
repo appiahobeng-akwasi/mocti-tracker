@@ -202,7 +202,7 @@ function MomentRow({ item }: { item: MomentItem }) {
       <p className="truncate text-[13px] font-medium text-text">
         <span className="text-accent">{item.principal}</span> · {item.event}
       </p>
-      <span className="inline-block rounded-sm bg-accent/10 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-accent">
+      <span className="inline-block rounded-sm bg-surface-2 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-accent">
         Moment
       </span>
       <p className="font-mono text-[11px] text-text-2">{item.location ?? 'TBC'}</p>

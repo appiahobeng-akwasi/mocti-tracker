@@ -156,7 +156,7 @@ export function LoginForm() {
 function SentState({ email, onReset }: { email: string; onReset: () => void }) {
   return (
     <div className="text-center">
-      <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-accent">
+      <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-accent">
         <svg
           width="22"
           height="22"

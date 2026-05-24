@@ -661,10 +661,13 @@ function CalendarGridView(props: {
           border-radius: 9999px;
         }
 
-        /* Today: filled blue circle around the date number. */
+        /* Today: filled ink-coloured circle around the date number.
+           Uses --color-text + --color-surface so it stays readable in
+           both light and dark mode (the legacy --color-accent reference
+           collapsed to white-on-white in dark). */
         .fc-google .fc-day-today .fc-daygrid-day-number {
-          background: var(--color-accent);
-          color: #fff;
+          background: var(--color-text);
+          color: var(--color-surface);
           font-weight: 600;
         }
 

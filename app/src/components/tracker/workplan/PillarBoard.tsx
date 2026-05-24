@@ -192,7 +192,7 @@ export function PillarBoard({
   return (
     <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
       {focusedPillar && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-accent/30 bg-accent/5 px-4 py-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-accent/30 bg-surface-2 px-4 py-3">
           <div>
             <p className="kicker text-accent">Showing only</p>
             <p className="text-[14px] font-extrabold text-text">
@@ -294,7 +294,7 @@ function PillarColumn({
       <div
         ref={setNodeRef}
         className={`flex min-h-[220px] flex-col gap-2 p-2.5 transition-colors ${
-          isOver ? 'bg-accent/5' : ''
+          isOver ? 'bg-surface-2' : ''
         }`}
       >
         <SortableContext items={cards.map((c) => c.id)} strategy={verticalListSortingStrategy}>
@@ -306,7 +306,7 @@ function PillarColumn({
           <button
             type="button"
             onClick={onAdd}
-            className="mt-1 flex items-center justify-center gap-1.5 rounded-md border border-dashed border-border-soft px-3 py-2 text-[12px] font-medium text-muted transition-colors hover:border-accent hover:bg-accent/5 hover:text-accent"
+            className="mt-1 flex items-center justify-center gap-1.5 rounded-md border border-dashed border-border-soft px-3 py-2 text-[12px] font-medium text-muted transition-colors hover:border-accent hover:bg-surface-2 hover:text-accent"
           >
             <PlusIcon />
             Add activity

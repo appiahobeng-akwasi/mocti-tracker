@@ -315,7 +315,7 @@ export function PipelineTable() {
             <button
               type="button"
               onClick={() => setModalState({ open: true, mode: 'create' })}
-              className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-border px-3 py-1.5 text-[12px] font-medium text-text-2 transition-colors hover:border-accent hover:bg-accent/5 hover:text-accent"
+              className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-border px-3 py-1.5 text-[12px] font-medium text-text-2 transition-colors hover:border-accent hover:bg-surface-2 hover:text-accent"
             >
               <PlusIcon />
               Add engagement

@@ -517,7 +517,7 @@ function PartnerCard({
           </p>
           <div className="mt-1 flex items-center gap-2">
             <span
-              className={`inline-flex items-center rounded-sm px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-white ${
+              className={`inline-flex items-center rounded-sm px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-surface ${
                 STATUS_BG[partner.status] ?? 'bg-dim'
               }`}
             >
@@ -564,7 +564,7 @@ function PartnerCard({
           {(partner.focus_areas ?? []).map((cat) => (
             <span
               key={`cat:${cat}`}
-              className={`rounded-sm px-1 py-px font-mono text-[9px] text-white ${
+              className={`rounded-sm px-1 py-px font-mono text-[9px] text-surface ${
                 CATEGORY_COLOURS[cat] ?? 'bg-dim'
               }`}
               title={cat}
@@ -578,7 +578,7 @@ function PartnerCard({
             return (
               <span
                 key={`pillar:${pid}`}
-                className="inline-block rounded-sm bg-accent/10 px-1 py-px font-mono text-[9px] text-accent"
+                className="inline-block rounded-sm bg-surface-2 px-1 py-px font-mono text-[9px] text-accent"
                 title={pillar.name}
               >
                 {pillar.num}

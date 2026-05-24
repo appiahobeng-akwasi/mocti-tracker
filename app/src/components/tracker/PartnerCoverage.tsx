@@ -106,9 +106,9 @@ export function PartnerCoverage() {
           </div>
           <div className="flex items-center gap-2 font-mono text-[10.5px] text-muted">
             <span>density</span>
-            <span className="h-3 w-3 rounded-sm bg-accent/10" />
-            <span className="h-3 w-3 rounded-sm bg-accent/30" />
-            <span className="h-3 w-3 rounded-sm bg-accent/60" />
+            <span className="h-3 w-3 rounded-sm bg-surface-2" />
+            <span className="h-3 w-3 rounded-sm bg-surface-2" />
+            <span className="h-3 w-3 rounded-sm bg-surface-2" />
             <span className="h-3 w-3 rounded-sm bg-accent" />
           </div>
         </div>
@@ -122,11 +122,11 @@ export function PartnerCoverage() {
               intensity === 0
                 ? 'bg-surface-2'
                 : intensity < 0.25
-                  ? 'bg-accent/10'
+                  ? 'bg-surface-2'
                   : intensity < 0.5
-                    ? 'bg-accent/30'
+                    ? 'bg-surface-2'
                     : intensity < 0.75
-                      ? 'bg-accent/60'
+                      ? 'bg-surface-2'
                       : 'bg-accent';
             const text = intensity >= 0.75 ? 'text-white' : 'text-text';
             return (

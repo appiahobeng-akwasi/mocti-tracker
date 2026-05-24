@@ -38,7 +38,7 @@ function AdvocacyContent() {
         </div>
         <a
           href="/advocacy/calendar"
-          className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-sm shadow-accent/30 transition-opacity hover:opacity-90"
+          className="inline-flex items-center gap-2 rounded-md bg-text px-4 py-2.5 text-[13.5px] font-medium text-surface shadow-sm transition-colors hover:bg-text/85"
         >
           Open calendar
           <ArrowRight />

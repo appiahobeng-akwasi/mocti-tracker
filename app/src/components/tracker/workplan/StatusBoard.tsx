@@ -153,7 +153,7 @@ function StatusColumn({
       <div
         ref={setNodeRef}
         className={`flex min-h-[220px] flex-col gap-2 p-2.5 transition-colors ${
-          isOver ? 'bg-accent/5' : ''
+          isOver ? 'bg-surface-2' : ''
         }`}
       >
         <SortableContext items={cards.map((c) => c.id)} strategy={verticalListSortingStrategy}>

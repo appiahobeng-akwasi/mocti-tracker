@@ -374,7 +374,7 @@ function AccountForm() {
                     aria-pressed={isOn}
                     className={`flex flex-col items-start gap-1 rounded-md border px-4 py-3 text-left transition-colors ${
                       isOn
-                        ? 'border-accent bg-accent/5'
+                        ? 'border-accent bg-surface-2'
                         : 'border-border bg-surface hover:border-accent/40 hover:bg-accent/[0.03]'
                     }`}
                   >

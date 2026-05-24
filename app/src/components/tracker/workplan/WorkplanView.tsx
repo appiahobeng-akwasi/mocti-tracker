@@ -100,7 +100,7 @@ export function WorkplanView() {
               onClick={() => setView(v.key)}
               className={`rounded px-3 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] transition-colors ${
                 view === v.key
-                  ? 'bg-accent text-white shadow-sm'
+                  ? 'bg-text text-surface'
                   : 'text-text-2 hover:bg-surface-2 hover:text-text'
               }`}
             >

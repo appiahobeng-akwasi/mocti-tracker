@@ -73,9 +73,9 @@ function AssignmentNag() {
   const { workstreams } = useAuth();
   if (workstreams.length > 0) return null;
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-accent/30 bg-accent/5 px-4 py-3">
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-md border border-accent/30 bg-surface-2 px-4 py-3">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
+        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface-2 text-accent">
           <svg
             width="14"
             height="14"
@@ -102,7 +102,7 @@ function AssignmentNag() {
       </div>
       <a
         href="/account"
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-2 text-[12.5px] font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-text px-3.5 py-2 text-[12.5px] font-medium text-surface shadow-sm transition-colors hover:bg-text/85"
       >
         Open account
       </a>

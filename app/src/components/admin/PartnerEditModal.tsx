@@ -565,7 +565,7 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
                     }
                     className={`rounded-full border px-3 py-1 font-mono text-[11px] transition-colors ${
                       active
-                        ? 'border-accent bg-accent/10 text-accent'
+                        ? 'border-accent bg-surface-2 text-accent'
                         : 'border-border-soft bg-surface text-text-2 hover:border-border hover:text-text'
                     }`}
                   >

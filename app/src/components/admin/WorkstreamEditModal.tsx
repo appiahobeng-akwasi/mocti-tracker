@@ -361,7 +361,7 @@ function DueToggle({
       type="button"
       onClick={() => onChange(value)}
       className={`flex-1 rounded px-3 py-1.5 text-[12px] font-medium transition-colors ${
-        active ? 'bg-accent text-white shadow-sm' : 'text-text-2 hover:text-text'
+        active ? 'bg-text text-surface shadow-sm' : 'text-text-2 hover:text-text'
       }`}
     >
       {children}

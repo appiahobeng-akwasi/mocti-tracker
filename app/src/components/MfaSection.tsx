@@ -178,7 +178,7 @@ export function MfaSection({ role }: { role: string }) {
           type="button"
           onClick={startEnrol}
           disabled={busy}
-          className="mt-4 inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-[13px] font-semibold text-white shadow-sm transition-opacity disabled:opacity-50 hover:enabled:opacity-90"
+          className="mt-4 inline-flex items-center gap-2 rounded-md bg-text px-4 py-2 text-[13px] font-semibold text-surface shadow-sm transition-opacity disabled:opacity-50 hover:enabled:opacity-90"
         >
           Enable two-factor auth
         </button>

@@ -65,7 +65,7 @@ export function EngagementAggregator() {
             onClick={() => setFilterKind(k)}
             className={`rounded-full px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.06em] transition-colors ${
               filterKind === k
-                ? 'bg-accent text-white'
+                ? 'bg-text text-surface'
                 : 'bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text'
             }`}
           >

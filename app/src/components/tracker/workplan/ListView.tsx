@@ -243,7 +243,7 @@ export function ListView({ pillars, workstreams, isAdmin, onEdit }: ListViewProp
                   >
                     <div>
                       <span
-                        className={`inline-flex items-center gap-2 rounded-sm px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-white ${STATUS_BG[status]}`}
+                        className={`inline-flex items-center gap-2 rounded-sm px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-surface ${STATUS_BG[status]}`}
                       >
                         {STATUS_LABEL[status] ?? status}
                       </span>

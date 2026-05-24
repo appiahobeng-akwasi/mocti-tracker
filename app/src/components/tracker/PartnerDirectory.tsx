@@ -272,7 +272,7 @@ export function PartnerDirectory() {
                     </div>
                     <div>
                       <span
-                        className={`inline-flex items-center gap-1 rounded-sm px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-white ${
+                        className={`inline-flex items-center gap-1 rounded-sm px-2 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-surface ${
                           STATUS_BG[p.status] ?? 'bg-dim'
                         }`}
                       >
@@ -303,7 +303,7 @@ export function PartnerDirectory() {
                           return (
                             <span
                               key={pid}
-                              className="inline-block rounded-sm bg-accent/10 px-1.5 py-0.5 font-mono text-[10px] text-accent"
+                              className="inline-block rounded-sm bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-accent"
                               title={pillar.name}
                             >
                               {pillar.num}

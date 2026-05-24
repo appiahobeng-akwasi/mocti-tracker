@@ -141,7 +141,7 @@ function CommsAdminContent() {
               onClick={() => setTab(t.key)}
               className={`rounded px-3 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] transition-colors ${
                 tab === t.key
-                  ? 'bg-accent text-white shadow-sm'
+                  ? 'bg-text text-surface shadow-sm'
                   : 'text-text-2 hover:bg-surface-2 hover:text-text'
               }`}
             >
@@ -858,7 +858,7 @@ function SpokespersonModal({
                   }
                   className={`rounded-full border px-3 py-1 font-mono text-[11px] transition-colors ${
                     active
-                      ? 'border-accent bg-accent/10 text-accent'
+                      ? 'border-accent bg-surface-2 text-accent'
                       : 'border-border-soft bg-surface text-text-2 hover:border-border hover:text-text'
                   }`}
                 >
@@ -1824,7 +1824,7 @@ function AudiencesTab() {
                             }
                             className={`block w-full rounded-md px-2 py-1.5 text-left transition-colors ${
                               cell
-                                ? 'bg-accent/5 hover:bg-accent/10'
+                                ? 'bg-surface-2 hover:bg-surface-2'
                                 : 'bg-surface-2 hover:bg-surface-3'
                             }`}
                           >

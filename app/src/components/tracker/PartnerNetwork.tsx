@@ -188,7 +188,7 @@ function ManageNetworkButton() {
   return (
     <a
       href="/admin/network"
-      className="absolute right-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-sidebar-2/85 px-3 py-2 font-mono text-[10.5px] uppercase tracking-[0.08em] text-sidebar-text shadow-md backdrop-blur transition-colors hover:bg-accent hover:text-white"
+      className="absolute right-4 top-4 z-10 inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-sidebar-2/85 px-3 py-2 font-mono text-[10.5px] uppercase tracking-[0.08em] text-sidebar-text shadow-md backdrop-blur transition-colors hover:bg-text hover:text-surface"
       title="Add, edit, or delete partners, themes, and links"
     >
       <svg
@@ -226,7 +226,7 @@ function FilterBar({
           onClick={() => onChange(f.value)}
           className={`rounded px-3 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] transition-colors ${
             value === f.value
-              ? 'bg-accent font-semibold text-white'
+              ? 'bg-text font-semibold text-surface'
               : 'text-sidebar-text-2 hover:bg-white/10 hover:text-sidebar-text'
           }`}
         >

@@ -449,7 +449,7 @@ function NodeLabel({
 }) {
   const name = labels.get(`${type}:${id}`) ?? id;
   const typeColors: Record<string, string> = {
-    partner: 'bg-accent/10 text-accent',
+    partner: 'bg-surface-2 text-accent',
     pillar: 'bg-sidebar/10 text-sidebar',
     track: 'bg-status-done/10 text-status-done',
     theme: 'bg-surface-2 text-text-2',

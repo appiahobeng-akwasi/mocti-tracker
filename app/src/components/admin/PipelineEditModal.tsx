@@ -714,7 +714,7 @@ function ClosureSection({
   }
 
   return (
-    <fieldset className="space-y-3 rounded-md border border-accent/30 bg-accent/5 p-4">
+    <fieldset className="space-y-3 rounded-md border border-accent/30 bg-surface-2 p-4">
       <legend className="kicker text-accent">Closure debrief</legend>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[140px_160px_1fr]">
         <Field label="Outcome">
