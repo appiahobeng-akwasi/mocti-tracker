@@ -26,8 +26,9 @@ const RISK_SEVERITY_TONES: Record<string, string> = {
 };
 
 const URGENCY_TONES: Record<string, string> = {
+  urgent: 'bg-status-blocked/25 text-status-blocked font-bold',
   high: 'bg-status-blocked/15 text-status-blocked',
-  medium: 'bg-status-at-risk/15 text-status-at-risk',
+  normal: 'bg-status-at-risk/15 text-status-at-risk',
   low: 'bg-surface-3 text-text-2',
 };
 
