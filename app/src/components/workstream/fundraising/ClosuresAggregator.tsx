@@ -2,19 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { supabase } from '../../../lib/supabase';
 import type { Tables } from '../../../lib/database.types';
+import { StateBadge } from '../../ui/StateBadge';
 
 type Closure = Tables<'engagement_closures'>;
 type Engagement = Tables<'pipeline_engagements'>;
 type Partner = Tables<'partners'>;
 
 const OUTCOMES = ['all', 'won', 'lost', 'withdrawn', 'paused'] as const;
-
-const OUTCOME_TONES: Record<string, string> = {
-  won: 'bg-status-on-track/15 text-status-on-track',
-  lost: 'bg-status-blocked/15 text-status-blocked',
-  withdrawn: 'bg-surface-3 text-text-2',
-  paused: 'bg-status-at-risk/15 text-status-at-risk',
-};
 
 /*
   Lessons-learned register. Every closed engagement (won, lost,
@@ -82,13 +76,13 @@ export function ClosuresAggregator() {
       <section>
         <p className="kicker mb-3 text-text-2">Outcome totals</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-          <TotalTile label="Won" value={totals.won} tone="text-status-on-track" />
-          <TotalTile label="Lost" value={totals.lost} tone="text-status-blocked" />
-          <TotalTile label="Withdrawn" value={totals.withdrawn} tone="text-text-2" />
-          <TotalTile label="Paused" value={totals.paused} tone="text-status-at-risk" />
+          <TotalTile label="Won" value={totals.won} />
+          <TotalTile label="Lost" value={totals.lost} />
+          <TotalTile label="Withdrawn" value={totals.withdrawn} />
+          <TotalTile label="Paused" value={totals.paused} />
           <div className="card px-4 py-3.5">
             <p className="kicker text-text-2">Amount won</p>
-            <p className="mt-1 text-[20px] font-extrabold tabular-nums text-status-on-track">
+            <p className="mt-1 text-[20px] font-semibold tabular-nums text-text">
               {formatUsdShort(totals.amountWon)}
             </p>
           </div>
@@ -105,7 +99,7 @@ export function ClosuresAggregator() {
               onClick={() => setFilter(o)}
               className={`rounded-full px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.06em] transition-colors ${
                 filter === o
-                  ? 'bg-accent text-white'
+                  ? 'bg-text text-surface'
                   : 'bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text'
               }`}
             >
@@ -127,21 +121,15 @@ export function ClosuresAggregator() {
                 <li key={c.id} className="card p-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[13.5px] font-extrabold text-text">{partner}</p>
+                      <p className="text-[13.5px] font-semibold text-text">{partner}</p>
                       {eng?.track_or_theme && (
                         <p className="font-mono text-[10.5px] text-muted">{eng.track_or_theme}</p>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span
-                        className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                          OUTCOME_TONES[c.outcome] ?? 'bg-surface-3 text-text-2'
-                        }`}
-                      >
-                        {c.outcome}
-                      </span>
+                      <StateBadge state={c.outcome} />
                       {c.outcome === 'won' && c.amount_won_usd != null && (
-                        <span className="font-mono text-[11.5px] tabular-nums text-status-on-track">
+                        <span className="font-mono text-[11.5px] tabular-nums text-text">
                           {formatUsdShort(Number(c.amount_won_usd))}
                         </span>
                       )}
@@ -159,7 +147,7 @@ export function ClosuresAggregator() {
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] text-muted">
                     <span>Closed {format(parseISO(c.closed_at), 'd MMM yyyy')}</span>
                     {c.would_pursue_again != null && (
-                      <span className={c.would_pursue_again ? 'text-status-on-track' : 'text-status-blocked'}>
+                      <span className={c.would_pursue_again ? 'text-text' : 'text-text'}>
                         {c.would_pursue_again ? '✓ Would pursue again' : '✗ Would not pursue again'}
                       </span>
                     )}
@@ -174,11 +162,11 @@ export function ClosuresAggregator() {
   );
 }
 
-function TotalTile({ label, value, tone }: { label: string; value: number; tone: string }) {
+function TotalTile({ label, value }: { label: string; value: number }) {
   return (
     <div className="card px-4 py-3.5">
       <p className="kicker text-text-2">{label}</p>
-      <p className={`mt-1 text-[20px] font-extrabold tabular-nums ${tone}`}>{value}</p>
+      <p className="mt-1 text-[20px] font-semibold tabular-nums text-text">{value}</p>
     </div>
   );
 }

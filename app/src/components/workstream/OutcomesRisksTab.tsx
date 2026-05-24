@@ -1,36 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../AuthGate';
 import type { Tables } from '../../lib/database.types';
 import { SectionHeader } from './StatusStrip';
+import { StateBadge } from '../ui/StateBadge';
 
 type Outcome = Tables<'outcomes'>;
 type Risk = Tables<'risks'>;
 type Decision = Tables<'decisions'>;
 type Highlight = Tables<'weekly_highlights'>;
-
-const OUTCOME_STATUS_TONES: Record<string, string> = {
-  on_track: 'bg-status-on-track/15 text-status-on-track',
-  at_risk: 'bg-status-at-risk/15 text-status-at-risk',
-  behind: 'bg-status-blocked/15 text-status-blocked',
-  achieved: 'bg-status-done/15 text-status-done',
-  paused: 'bg-surface-3 text-text-2',
-};
-
-const RISK_SEVERITY_TONES: Record<string, string> = {
-  low: 'bg-surface-3 text-text-2',
-  medium: 'bg-status-at-risk/15 text-status-at-risk',
-  high: 'bg-status-blocked/15 text-status-blocked',
-  critical: 'bg-status-blocked/25 text-status-blocked font-bold',
-};
-
-const URGENCY_TONES: Record<string, string> = {
-  urgent: 'bg-status-blocked/25 text-status-blocked font-bold',
-  high: 'bg-status-blocked/15 text-status-blocked',
-  normal: 'bg-status-at-risk/15 text-status-at-risk',
-  low: 'bg-surface-3 text-text-2',
-};
 
 /*
   Per-pillar Outcomes & Risks panel — appears as the last tab in every
@@ -114,7 +93,7 @@ export function OutcomesRisksTab({ pillarId }: { pillarId: string }) {
         {isAdmin && (
           <a
             href="/admin/delivery"
-            className="mt-5 inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-sm shadow-accent/30 transition-opacity hover:opacity-90"
+            className="mt-5 inline-flex items-center gap-2 rounded-md bg-text px-4 py-2.5 text-[13.5px] font-medium text-surface transition-colors hover:bg-text/85"
           >
             Open delivery editor
           </a>
@@ -162,19 +141,13 @@ function OutcomesSection({ rows }: { rows: Outcome[] }) {
               <div key={o.id} className="card p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[13.5px] font-extrabold text-text">{o.title}</p>
+                    <p className="text-[13.5px] font-semibold text-text">{o.title}</p>
                     <p className="mt-0.5 font-mono text-[10.5px] text-muted">
                       {o.quarter}
                       {o.metric_unit ? ` · ${o.metric_unit}` : ''}
                     </p>
                   </div>
-                  <span
-                    className={`inline-flex shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                      OUTCOME_STATUS_TONES[o.status] ?? 'bg-surface-3 text-text-2'
-                    }`}
-                  >
-                    {o.status.replace('_', ' ')}
-                  </span>
+                  <StateBadge state={o.status} />
                 </div>
                 {o.description && (
                   <p className="mt-2 text-[12.5px] leading-relaxed text-text-2">{o.description}</p>
@@ -182,7 +155,7 @@ function OutcomesSection({ rows }: { rows: Outcome[] }) {
                 {pct !== null && (
                   <>
                     <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-border-soft">
-                      <div className="h-full rounded-full bg-accent" style={{ width: `${pct * 100}%` }} />
+                      <div className="h-full rounded-full bg-text" style={{ width: `${pct * 100}%` }} />
                     </div>
                     <p className="mt-1 font-mono text-[10.5px] tabular-nums text-text-2">
                       {formatMetric(o.current_value!, o.metric_unit)} /{' '}
@@ -217,13 +190,7 @@ function RisksSection({ rows }: { rows: Risk[] }) {
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <p className="text-[13.5px] font-bold text-text">{r.title}</p>
                 <div className="flex items-center gap-2">
-                  <span
-                    className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                      RISK_SEVERITY_TONES[r.severity] ?? 'bg-surface-3 text-text-2'
-                    }`}
-                  >
-                    {r.severity}
-                  </span>
+                  <StateBadge state={r.severity} />
                   <span className="font-mono text-[10.5px] text-text-2">
                     likelihood: {r.likelihood}
                   </span>
@@ -287,13 +254,7 @@ function DecisionColumn({ heading, rows }: { heading: string; rows: Decision[] }
             <li key={d.id} className="px-4 py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="text-[13px] font-bold text-text">{d.title}</p>
-                <span
-                  className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                    URGENCY_TONES[d.urgency] ?? 'bg-surface-3 text-text-2'
-                  }`}
-                >
-                  {d.urgency}
-                </span>
+                <StateBadge state={d.urgency} />
               </div>
               {d.rationale && (
                 <p className="mt-1 text-[12.5px] leading-relaxed text-text-2">{d.rationale}</p>
@@ -323,8 +284,8 @@ function HighlightsSection({ rows }: { rows: Highlight[] }) {
       <div className="grid gap-3 md:grid-cols-2">
         {rows.map((h) => (
           <div key={h.id} className="card p-4">
-            <p className="kicker mb-1 text-accent">{h.kind}</p>
-            <p className="text-[13.5px] font-extrabold text-text">{h.title}</p>
+            <p className="kicker mb-1 text-text-2">{h.kind}</p>
+            <p className="text-[13.5px] font-semibold text-text">{h.title}</p>
             {h.body && (
               <p className="mt-1 text-[12.5px] leading-relaxed text-text-2">{h.body}</p>
             )}

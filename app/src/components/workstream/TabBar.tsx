@@ -46,10 +46,10 @@ export function TabBar<K extends string>({ tabs, active, onChange }: TabBarProps
             aria-selected={isActive}
             type="button"
             onClick={() => onChange(t.key)}
-            className={`group inline-flex shrink-0 items-center gap-2 rounded-md border px-3 py-2 text-[12.5px] font-semibold transition-colors ${
+            className={`group inline-flex shrink-0 items-center gap-2 rounded-md border px-3 py-2 text-[12.5px] font-medium transition-colors ${
               isActive
-                ? 'border-accent bg-accent text-white shadow-sm shadow-accent/30'
-                : 'border-border bg-surface text-text-2 hover:border-accent/40 hover:bg-surface-2 hover:text-text'
+                ? 'border-text bg-text text-surface'
+                : 'border-border bg-surface text-text-2 hover:border-text/40 hover:bg-surface-2 hover:text-text'
             }`}
           >
             <span>{t.label}</span>
@@ -57,8 +57,8 @@ export function TabBar<K extends string>({ tabs, active, onChange }: TabBarProps
               <span
                 className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[10px] ${
                   isActive
-                    ? 'bg-white/20 text-white'
-                    : 'bg-surface-2 text-text-2 group-hover:bg-accent/15 group-hover:text-accent'
+                    ? 'bg-surface/20 text-surface'
+                    : 'bg-surface-2 text-text-2 group-hover:bg-surface-3 group-hover:text-text'
                 }`}
               >
                 {t.badge}

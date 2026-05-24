@@ -32,19 +32,30 @@
   --color-muted: #86878d;
   --color-dim: #c5c6cb;
 
-  /* Brand accent */
-  --color-accent: #2563eb;
-  --color-accent-2: #38bdf8;
+  /*
+    "Accent" — kept as a Tailwind variable so existing call sites resolve,
+    but mapped to the same ink token as text. This makes legacy
+    `text-accent` / `bg-accent` invocations render in monochrome without
+    a sweep of every component. Ramp/Linear style: typography and weight
+    do the work, never colour.
+  */
+  --color-accent: var(--color-text);
+  --color-accent-2: var(--color-text-2);
 
-  /* Ramp signature: acid yellow-green. Used sparingly — for delta
-     indicators or the single most important highlight on a page. */
+  /* Ramp signature acid yellow-green — currently unused, kept as a token
+     reservation for future single-pop accents. */
   --color-brand-acid: #d4ff1f;
 
-  /* Status */
-  --color-status-on-track: #16a34a;
-  --color-status-at-risk: #f59e0b;
-  --color-status-blocked: #ef4444;
-  --color-status-done: #3b82f6;
+  /*
+    Status tokens are kept named after their semantic intent ("blocked",
+    "at-risk") but their values are now ink shades. That way the
+    destructive-button pattern (`text-status-blocked`) still reads as
+    "this means trouble" through weight + glyph rather than colour.
+  */
+  --color-status-on-track: var(--color-text);
+  --color-status-at-risk: var(--color-text);
+  --color-status-blocked: var(--color-text);
+  --color-status-done: var(--color-text);
 
   /* Dark navy sidebar (same in light + dark mode) */
   --color-sidebar: #1b2a4e;
@@ -76,8 +87,6 @@
   --color-text-2: #a8a8ad;
   --color-muted: #6f6f74;
   --color-dim: #45454a;
-
-  --color-accent-2: #5bc8ff;
 }
 
 @layer base {

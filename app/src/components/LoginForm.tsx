@@ -130,13 +130,13 @@ export function LoginForm() {
                 <button
                   type="submit"
                   disabled={status === 'sending' || !email}
-                  className="mt-5 w-full rounded-md bg-accent px-4 py-3 font-semibold text-white shadow-sm shadow-accent/30 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mt-5 w-full rounded-md bg-text px-4 py-3 font-medium text-surface transition-colors hover:bg-text/85 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {status === 'sending' ? 'Sending' : 'Send magic link'}
                 </button>
 
                 {errorMessage && (
-                  <p className="mt-5 rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2.5 text-[12.5px] leading-relaxed text-status-blocked">
+                  <p className="mt-5 rounded-md border border-border bg-surface-2 px-3 py-2.5 text-[12.5px] leading-relaxed text-text">
                     {errorMessage}
                   </p>
                 )}

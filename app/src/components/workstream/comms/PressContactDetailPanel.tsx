@@ -1,15 +1,9 @@
 import { format, parseISO } from 'date-fns';
 import type { Tables } from '../../../lib/database.types';
 import { DrillPanel } from '../DrillPanel';
+import { StateBadge } from '../../ui/StateBadge';
 
 type PressContact = Tables<'comms_press_contacts'>;
-
-const SENTIMENT_TONES: Record<string, { label: string; cls: string }> = {
-  friendly: { label: 'Friendly', cls: 'bg-status-on-track/15 text-status-on-track' },
-  neutral: { label: 'Neutral', cls: 'bg-surface-3 text-text-2' },
-  critical: { label: 'Critical', cls: 'bg-status-blocked/15 text-status-blocked' },
-  unknown: { label: 'Unknown', cls: 'bg-surface-3 text-muted' },
-};
 
 /*
   Drill panel for a single press contact. Lighter than the others
@@ -26,10 +20,6 @@ export function PressContactDetailPanel({
   isAdmin: boolean;
 }) {
   if (!contact) return null;
-  const sentiment = SENTIMENT_TONES[contact.sentiment] ?? {
-    label: contact.sentiment,
-    cls: 'bg-surface-3 text-text-2',
-  };
 
   return (
     <DrillPanel
@@ -38,14 +28,10 @@ export function PressContactDetailPanel({
       size="md"
       header={
         <>
-          <p className="kicker mb-1 text-text-2">
+          <p className="kicker mb-1 inline-flex items-center gap-2 text-text-2">
             Press contact
-            <span className="mx-2 text-muted">·</span>
-            <span
-              className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${sentiment.cls}`}
-            >
-              {sentiment.label}
-            </span>
+            <span className="text-muted">·</span>
+            <StateBadge state={contact.sentiment} />
           </p>
           <h2
             className="text-[22px] font-extrabold leading-tight tracking-[-0.01em] text-text"
@@ -91,9 +77,9 @@ export function PressContactDetailPanel({
 
         {/* Next action */}
         {contact.next_action && (
-          <section className="rounded-md border border-accent/30 bg-accent/5 p-4">
-            <p className="kicker mb-1 text-accent">Next action</p>
-            <p className="text-[14px] font-semibold text-text">{contact.next_action}</p>
+          <section className="rounded-md border border-border bg-surface-2 p-4">
+            <p className="kicker mb-1 text-text-2">Next action</p>
+            <p className="text-[14px] font-medium text-text">{contact.next_action}</p>
           </section>
         )}
 

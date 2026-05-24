@@ -59,7 +59,7 @@ export function CyclesAggregator() {
           onClick={() => setScope('upcoming')}
           className={`rounded-full px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.06em] transition-colors ${
             scope === 'upcoming'
-              ? 'bg-accent text-white'
+              ? 'bg-text text-surface'
               : 'bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text'
           }`}
         >
@@ -70,7 +70,7 @@ export function CyclesAggregator() {
           onClick={() => setScope('all')}
           className={`rounded-full px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.06em] transition-colors ${
             scope === 'all'
-              ? 'bg-accent text-white'
+              ? 'bg-text text-surface'
               : 'bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text'
           }`}
         >
@@ -103,17 +103,17 @@ export function CyclesAggregator() {
                     ? 'closes today'
                     : `closes in ${daysToClose}d`;
                 const statusTone = overdue
-                  ? 'bg-surface-3 text-muted'
+                  ? 'bg-surface-2 text-muted border border-border-soft'
                   : urgent
-                    ? 'bg-status-blocked/15 text-status-blocked'
-                    : 'bg-status-on-track/15 text-status-on-track';
+                    ? 'bg-surface-2 text-text border border-border-soft font-semibold'
+                    : 'bg-surface-2 text-text-2 border border-border-soft';
                 return (
                   <div
                     key={c.id}
                     className={`grid grid-cols-[1.6fr_1.2fr_120px_120px_120px_120px] items-center gap-3 border-b border-border-soft px-5 py-3 last:border-b-0 ${overdue ? 'opacity-60' : ''}`}
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-[13px] font-bold text-text">{c.name}</p>
+                      <p className="truncate text-[13px] font-semibold text-text">{c.name}</p>
                       {c.notes && (
                         <p className="truncate font-mono text-[10.5px] text-muted">{c.notes}</p>
                       )}

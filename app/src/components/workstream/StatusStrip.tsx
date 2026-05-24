@@ -4,21 +4,24 @@ export interface StatusKpi {
   label: string;
   value: number | string | null | undefined;
   hint?: string;
+  /*
+    Tone is now a soft semantic hint, not a colour. The visual
+    treatment is intentionally identical across tones — the number sits
+    in primary ink, the label in muted. Status earns colour only via
+    the StateBadge component, never on the KPI number itself.
+  */
   tone?: 'default' | 'positive' | 'warning' | 'blocked' | 'accent';
 }
 
 /*
   "Status at a glance" strip — first thing the team sees when they
-  land on a workstream hub. 4–6 KPI tiles in a single row that wrap on
-  narrow screens. Tones colour the value so the eye lands on it
-  immediately.
-
-  Designed to be filled by each pillar's hub with their own metric
-  picks (e.g. P2 uses partner counts, P3 uses message + KPI counts).
+  land on a workstream hub. 4–6 KPI tiles in a single hairline-grid
+  container. Ramp-style: all tiles look identical, typography carries
+  the hierarchy, no colour is wasted on decoration.
 */
 export function StatusStrip({ kpis }: { kpis: StatusKpi[] }) {
   return (
-    <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
       {kpis.map((k, i) => (
         <KpiTile key={i} kpi={k} />
       ))}
@@ -27,27 +30,14 @@ export function StatusStrip({ kpis }: { kpis: StatusKpi[] }) {
 }
 
 function KpiTile({ kpi }: { kpi: StatusKpi }) {
-  const tone = kpi.tone ?? 'default';
-  const colour =
-    tone === 'positive'
-      ? 'text-status-on-track'
-      : tone === 'warning'
-        ? 'text-status-at-risk'
-        : tone === 'blocked'
-          ? 'text-status-blocked'
-          : tone === 'accent'
-            ? 'text-accent'
-            : 'text-text';
   return (
-    <div className="card flex flex-col px-4 py-3.5">
-      <p className="kicker text-text-2">{kpi.label}</p>
-      <p
-        className={`mt-1 text-[24px] font-extrabold leading-none tracking-[-0.02em] tabular-nums ${colour}`}
-      >
+    <div className="bg-surface px-5 py-4">
+      <p className="text-[12.5px] font-medium text-text-2">{kpi.label}</p>
+      <p className="mt-2 text-[26px] font-semibold leading-none tracking-[-0.02em] tabular-nums text-text">
         {kpi.value === null || kpi.value === undefined ? '—' : kpi.value}
       </p>
       {kpi.hint && (
-        <p className="mt-1 font-mono text-[10.5px] text-text-2">{kpi.hint}</p>
+        <p className="mt-2 text-[11.5px] leading-snug text-muted">{kpi.hint}</p>
       )}
     </div>
   );

@@ -199,22 +199,22 @@ function WorkstreamStep({
                 aria-pressed={isOn}
                 className={`flex items-start gap-3 rounded-lg border px-5 py-4 text-left transition-colors ${
                   isOn
-                    ? 'border-accent bg-accent/5'
-                    : 'border-border bg-surface hover:border-accent/40 hover:bg-accent/[0.03]'
+                    ? 'border-text bg-surface-2'
+                    : 'border-border bg-surface hover:border-text/40 hover:bg-surface-2'
                 }`}
               >
                 <span
                   className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${
-                    isOn ? 'border-accent bg-accent text-white' : 'border-border bg-surface'
+                    isOn ? 'border-text bg-text text-surface' : 'border-border bg-surface'
                   }`}
                 >
                   {isOn && <CheckIcon />}
                 </span>
                 <div className="min-w-0">
-                  <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-accent">
+                  <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-text-2">
                     {p.num}
                   </p>
-                  <p className="mt-1 text-[18px] font-bold leading-tight text-text">
+                  <p className="mt-1 text-[18px] font-semibold leading-tight text-text">
                     {p.name}
                   </p>
                   {p.description && (
@@ -234,7 +234,7 @@ function WorkstreamStep({
           type="button"
           onClick={onNext}
           disabled={!canProceed}
-          className="inline-flex items-center gap-2 rounded-md bg-accent px-6 py-3 text-[14px] font-semibold text-white shadow-sm transition-opacity disabled:cursor-not-allowed disabled:opacity-40 hover:enabled:opacity-90"
+          className="inline-flex items-center gap-2 rounded-md bg-text px-6 py-3 text-[14px] font-medium text-surface transition-colors disabled:cursor-not-allowed disabled:opacity-40 hover:enabled:bg-text/85"
         >
           Continue
           <ArrowRight />
@@ -291,8 +291,8 @@ function TourStep({
   ];
   return (
     <div>
-      <p className="kicker mb-2 text-accent">Last step</p>
-      <h1 className="text-[34px] font-extrabold tracking-[-0.02em] text-text">
+      <p className="kicker mb-2 text-text-2">Last step</p>
+      <h1 className="text-[34px] font-semibold tracking-[-0.02em] text-text">
         Here's what's around the app
       </h1>
       <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-text-2">
@@ -302,14 +302,14 @@ function TourStep({
       <ul className="mt-7 space-y-3">
         {items.map((item) => (
           <li key={item.kicker} className="card flex gap-4 p-4">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-text">
               {item.icon}
             </div>
             <div className="min-w-0">
               <p className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-muted">
                 {item.kicker}
               </p>
-              <p className="mt-0.5 text-[15px] font-bold text-text">{item.title}</p>
+              <p className="mt-0.5 text-[15px] font-semibold text-text">{item.title}</p>
               <p className="mt-1 text-[12.5px] leading-relaxed text-text-2">{item.body}</p>
             </div>
           </li>
@@ -317,7 +317,7 @@ function TourStep({
       </ul>
 
       {error && (
-        <p className="mt-6 rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2.5 text-[12.5px] text-status-blocked">
+        <p className="mt-6 rounded-md border border-border bg-surface-2 px-3 py-2.5 text-[12.5px] text-text">
           {error}
         </p>
       )}

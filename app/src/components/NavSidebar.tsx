@@ -204,8 +204,8 @@ function NavItem({
       rel={external ? 'noopener noreferrer' : undefined}
       className={`flex items-center gap-3 rounded-md px-3 py-2 text-[13.5px] font-medium transition-colors ${
         active
-          ? 'bg-accent text-white shadow-sm shadow-accent/30'
-          : 'text-sidebar-text-2 hover:bg-sidebar-2 hover:text-sidebar-text'
+          ? 'bg-white/10 text-sidebar-text'
+          : 'text-sidebar-text-2 hover:bg-white/5 hover:text-sidebar-text'
       }`}
     >
       <span className="shrink-0">{icon}</span>

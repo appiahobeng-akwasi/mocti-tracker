@@ -10,6 +10,7 @@ import { withViewTransition } from './DrillPanel';
 import { MessageDetailPanel } from './comms/MessageDetailPanel';
 import { SpokespersonDetailPanel } from './comms/SpokespersonDetailPanel';
 import { PressContactDetailPanel } from './comms/PressContactDetailPanel';
+import { StateBadge } from '../ui/StateBadge';
 
 type Pillar = Tables<'pillars'>;
 type Message = Tables<'comms_messages'>;
@@ -40,12 +41,7 @@ const TAB_KEYS: TabKey[] = [
   'outcomes',
 ];
 
-const STATUS_TONES: Record<string, string> = {
-  draft: 'bg-surface-3 text-text-2',
-  approved: 'bg-status-on-track/15 text-status-on-track',
-  retired: 'bg-surface-3 text-muted',
-  review: 'bg-status-at-risk/15 text-status-at-risk',
-};
+// Status colour map removed — use <StateBadge state={...} /> instead.
 
 /*
   P3 — Strategic comms workstream hub. Read-only mirror of the admin
@@ -343,14 +339,8 @@ function MessageRow({ row, onOpen }: { row: Message; onOpen: () => void }) {
       aria-label={`Open ${row.title}`}
     >
       <div className="flex items-center gap-2">
-        <span className="kicker text-accent">{tierLabel}</span>
-        <span
-          className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-            STATUS_TONES[row.status] ?? 'bg-surface-3 text-text-2'
-          }`}
-        >
-          {row.status}
-        </span>
+        <span className="kicker text-text-2">{tierLabel}</span>
+        <StateBadge state={row.status} />
       </div>
       <p
         className="mt-1 text-[13.5px] font-bold text-text"
@@ -409,17 +399,7 @@ function SpokespersonsView({
               </p>
               {s.title && <p className="truncate font-mono text-[10.5px] text-text-2">{s.title}</p>}
             </div>
-            <span
-              className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                s.briefing_status === 'briefed'
-                  ? 'bg-status-on-track/15 text-status-on-track'
-                  : s.briefing_status === 'needs_refresh'
-                    ? 'bg-status-blocked/15 text-status-blocked'
-                    : 'bg-status-at-risk/15 text-status-at-risk'
-              }`}
-            >
-              {s.briefing_status.replace('_', ' ')}
-            </span>
+            <StateBadge state={s.briefing_status} />
           </div>
           {s.topics && s.topics.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1">
@@ -558,13 +538,7 @@ function AssetsView({ rows }: { rows: Asset[] }) {
               <p className="font-mono text-[10.5px] text-text-2">
                 {r.last_reviewed_at ? format(parseISO(r.last_reviewed_at), 'd MMM yyyy') : '—'}
               </p>
-              <span
-                className={`inline-flex w-fit rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                  STATUS_TONES[r.status] ?? 'bg-surface-3 text-text-2'
-                }`}
-              >
-                {r.status}
-              </span>
+              <StateBadge state={r.status} />
               {r.drive_url ? (
                 <a
                   href={r.drive_url}
@@ -636,17 +610,7 @@ function PressView({
               </div>
               <p className="truncate font-mono text-[11.5px] text-text-2">{r.outlet ?? '—'}</p>
               <p className="truncate font-mono text-[11.5px] text-text-2">{r.beat ?? '—'}</p>
-              <span
-                className={`inline-flex w-fit rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                  r.sentiment === 'friendly'
-                    ? 'bg-status-on-track/15 text-status-on-track'
-                    : r.sentiment === 'critical'
-                      ? 'bg-status-blocked/15 text-status-blocked'
-                      : 'bg-surface-3 text-text-2'
-                }`}
-              >
-                {r.sentiment}
-              </span>
+              <StateBadge state={r.sentiment} />
               <p className="font-mono text-[10.5px] text-text-2">
                 {r.last_contacted_at ? format(parseISO(r.last_contacted_at), 'd MMM yyyy') : '—'}
               </p>
@@ -698,19 +662,7 @@ function MonitoringView({ mentions, kpis }: { mentions: MediaMention[]; kpis: Re
                   )}
                 </div>
                 <p className="truncate font-mono text-[11.5px] text-text-2">{m.outlet}</p>
-                <span
-                  className={`inline-flex w-fit rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                    m.sentiment === 'positive'
-                      ? 'bg-status-on-track/15 text-status-on-track'
-                      : m.sentiment === 'negative'
-                        ? 'bg-status-blocked/15 text-status-blocked'
-                        : m.sentiment === 'mixed'
-                          ? 'bg-status-at-risk/15 text-status-at-risk'
-                          : 'bg-surface-3 text-text-2'
-                  }`}
-                >
-                  {m.sentiment}
-                </span>
+                <StateBadge state={m.sentiment} />
               </div>
             ))}
           </div>

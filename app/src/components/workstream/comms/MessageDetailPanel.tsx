@@ -3,6 +3,7 @@ import { format, parseISO } from 'date-fns';
 import { supabase } from '../../../lib/supabase';
 import type { Tables } from '../../../lib/database.types';
 import { DrillPanel } from '../DrillPanel';
+import { StateBadge } from '../../ui/StateBadge';
 
 type Message = Tables<'comms_messages'>;
 type Audience = Tables<'comms_audiences'>;
@@ -14,12 +15,6 @@ const TIER_LABELS: Record<string, string> = {
   pillar_narrative: 'Pillar narrative',
   key_message: 'Key message',
   proof_point: 'Proof point',
-};
-
-const STATUS_TONES: Record<string, string> = {
-  draft: 'bg-surface-3 text-text-2',
-  approved: 'bg-status-on-track/15 text-status-on-track',
-  retired: 'bg-surface-3 text-muted',
 };
 
 /*
@@ -92,16 +87,10 @@ export function MessageDetailPanel({
       onClose={onClose}
       header={
         <>
-          <p className="kicker mb-1 text-text-2">
+          <p className="kicker mb-1 inline-flex items-center gap-2 text-text-2">
             {tierLabel}
-            <span className="mx-2 text-muted">·</span>
-            <span
-              className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                STATUS_TONES[message.status] ?? 'bg-surface-3 text-text-2'
-              }`}
-            >
-              {message.status}
-            </span>
+            <span className="text-muted">·</span>
+            <StateBadge state={message.status} />
           </p>
           <h2
             className="text-[22px] font-extrabold leading-tight tracking-[-0.01em] text-text"
@@ -245,21 +234,11 @@ export function MessageDetailPanel({
                           {m.published_at ? format(parseISO(m.published_at), 'd MMM yyyy') : '—'}
                         </p>
                       </div>
-                      <p className="mt-0.5 font-mono text-[10.5px] text-text-2">
-                        {m.outlet}
-                        <span className="mx-1.5">·</span>
-                        <span
-                          className={
-                            m.sentiment === 'positive'
-                              ? 'text-status-on-track'
-                              : m.sentiment === 'negative'
-                                ? 'text-status-blocked'
-                                : 'text-text-2'
-                          }
-                        >
-                          {m.sentiment}
-                        </span>
-                      </p>
+                      <div className="mt-0.5 flex items-center gap-2 font-mono text-[10.5px] text-text-2">
+                        <span>{m.outlet}</span>
+                        <span className="text-muted">·</span>
+                        <StateBadge state={m.sentiment} />
+                      </div>
                     </li>
                   ))}
                 </ul>

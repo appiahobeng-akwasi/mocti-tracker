@@ -2,18 +2,13 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../../lib/supabase';
 import type { Tables } from '../../../lib/database.types';
 import { DrillPanel } from '../DrillPanel';
+import { StateBadge } from '../../ui/StateBadge';
 
 type Spokesperson = Tables<'comms_spokespersons'>;
 type Message = Tables<'comms_messages'>;
 type Audience = Tables<'comms_audiences'>;
 type AudienceMessage = Tables<'comms_audience_messages'>;
 type Pillar = Tables<'pillars'>;
-
-const BRIEFING_LABELS: Record<string, { label: string; tone: string }> = {
-  briefed: { label: 'Briefed', tone: 'bg-status-on-track/15 text-status-on-track' },
-  not_briefed: { label: 'Not briefed', tone: 'bg-status-at-risk/15 text-status-at-risk' },
-  needs_refresh: { label: 'Needs refresh', tone: 'bg-status-blocked/15 text-status-blocked' },
-};
 
 /*
   Drill panel for a single spokesperson. Surfaces what they're
@@ -66,10 +61,6 @@ export function SpokespersonDetailPanel({
   }, [spokesperson]);
 
   if (!spokesperson) return null;
-  const briefing = BRIEFING_LABELS[spokesperson.briefing_status] ?? {
-    label: spokesperson.briefing_status,
-    tone: 'bg-surface-3 text-text-2',
-  };
 
   return (
     <DrillPanel
@@ -77,14 +68,10 @@ export function SpokespersonDetailPanel({
       onClose={onClose}
       header={
         <>
-          <p className="kicker mb-1 text-text-2">
+          <p className="kicker mb-1 inline-flex items-center gap-2 text-text-2">
             Spokesperson
-            <span className="mx-2 text-muted">·</span>
-            <span
-              className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${briefing.tone}`}
-            >
-              {briefing.label}
-            </span>
+            <span className="text-muted">·</span>
+            <StateBadge state={spokesperson.briefing_status} />
           </p>
           <h2
             className="text-[22px] font-extrabold leading-tight tracking-[-0.01em] text-text"

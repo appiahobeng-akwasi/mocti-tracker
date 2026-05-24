@@ -2,17 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { supabase } from '../../../lib/supabase';
 import type { Tables } from '../../../lib/database.types';
+import { StateBadge } from '../../ui/StateBadge';
 
 type Deliverable = Tables<'partner_deliverables'>;
 type Partner = Tables<'partners'>;
-
-const STATUS_TONES: Record<string, string> = {
-  pending: 'bg-surface-3 text-text-2',
-  in_progress: 'bg-accent/15 text-accent',
-  completed: 'bg-status-done/15 text-status-done',
-  overdue: 'bg-status-blocked/15 text-status-blocked',
-  cancelled: 'bg-surface-3 text-muted',
-};
 
 /*
   Two-column board across every partner showing what we owe them and
@@ -73,9 +66,7 @@ export function DeliverablesAggregator() {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 font-mono text-[11px] text-text-2">
           {overdueCount > 0 && (
-            <span className="rounded-full bg-status-blocked/15 px-2 py-0.5 font-bold text-status-blocked">
-              {overdueCount} overdue
-            </span>
+            <StateBadge state="overdue" label={`${overdueCount} overdue`} />
           )}
         </div>
         <label className="inline-flex items-center gap-2 font-mono text-[11px] text-text-2">
@@ -165,13 +156,7 @@ function DeliverableColumn({
                         }`}
                     </span>
                   )}
-                  <span
-                    className={`inline-flex rounded-full px-2 py-0.5 uppercase tracking-[0.08em] ${
-                      STATUS_TONES[r.status] ?? 'bg-surface-3 text-text-2'
-                    }`}
-                  >
-                    {r.status.replace('_', ' ')}
-                  </span>
+                  <StateBadge state={r.status} />
                 </div>
                 {r.description && (
                   <p className="mt-1 font-mono text-[10.5px] text-text-2">{r.description}</p>

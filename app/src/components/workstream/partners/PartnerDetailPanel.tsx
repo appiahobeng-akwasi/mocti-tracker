@@ -4,6 +4,7 @@ import { supabase } from '../../../lib/supabase';
 import { useAuth } from '../../AuthGate';
 import type { Tables } from '../../../lib/database.types';
 import { DrillPanel } from '../DrillPanel';
+import { StateBadge } from '../../ui/StateBadge';
 
 type Partner = Tables<'partners'>;
 type Stakeholder = Tables<'partner_stakeholders'>;
@@ -27,23 +28,6 @@ const STAKEHOLDER_ROLE_LABELS: Record<string, string> = {
   board_liaison: 'Board liaison',
   technical_lead: 'Technical lead',
   other: 'Other',
-};
-
-const MOU_STATUS_TONES: Record<string, string> = {
-  draft: 'bg-surface-3 text-text-2',
-  negotiating: 'bg-status-at-risk/15 text-status-at-risk',
-  signed: 'bg-status-on-track/15 text-status-on-track',
-  active: 'bg-accent/15 text-accent',
-  expired: 'bg-status-blocked/15 text-status-blocked',
-  terminated: 'bg-surface-3 text-muted',
-};
-
-const DELIVERABLE_TONES: Record<string, string> = {
-  pending: 'bg-surface-3 text-text-2',
-  in_progress: 'bg-accent/15 text-accent',
-  completed: 'bg-status-done/15 text-status-done',
-  overdue: 'bg-status-blocked/15 text-status-blocked',
-  cancelled: 'bg-surface-3 text-muted',
 };
 
 /*
@@ -125,9 +109,10 @@ export function PartnerDetailPanel({ partner, onClose, onEdit }: PartnerDetailPa
       onClose={onClose}
       header={
         <>
-          <p className="kicker mb-1 text-text-2">
-            {partner.is_ta ? 'Technical assistance' : 'Funding partner'} ·{' '}
-            <span className="text-accent">{partner.status}</span>
+          <p className="kicker mb-1 inline-flex items-center gap-2 text-text-2">
+            {partner.is_ta ? 'Technical assistance' : 'Funding partner'}
+            <span className="text-muted">·</span>
+            <StateBadge state={partner.status} />
           </p>
           <h2
             className="truncate text-[24px] font-extrabold leading-tight tracking-[-0.01em] text-text"
@@ -231,7 +216,7 @@ function TabButton({
       onClick={onClick}
       className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors ${
         active
-          ? 'bg-accent text-white shadow-sm shadow-accent/30'
+          ? 'bg-text text-surface'
           : 'text-text-2 hover:bg-surface-3 hover:text-text'
       }`}
     >
@@ -239,7 +224,7 @@ function TabButton({
       {badge !== undefined && badge > 0 && (
         <span
           className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[9.5px] ${
-            active ? 'bg-white/20 text-white' : 'bg-surface-3 text-text-2'
+            active ? 'bg-surface/20 text-surface' : 'bg-surface-3 text-text-2'
           }`}
         >
           {badge}
@@ -285,10 +270,10 @@ function OverviewTab({ partner, commitments }: { partner: Partner; commitments: 
         <section>
           <p className="kicker mb-2 text-text-2">Money on the books</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Tile label="Expected" value={formatUsdShort(totals.expected)} tone="text-text-2" />
-            <Tile label="Committed" value={formatUsdShort(totals.committed)} tone="text-accent" />
-            <Tile label="Received" value={formatUsdShort(totals.received)} tone="text-status-on-track" />
-            <Tile label="Spent" value={formatUsdShort(totals.spent)} tone="text-status-done" />
+            <Tile label="Expected" value={formatUsdShort(totals.expected)} />
+            <Tile label="Committed" value={formatUsdShort(totals.committed)} />
+            <Tile label="Received" value={formatUsdShort(totals.received)} />
+            <Tile label="Spent" value={formatUsdShort(totals.spent)} />
           </div>
         </section>
       )}
@@ -301,7 +286,7 @@ function OverviewTab({ partner, commitments }: { partner: Partner; commitments: 
             {partner.districts.map((d) => (
               <span
                 key={d}
-                className="rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-mono text-[11px] text-accent"
+                className="rounded-full border border-border-soft bg-surface-2 px-3 py-1 font-mono text-[11px] text-text"
               >
                 {d}
               </span>
@@ -337,9 +322,11 @@ function OverviewTab({ partner, commitments }: { partner: Partner; commitments: 
 
       {/* Risk flag */}
       {partner.risk_flag && (
-        <section className="rounded-md border border-status-blocked/30 bg-status-blocked/5 p-4">
-          <p className="kicker mb-1 text-status-blocked">Risk flag</p>
-          <p className="text-[13px] text-status-blocked">{partner.risk_flag}</p>
+        <section className="rounded-md border border-border bg-surface-2 p-4">
+          <div className="mb-2">
+            <StateBadge state="blocked" label="Risk flag" />
+          </div>
+          <p className="text-[13px] text-text">{partner.risk_flag}</p>
         </section>
       )}
 
@@ -396,21 +383,9 @@ function MoneyTab({ commitments }: { commitments: Commitment[] }) {
               {formatUsdShort(Number(c.amount_usd))}
             </p>
           </div>
-          <p
-            className={`mt-1 inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] ${
-              c.status === 'received'
-                ? 'bg-status-on-track/15 text-status-on-track'
-                : c.status === 'spent'
-                  ? 'bg-status-done/15 text-status-done'
-                  : c.status === 'committed'
-                    ? 'bg-accent/15 text-accent'
-                    : c.status === 'cancelled'
-                      ? 'bg-status-blocked/15 text-status-blocked'
-                      : 'bg-surface-3 text-text-2'
-            }`}
-          >
-            {c.status}
-          </p>
+          <div className="mt-1.5">
+            <StateBadge state={c.status} />
+          </div>
         </li>
       ))}
     </ul>
@@ -435,7 +410,7 @@ function StakeholdersTab({ rows }: { rows: Stakeholder[] }) {
         .filter((r) => (byRole[r]?.length ?? 0) > 0)
         .map((roleKey) => (
           <section key={roleKey}>
-            <p className="kicker mb-2 text-accent">{STAKEHOLDER_ROLE_LABELS[roleKey] ?? roleKey}</p>
+            <p className="kicker mb-2 text-text-2">{STAKEHOLDER_ROLE_LABELS[roleKey] ?? roleKey}</p>
             <ul className="space-y-1.5">
               {byRole[roleKey].map((s) => (
                 <li key={s.id} className="rounded-md border border-border-soft bg-surface-2 px-4 py-3">
@@ -477,13 +452,7 @@ function MousTab({ rows }: { rows: Mou[] }) {
           <li key={m.id} className="rounded-md border border-border-soft bg-surface-2 px-4 py-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <p className="text-[13.5px] font-bold text-text">{m.title}</p>
-              <span
-                className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                  MOU_STATUS_TONES[m.status] ?? 'bg-surface-3 text-text-2'
-                }`}
-              >
-                {m.status}
-              </span>
+              <StateBadge state={m.status} />
             </div>
             <p className="mt-1 font-mono text-[10.5px] text-muted">
               {m.signed_date && `signed ${format(parseISO(m.signed_date), 'd MMM yyyy')}`}
@@ -542,7 +511,7 @@ function MeetingsTab({ rows }: { rows: Meeting[] }) {
         <li key={m.id} className="rounded-md border border-border-soft bg-surface-2 px-4 py-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className="text-[13px] font-bold text-text">
-              <span className="kicker mr-2 text-accent">{m.kind.replace('_', ' ')}</span>
+              <span className="kicker mr-2 text-text-2">{m.kind.replace('_', ' ')}</span>
               {m.summary}
             </p>
             <p className="font-mono text-[10.5px] text-muted">
@@ -617,13 +586,7 @@ function DeliverableGroup({ heading, rows }: { heading: string; rows: Deliverabl
             <li key={d.id} className="rounded-md border border-border-soft bg-surface-2 px-4 py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="text-[13px] font-bold text-text">{d.title}</p>
-                <span
-                  className={`inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] ${
-                    DELIVERABLE_TONES[d.status] ?? 'bg-surface-3 text-text-2'
-                  }`}
-                >
-                  {d.status.replace('_', ' ')}
-                </span>
+                <StateBadge state={d.status} />
               </div>
               {d.description && (
                 <p className="mt-1 font-mono text-[10.5px] text-text-2">{d.description}</p>
@@ -668,11 +631,11 @@ function FactTile({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Tile({ label, value, tone }: { label: string; value: string; tone: string }) {
+function Tile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md border border-border-soft bg-surface-2 px-3 py-2.5">
       <p className="kicker text-text-2">{label}</p>
-      <p className={`mt-0.5 text-[15px] font-bold tabular-nums ${tone}`}>{value}</p>
+      <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-text">{value}</p>
     </div>
   );
 }

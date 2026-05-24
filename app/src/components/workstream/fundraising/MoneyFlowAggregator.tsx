@@ -2,19 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { supabase } from '../../../lib/supabase';
 import type { Tables } from '../../../lib/database.types';
+import { StateBadge } from '../../ui/StateBadge';
 
 type Commitment = Tables<'funding_commitments'>;
 type Partner = Tables<'partners'>;
 
 const STATUSES = ['all', 'expected', 'committed', 'received', 'spent', 'cancelled'] as const;
-
-const STATUS_TONES: Record<string, string> = {
-  expected: 'text-text-2',
-  committed: 'text-accent',
-  received: 'text-status-on-track',
-  spent: 'text-status-done',
-  cancelled: 'text-muted',
-};
 
 /*
   Cross-partner funding-flow view. Shows totals per status across the
@@ -92,10 +85,10 @@ export function MoneyFlowAggregator() {
       <section>
         <p className="kicker mb-3 text-text-2">Portfolio totals</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <TotalTile label="Expected" value={totals.expected} tone="text-text-2" />
-          <TotalTile label="Committed" value={totals.committed} tone="text-accent" />
-          <TotalTile label="Received" value={totals.received} tone="text-status-on-track" />
-          <TotalTile label="Spent" value={totals.spent} tone="text-status-done" />
+          <TotalTile label="Expected" value={totals.expected} />
+          <TotalTile label="Committed" value={totals.committed} />
+          <TotalTile label="Received" value={totals.received} />
+          <TotalTile label="Spent" value={totals.spent} />
         </div>
       </section>
 
@@ -111,16 +104,17 @@ export function MoneyFlowAggregator() {
             {perPartner.map((p) => (
               <div key={p.id} className="card p-4">
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className="text-[13.5px] font-bold text-text">{p.name}</p>
+                  <p className="text-[13.5px] font-semibold text-text">{p.name}</p>
                   <p className="font-mono text-[11.5px] tabular-nums text-text-2">
                     {formatUsdShort(p.total)} total
                   </p>
                 </div>
                 <MoneyFlowBar sums={p.sums} />
-                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10.5px]">
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10.5px] text-text-2">
                   {(['committed', 'received', 'spent', 'expected'] as const).map((s) => (
-                    <span key={s} className={STATUS_TONES[s]}>
-                      {s}: <span className="tabular-nums">{formatUsdShort(p.sums[s])}</span>
+                    <span key={s}>
+                      <span className="text-muted">{s}:</span>{' '}
+                      <span className="tabular-nums">{formatUsdShort(p.sums[s])}</span>
                     </span>
                   ))}
                 </div>
@@ -140,7 +134,7 @@ export function MoneyFlowAggregator() {
               onClick={() => setFilter(s)}
               className={`rounded-full px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.06em] transition-colors ${
                 filter === s
-                  ? 'bg-accent text-white'
+                  ? 'bg-text text-surface'
                   : 'bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text'
               }`}
             >
@@ -167,16 +161,14 @@ export function MoneyFlowAggregator() {
                     key={r.id}
                     className="grid grid-cols-[1.5fr_1fr_120px_120px_120px] items-center gap-3 border-b border-border-soft px-5 py-3 last:border-b-0"
                   >
-                    <p className="truncate text-[13px] font-bold text-text">{r.label}</p>
+                    <p className="truncate text-[13px] font-semibold text-text">{r.label}</p>
                     <p className="truncate font-mono text-[11.5px] text-text-2">
                       {partnerName.get(r.partner_id ?? '') ?? '—'}
                     </p>
-                    <p className={`font-mono text-[12px] font-bold tabular-nums ${STATUS_TONES[r.status]}`}>
+                    <p className="font-mono text-[12px] font-semibold tabular-nums text-text">
                       {formatUsdShort(Number(r.amount_usd))}
                     </p>
-                    <p className={`font-mono text-[10.5px] uppercase tracking-[0.08em] ${STATUS_TONES[r.status]}`}>
-                      {r.status}
-                    </p>
+                    <StateBadge state={r.status} />
                     <p className="font-mono text-[10.5px] text-text-2">
                       {r.received_date
                         ? `recv ${format(parseISO(r.received_date), 'd MMM yy')}`
@@ -195,17 +187,23 @@ export function MoneyFlowAggregator() {
   );
 }
 
-function TotalTile({ label, value, tone }: { label: string; value: number; tone: string }) {
+function TotalTile({ label, value }: { label: string; value: number }) {
   return (
     <div className="card px-4 py-3.5">
       <p className="kicker text-text-2">{label}</p>
-      <p className={`mt-1 text-[20px] font-extrabold tabular-nums ${tone}`}>
+      <p className="mt-1 text-[20px] font-semibold tabular-nums text-text">
         {formatUsdShort(value)}
       </p>
     </div>
   );
 }
 
+/*
+  Stacked progress bar shows the four buckets in monochrome grayscale —
+  darkest ink for money already out the door, fading to a hairline tint
+  for projected pipeline. The ladder is intuitive even without legend
+  (more saturation = more real).
+*/
 function MoneyFlowBar({ sums }: { sums: { expected: number; committed: number; received: number; spent: number } }) {
   const total = sums.expected + sums.committed + sums.received + sums.spent;
   if (total === 0) {
@@ -215,16 +213,16 @@ function MoneyFlowBar({ sums }: { sums: { expected: number; committed: number; r
   return (
     <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-border-soft">
       {sums.spent > 0 && (
-        <div className="bg-status-done" style={{ width: `${pct(sums.spent)}%` }} title={`Spent: ${formatUsdShort(sums.spent)}`} />
+        <div className="bg-text" style={{ width: `${pct(sums.spent)}%` }} title={`Spent: ${formatUsdShort(sums.spent)}`} />
       )}
       {sums.received > 0 && (
-        <div className="bg-status-on-track" style={{ width: `${pct(sums.received)}%` }} title={`Received: ${formatUsdShort(sums.received)}`} />
+        <div className="bg-text/70" style={{ width: `${pct(sums.received)}%` }} title={`Received: ${formatUsdShort(sums.received)}`} />
       )}
       {sums.committed > 0 && (
-        <div className="bg-accent" style={{ width: `${pct(sums.committed)}%` }} title={`Committed: ${formatUsdShort(sums.committed)}`} />
+        <div className="bg-text/40" style={{ width: `${pct(sums.committed)}%` }} title={`Committed: ${formatUsdShort(sums.committed)}`} />
       )}
       {sums.expected > 0 && (
-        <div className="bg-text-2/40" style={{ width: `${pct(sums.expected)}%` }} title={`Expected: ${formatUsdShort(sums.expected)}`} />
+        <div className="bg-text/15" style={{ width: `${pct(sums.expected)}%` }} title={`Expected: ${formatUsdShort(sums.expected)}`} />
       )}
     </div>
   );

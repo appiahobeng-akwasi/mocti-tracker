@@ -5,6 +5,7 @@ import type { Tables } from '../../lib/database.types';
 import { StatusStrip, SectionHeader, type StatusKpi } from './StatusStrip';
 import { TabBar, TabPanel, readTabFromUrl } from './TabBar';
 import { OutcomesRisksTab } from './OutcomesRisksTab';
+import { StateBadge } from '../ui/StateBadge';
 
 type Pillar = Tables<'pillars'>;
 type RecognisedDay = Tables<'recognised_days'>;
@@ -14,17 +15,9 @@ type TabKey = 'days' | 'moments' | 'calendar' | 'outcomes';
 const TAB_KEYS: TabKey[] = ['days', 'moments', 'calendar', 'outcomes'];
 
 const TIER_LABELS: Record<string, { label: string; tone: string }> = {
-  big: { label: '●●● Big', tone: 'text-status-blocked' },
-  medium: { label: '●● Medium', tone: 'text-status-at-risk' },
-  small: { label: '● Small', tone: 'text-text-2' },
-};
-
-const PRODUCTION_TONES: Record<string, string> = {
-  not_started: 'bg-surface-3 text-text-2',
-  in_production: 'bg-status-at-risk/15 text-status-at-risk',
-  ready: 'bg-status-on-track/15 text-status-on-track',
-  published: 'bg-accent/15 text-accent',
-  skipped: 'bg-surface-3 text-muted',
+  big: { label: '●●● Big', tone: 'text-text' },
+  medium: { label: '●● Medium', tone: 'text-text-2' },
+  small: { label: '● Small', tone: 'text-muted' },
 };
 
 /*
@@ -190,13 +183,7 @@ function DaysView({ days }: { days: RecognisedDay[] }) {
                 </div>
                 <p className="truncate text-[13px] font-bold text-text">{d.name}</p>
                 <p className={`font-mono text-[11px] ${tier.tone}`}>{tier.label}</p>
-                <span
-                  className={`inline-flex w-fit rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                    PRODUCTION_TONES[d.production_status] ?? 'bg-surface-3 text-text-2'
-                  }`}
-                >
-                  {d.production_status.replace('_', ' ')}
-                </span>
+                <StateBadge state={d.production_status} />
                 <p className="truncate font-mono text-[11px] text-text-2">{d.owner ?? '—'}</p>
               </a>
             );
@@ -246,17 +233,7 @@ function MomentsView({ moments }: { moments: PrincipalMoment[] }) {
                 <p className="truncate text-[13px] font-bold text-text">{m.event_name}</p>
                 <p className="truncate font-mono text-[11.5px] text-text-2">{m.principal}</p>
                 <p className="truncate font-mono text-[11px] text-text-2">{m.location ?? '—'}</p>
-                <span
-                  className={`inline-flex w-fit rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                    m.talking_points_status === 'ready' || m.talking_points_status === 'published'
-                      ? 'bg-status-on-track/15 text-status-on-track'
-                      : m.talking_points_status === 'in_production'
-                        ? 'bg-status-at-risk/15 text-status-at-risk'
-                        : 'bg-surface-3 text-text-2'
-                  }`}
-                >
-                  {m.talking_points_status.replace('_', ' ')}
-                </span>
+                <StateBadge state={m.talking_points_status} />
               </a>
             );
           })}
@@ -269,15 +246,15 @@ function MomentsView({ moments }: { moments: PrincipalMoment[] }) {
 function CalendarCTA() {
   return (
     <div className="card flex flex-col items-center justify-center px-8 py-12 text-center">
-      <p className="kicker mb-2 text-accent">Unified surface</p>
-      <h3 className="text-[20px] font-bold text-text">The full calendar lives at /calendar</h3>
+      <p className="kicker mb-2 text-text-2">Unified surface</p>
+      <h3 className="text-[20px] font-semibold text-text">The full calendar lives at /calendar</h3>
       <p className="mt-2 max-w-md text-[13px] text-text-2">
         Days, moments, activity due-dates, and grant cycles in one calendar. Four
         views: Calendar / List / Gantt / Tasks, with a free-text search.
       </p>
       <a
         href="/calendar"
-        className="mt-5 inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-sm shadow-accent/30 transition-opacity hover:opacity-90"
+        className="mt-5 inline-flex items-center gap-2 rounded-md bg-text px-4 py-2.5 text-[13.5px] font-medium text-surface transition-colors hover:bg-text/85"
       >
         Open calendar
         <ArrowRight />

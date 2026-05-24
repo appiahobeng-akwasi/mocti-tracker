@@ -274,22 +274,22 @@ function AccountForm() {
                     aria-pressed={isOn}
                     className={`flex items-start gap-3 rounded-md border px-4 py-3 text-left transition-colors ${
                       isOn
-                        ? 'border-accent bg-accent/5'
-                        : 'border-border bg-surface hover:border-accent/40 hover:bg-accent/[0.03]'
+                        ? 'border-text bg-surface-2'
+                        : 'border-border bg-surface hover:border-text/40 hover:bg-surface-2'
                     }`}
                   >
                     <span
                       className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${
-                        isOn ? 'border-accent bg-accent text-white' : 'border-border bg-surface'
+                        isOn ? 'border-text bg-text text-surface' : 'border-border bg-surface'
                       }`}
                     >
                       {isOn && <CheckIcon />}
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-mono text-[10px] uppercase tracking-[0.1em] text-accent">
+                      <span className="block font-mono text-[10px] uppercase tracking-[0.1em] text-text-2">
                         {p.num}
                       </span>
-                      <span className="mt-0.5 block text-[13.5px] font-bold text-text">
+                      <span className="mt-0.5 block text-[13.5px] font-semibold text-text">
                         {p.name}
                       </span>
                     </span>
@@ -434,7 +434,7 @@ function AccountForm() {
         </div>
 
         {error && (
-          <p className="rounded-md border border-status-blocked/30 bg-status-blocked/5 px-3 py-2.5 text-[12.5px] text-status-blocked">
+          <p className="rounded-md border border-border bg-surface-2 px-3 py-2.5 text-[12.5px] text-text">
             {error}
           </p>
         )}
@@ -446,7 +446,7 @@ function AccountForm() {
           <button
             type="submit"
             disabled={busy || !dirty}
-            className="inline-flex items-center gap-2 rounded-md bg-accent px-5 py-2 text-[13px] font-semibold text-white shadow-sm transition-opacity disabled:cursor-not-allowed disabled:opacity-40 hover:enabled:opacity-90"
+            className="inline-flex items-center gap-2 rounded-md bg-text px-5 py-2 text-[13px] font-medium text-surface transition-colors disabled:cursor-not-allowed disabled:opacity-40 hover:enabled:bg-text/85"
           >
             {busy ? 'Saving…' : 'Save changes'}
           </button>

@@ -22,6 +22,7 @@ import {
 import { PageShell } from './PageShell';
 import { supabase } from '../lib/supabase';
 import type { Tables } from '../lib/database.types';
+import { StateBadge } from './ui/StateBadge';
 
 type Pillar = Tables<'pillars'>;
 type Activity = Tables<'workstreams'>;
@@ -201,7 +202,7 @@ function CalendarContent() {
   if (error) {
     return (
       <div className="px-8 py-8">
-        <p className="rounded border border-status-blocked/30 bg-status-blocked/5 p-4 text-sm text-status-blocked">
+        <p className="rounded-md border border-border bg-surface-2 p-4 text-sm text-text">
           Could not load calendar: {error}
         </p>
       </div>
@@ -213,7 +214,7 @@ function CalendarContent() {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-[13px] text-text-2">Calendar</p>
-          <h1 className="text-[28px] font-extrabold tracking-[-0.02em] text-text">
+          <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-text">
             Across the delivery
           </h1>
         </div>
@@ -227,7 +228,7 @@ function CalendarContent() {
                 onClick={() => setView(b.key)}
                 className={`rounded px-3 py-1.5 font-mono text-[10.5px] uppercase tracking-[0.08em] transition-colors ${
                   view === b.key
-                    ? 'bg-accent text-white shadow-sm'
+                    ? 'bg-text text-surface'
                     : 'text-text-2 hover:bg-surface-2 hover:text-text'
                 }`}
               >
@@ -243,12 +244,12 @@ function CalendarContent() {
           {totalMatches === 0
             ? 'No matches for '
             : `${totalMatches} match${totalMatches === 1 ? '' : 'es'} for `}
-          <span className="text-accent">"{search.trim()}"</span>
+          <span className="text-text">"{search.trim()}"</span>
           {totalMatches === 0 && (
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="ml-3 underline transition-colors hover:text-accent"
+              className="ml-3 underline transition-colors hover:text-text"
             >
               Clear
             </button>
@@ -1114,7 +1115,7 @@ function TasksView({
   if (groups.length === 0) {
     return (
       <div className="card flex h-[280px] flex-col items-center justify-center px-8 text-center">
-        <p className="kicker mb-2 text-status-on-track">All clear</p>
+        <p className="kicker mb-2 text-text-2">All clear</p>
         <p className="text-[14px] text-text-2">
           No pending activities. Good time to plan the next one.
         </p>
@@ -1142,11 +1143,11 @@ function TasksView({
 
 function TaskGroupBlock({ group }: { group: TaskGroup }) {
   const toneClass = {
-    overdue: 'text-status-blocked',
-    today: 'text-accent',
-    tomorrow: 'text-status-at-risk',
-    week: 'text-text',
-    later: 'text-text-2',
+    overdue: 'text-text',
+    today: 'text-text',
+    tomorrow: 'text-text-2',
+    week: 'text-text-2',
+    later: 'text-muted',
     undated: 'text-muted',
   }[group.tone];
 
@@ -1172,17 +1173,17 @@ function TaskGroupBlock({ group }: { group: TaskGroup }) {
                 aria-hidden
               />
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-bold text-text leading-snug">
+                <p className="text-[14px] font-semibold text-text leading-snug">
                   {t.title}
                 </p>
                 <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[10.5px] text-text-2">
                   <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 uppercase tracking-[0.06em]">
                     {t.pillarLabel}
                   </span>
-                  <StatusChip status={t.status} />
+                  <StateBadge state={t.status} />
                   <span>{t.owner}</span>
                   {t.due && (
-                    <span className={group.tone === 'overdue' ? 'text-status-blocked' : ''}>
+                    <span className={group.tone === 'overdue' ? 'font-semibold text-text' : ''}>
                       · due {format(t.due, 'EEE d MMM')}
                     </span>
                   )}
@@ -1196,19 +1197,3 @@ function TaskGroupBlock({ group }: { group: TaskGroup }) {
   );
 }
 
-function StatusChip({ status }: { status: string }) {
-  const map: Record<string, { label: string; cls: string }> = {
-    on_track: { label: 'on track', cls: 'bg-status-on-track/15 text-status-on-track' },
-    at_risk: { label: 'at risk', cls: 'bg-status-at-risk/15 text-status-at-risk' },
-    blocked: { label: 'blocked', cls: 'bg-status-blocked/15 text-status-blocked' },
-    done: { label: 'done', cls: 'bg-status-done/15 text-status-done' },
-  };
-  const m = map[status] ?? { label: status, cls: 'bg-surface-3 text-text-2' };
-  return (
-    <span
-      className={`rounded-full px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.1em] ${m.cls}`}
-    >
-      {m.label}
-    </span>
-  );
-}

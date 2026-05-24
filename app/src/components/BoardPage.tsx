@@ -3,6 +3,7 @@ import { format, parseISO } from 'date-fns';
 import { PageShell } from './PageShell';
 import { supabase } from '../lib/supabase';
 import type { Tables } from '../lib/database.types';
+import { StateBadge } from './ui/StateBadge';
 
 type Pillar = Tables<'pillars'>;
 type Outcome = Tables<'outcomes'>;
@@ -138,9 +139,12 @@ function BoardContent() {
 
   if (error) {
     return (
-      <p className="rounded border border-status-blocked/30 bg-status-blocked/5 p-4 text-sm text-status-blocked">
+      <div className="rounded-md border border-border bg-surface-2 p-4 text-sm text-text">
+        <div className="mb-2">
+          <StateBadge state="blocked" label="Error" />
+        </div>
         Could not load the board: {error}
-      </p>
+      </div>
     );
   }
 
@@ -149,7 +153,7 @@ function BoardContent() {
       <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[13px] text-text-2">Delivery board</p>
-          <h1 className="text-[34px] font-extrabold tracking-[-0.02em] text-text">
+          <h1 className="text-[34px] font-semibold tracking-[-0.02em] text-text">
             The week, at a glance
           </h1>
           <p className="mt-1 max-w-2xl text-[13.5px] leading-relaxed text-text-2">
@@ -200,13 +204,12 @@ function WinsCard({
         kicker="01"
         title="This week's wins"
         sub="Curated by the delivery team"
-        accent="bg-status-on-track"
       />
       <ul className="flex-1 divide-y divide-border-soft">
         {highlights.length === 0 ? (
           <li className="p-5 text-[13px] text-muted">
             No highlights posted this week.{' '}
-            <a href="/admin/delivery?tab=highlights" className="text-accent hover:underline">
+            <a href="/admin/delivery?tab=highlights" className="text-text underline-offset-2 hover:underline">
               Add some
             </a>
             .
@@ -224,7 +227,7 @@ function WinsCard({
                     </span>
                   )}
                 </p>
-                <p className="mt-1.5 text-[15px] font-bold leading-snug text-text">
+                <p className="mt-1.5 text-[15px] font-semibold leading-snug text-text">
                   {h.title}
                 </p>
                 {h.body && (
@@ -242,17 +245,12 @@ function WinsCard({
 }
 
 function KindBadge({ kind }: { kind: string }) {
-  const map: Record<string, { label: string; cls: string }> = {
-    win: { label: 'Win', cls: 'bg-status-on-track/15 text-status-on-track' },
-    milestone: { label: 'Milestone', cls: 'bg-status-done/15 text-status-done' },
-    external_event: { label: 'External', cls: 'bg-accent/15 text-accent' },
+  const labels: Record<string, string> = {
+    win: 'win',
+    milestone: 'milestone',
+    external_event: 'external',
   };
-  const m = map[kind] ?? { label: kind, cls: 'bg-surface-3 text-text-2' };
-  return (
-    <span className={`rounded-full px-1.5 py-0.5 text-[9.5px] uppercase tracking-[0.1em] ${m.cls}`}>
-      {m.label}
-    </span>
-  );
+  return <StateBadge state={kind} label={labels[kind] ?? kind} />;
 }
 
 // -----------------------------------------------------------------------------
@@ -272,13 +270,12 @@ function RisksCard({
         kicker="02"
         title="Top risks"
         sub="Severity × likelihood, open"
-        accent="bg-status-at-risk"
       />
       <ul className="flex-1 divide-y divide-border-soft">
         {risks.length === 0 ? (
           <li className="p-5 text-[13px] text-muted">
             Nothing flagged.{' '}
-            <a href="/admin/delivery?tab=risks" className="text-accent hover:underline">
+            <a href="/admin/delivery?tab=risks" className="text-text underline-offset-2 hover:underline">
               Manage register
             </a>
             .
@@ -298,7 +295,7 @@ function RisksCard({
                     </span>
                   )}
                 </p>
-                <p className="mt-1.5 text-[14.5px] font-bold leading-snug text-text">
+                <p className="mt-1.5 text-[14.5px] font-semibold leading-snug text-text">
                   {r.title}
                 </p>
                 {r.mitigation && (
@@ -319,19 +316,7 @@ function RisksCard({
 }
 
 function SeverityBadge({ severity }: { severity: string }) {
-  const map: Record<string, string> = {
-    critical: 'bg-status-blocked/20 text-status-blocked',
-    high: 'bg-status-blocked/10 text-status-blocked',
-    medium: 'bg-status-at-risk/15 text-status-at-risk',
-    low: 'bg-surface-3 text-text-2',
-  };
-  return (
-    <span
-      className={`rounded-full px-1.5 py-0.5 text-[9.5px] uppercase tracking-[0.1em] ${map[severity] ?? 'bg-surface-3 text-text-2'}`}
-    >
-      {severity}
-    </span>
-  );
+  return <StateBadge state={severity} />;
 }
 
 // -----------------------------------------------------------------------------
@@ -351,13 +336,12 @@ function DecisionsCard({
         kicker="03"
         title="Decisions needed"
         sub="Pending, urgent first"
-        accent="bg-accent"
       />
       <ul className="flex-1 divide-y divide-border-soft">
         {decisions.length === 0 ? (
           <li className="p-5 text-[13px] text-muted">
             No pending decisions.{' '}
-            <a href="/admin/delivery?tab=decisions" className="text-accent hover:underline">
+            <a href="/admin/delivery?tab=decisions" className="text-text underline-offset-2 hover:underline">
               Manage log
             </a>
             .
@@ -378,7 +362,7 @@ function DecisionsCard({
                     Raised {format(parseISO(d.created_at), 'd MMM')}
                   </span>
                 </p>
-                <p className="mt-1.5 text-[14.5px] font-bold leading-snug text-text">
+                <p className="mt-1.5 text-[14.5px] font-semibold leading-snug text-text">
                   {d.title}
                 </p>
                 {d.rationale && (
@@ -396,19 +380,7 @@ function DecisionsCard({
 }
 
 function UrgencyBadge({ urgency }: { urgency: string }) {
-  const map: Record<string, string> = {
-    urgent: 'bg-status-blocked/15 text-status-blocked',
-    high: 'bg-status-at-risk/15 text-status-at-risk',
-    normal: 'bg-accent/10 text-accent',
-    low: 'bg-surface-3 text-text-2',
-  };
-  return (
-    <span
-      className={`rounded-full px-1.5 py-0.5 text-[9.5px] uppercase tracking-[0.1em] ${map[urgency] ?? 'bg-surface-3 text-text-2'}`}
-    >
-      {urgency}
-    </span>
-  );
+  return <StateBadge state={urgency} />;
 }
 
 // -----------------------------------------------------------------------------
@@ -438,13 +410,13 @@ function OutcomesStrip({
       <div className="mb-3 flex items-end justify-between gap-3">
         <div>
           <p className="kicker">04 · Outcomes</p>
-          <h2 className="mt-1 text-[22px] font-bold tracking-[-0.01em] text-text">
+          <h2 className="mt-1 text-[22px] font-semibold tracking-[-0.01em] text-text">
             Where each workstream stands this quarter
           </h2>
         </div>
         <a
           href="/admin/delivery?tab=outcomes"
-          className="kicker text-accent transition-opacity hover:opacity-80"
+          className="kicker text-text-2 transition-colors hover:text-text"
         >
           Manage outcomes →
         </a>
@@ -456,10 +428,10 @@ function OutcomesStrip({
           return (
             <div key={p.id} className="card overflow-hidden">
               <div className="border-b border-border bg-surface-2 px-4 py-3">
-                <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-accent">
+                <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-text-2">
                   {p.num}
                 </p>
-                <p className="mt-0.5 text-[15px] font-bold text-text">{p.name}</p>
+                <p className="mt-0.5 text-[15px] font-semibold text-text">{p.name}</p>
               </div>
               <ul className="p-3">
                 {list.length === 0 ? (
@@ -492,7 +464,7 @@ function OutcomeRow({ outcome }: { outcome: Outcome }) {
 
   return (
     <li className="rounded-md px-2 py-2.5 transition-colors hover:bg-surface-2">
-      <p className="flex items-start justify-between gap-2 text-[13px] font-bold leading-tight text-text">
+      <p className="flex items-start justify-between gap-2 text-[13px] font-semibold leading-tight text-text">
         <span className="min-w-0">{outcome.title}</span>
         <OutcomeStatusBadge status={outcome.status} />
       </p>
@@ -500,7 +472,7 @@ function OutcomeRow({ outcome }: { outcome: Outcome }) {
         <div className="mt-1.5">
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-border-soft">
             <div
-              className="h-full rounded-full bg-accent"
+              className="h-full rounded-full bg-text"
               style={{ width: `${pct * 100}%` }}
             />
           </div>
@@ -528,21 +500,7 @@ function formatMetric(value: number, unit: string | null | undefined): string {
 }
 
 function OutcomeStatusBadge({ status }: { status: string }) {
-  const map: Record<string, { label: string; cls: string }> = {
-    on_track: { label: 'on track', cls: 'bg-status-on-track/15 text-status-on-track' },
-    at_risk: { label: 'at risk', cls: 'bg-status-at-risk/15 text-status-at-risk' },
-    behind: { label: 'behind', cls: 'bg-status-blocked/15 text-status-blocked' },
-    achieved: { label: 'achieved', cls: 'bg-status-done/15 text-status-done' },
-    paused: { label: 'paused', cls: 'bg-surface-3 text-text-2' },
-  };
-  const m = map[status] ?? { label: status, cls: 'bg-surface-3 text-text-2' };
-  return (
-    <span
-      className={`shrink-0 rounded-full px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] ${m.cls}`}
-    >
-      {m.label}
-    </span>
-  );
+  return <StateBadge state={status} />;
 }
 
 // -----------------------------------------------------------------------------
@@ -553,22 +511,17 @@ function CardHeader({
   kicker,
   title,
   sub,
-  accent,
 }: {
   kicker: string;
   title: string;
   sub: string;
-  accent: string;
 }) {
   return (
     <div className="border-b border-border px-5 py-4">
-      <div className="flex items-center gap-2.5">
-        <span className={`block h-2 w-2 rounded-full ${accent}`} aria-hidden />
-        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-2">
-          {kicker}
-        </p>
-      </div>
-      <h2 className="mt-1.5 text-[17px] font-bold tracking-[-0.005em] text-text">
+      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-text-2">
+        {kicker}
+      </p>
+      <h2 className="mt-1.5 text-[17px] font-semibold tracking-[-0.005em] text-text">
         {title}
       </h2>
       <p className="mt-0.5 text-[11.5px] text-text-2">{sub}</p>

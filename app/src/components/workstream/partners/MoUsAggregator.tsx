@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { format, parseISO } from 'date-fns';
 import { supabase } from '../../../lib/supabase';
 import type { Tables } from '../../../lib/database.types';
+import { StateBadge } from '../../ui/StateBadge';
 
 type Mou = Tables<'partner_mous'>;
 type Partner = Tables<'partners'>;
@@ -15,15 +16,6 @@ const MOU_STATUSES = [
   'expired',
   'terminated',
 ] as const;
-
-const STATUS_TONES: Record<string, string> = {
-  draft: 'bg-surface-3 text-text-2',
-  negotiating: 'bg-status-at-risk/15 text-status-at-risk',
-  signed: 'bg-status-on-track/15 text-status-on-track',
-  active: 'bg-accent/15 text-accent',
-  expired: 'bg-status-blocked/15 text-status-blocked',
-  terminated: 'bg-surface-3 text-muted',
-};
 
 /*
   Lists every MoU in one table across the whole partner roster.
@@ -86,7 +78,7 @@ export function MoUsAggregator() {
             onClick={() => setFilterStatus(s)}
             className={`rounded-full px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.06em] transition-colors ${
               filterStatus === s
-                ? 'bg-accent text-white'
+                ? 'bg-text text-surface'
                 : 'bg-surface-2 text-text-2 hover:bg-surface-3 hover:text-text'
             }`}
           >
@@ -158,13 +150,7 @@ export function MoUsAggregator() {
                           }`
                         : '—'}
                     </p>
-                    <span
-                      className={`inline-flex w-fit rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                        STATUS_TONES[m.status] ?? 'bg-surface-3 text-text-2'
-                      }`}
-                    >
-                      {m.status}
-                    </span>
+                    <StateBadge state={m.status} />
                   </div>
                 );
               })
