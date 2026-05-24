@@ -10,6 +10,7 @@ import { TabBar, TabPanel, readTabFromUrl } from './TabBar';
 import { MoUsAggregator } from './partners/MoUsAggregator';
 import { EngagementAggregator } from './partners/EngagementAggregator';
 import { DeliverablesAggregator } from './partners/DeliverablesAggregator';
+import { OutcomesRisksTab } from './OutcomesRisksTab';
 
 type Pillar = Tables<'pillars'>;
 
@@ -20,7 +21,8 @@ type TabKey =
   | 'network'
   | 'mous'
   | 'engagement'
-  | 'deliverables';
+  | 'deliverables'
+  | 'outcomes';
 
 const TAB_KEYS: TabKey[] = [
   'dashboard',
@@ -30,6 +32,7 @@ const TAB_KEYS: TabKey[] = [
   'mous',
   'engagement',
   'deliverables',
+  'outcomes',
 ];
 
 /*
@@ -133,6 +136,7 @@ export function PartnersWorkstream({ pillar: _pillar }: { pillar: Pillar }) {
           { key: 'mous', label: 'MoUs', badge: counts.mous },
           { key: 'engagement', label: 'Engagement log' },
           { key: 'deliverables', label: 'Deliverables', badge: counts.overdue },
+          { key: 'outcomes', label: 'Outcomes & risks' },
         ]}
         active={tab}
         onChange={setTab}
@@ -200,6 +204,15 @@ export function PartnersWorkstream({ pillar: _pillar }: { pillar: Pillar }) {
               description="What we owe partners and what they owe us, sorted by due date."
             />
             <DeliverablesAggregator />
+          </>
+        )}
+        {tab === 'outcomes' && (
+          <>
+            <SectionHeader
+              title="Outcomes & risks"
+              description="P2-specific delivery layer: quarterly targets, risk register, decisions, and weekly highlights."
+            />
+            <OutcomesRisksTab pillarId="p2" />
           </>
         )}
       </TabPanel>

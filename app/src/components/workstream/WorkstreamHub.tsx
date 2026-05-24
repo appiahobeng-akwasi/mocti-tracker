@@ -5,6 +5,7 @@ import type { Tables } from '../../lib/database.types';
 import { PartnersWorkstream } from './PartnersWorkstream';
 import { CommsWorkstream } from './CommsWorkstream';
 import { AdvocacyWorkstream } from './AdvocacyWorkstream';
+import { FundraisingWorkstream } from './FundraisingWorkstream';
 
 type Pillar = Tables<'pillars'>;
 
@@ -54,10 +55,10 @@ export function WorkstreamHub({ pillarId }: { pillarId: string }) {
         ) : (
           <>
             <Hero pillar={pillar} />
+            {id === 'p1' && <FundraisingWorkstream pillar={pillar} />}
             {id === 'p2' && <PartnersWorkstream pillar={pillar} />}
             {id === 'p3' && <CommsWorkstream pillar={pillar} />}
             {id === 'p4' && <AdvocacyWorkstream pillar={pillar} />}
-            {id === 'p1' && <P1Placeholder pillar={pillar} />}
           </>
         )}
       </div>
@@ -115,29 +116,6 @@ function UnknownWorkstream() {
   );
 }
 
-function P1Placeholder({ pillar }: { pillar: Pillar }) {
-  return (
-    <div className="card p-8 text-center">
-      <p className="kicker mb-2 text-accent">Coming next</p>
-      <h2 className="text-[20px] font-bold text-text">
-        The {pillar.name} workstream hub is on its way.
-      </h2>
-      <p className="mx-auto mt-2 max-w-lg text-[13px] text-text-2">
-        For now, the focused {pillar.num} column lives on the main tracker
-        page — click below to open it there with all funding pipeline
-        context inline.
-      </p>
-      <a
-        href={`/tracker#pillar-${pillar.id}`}
-        className="mt-5 inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-sm shadow-accent/30 transition-opacity hover:opacity-90"
-      >
-        Open on tracker
-        <ArrowRightIcon />
-      </a>
-    </div>
-  );
-}
-
 function FolderIcon() {
   return (
     <svg
@@ -176,21 +154,3 @@ function ExternalIcon() {
   );
 }
 
-function ArrowRightIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M5 12h14" />
-      <path d="m12 5 7 7-7 7" />
-    </svg>
-  );
-}

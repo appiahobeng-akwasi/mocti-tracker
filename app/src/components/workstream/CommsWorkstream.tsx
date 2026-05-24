@@ -5,6 +5,7 @@ import { useAuth } from '../AuthGate';
 import type { Tables } from '../../lib/database.types';
 import { StatusStrip, SectionHeader, type StatusKpi } from './StatusStrip';
 import { TabBar, TabPanel, readTabFromUrl } from './TabBar';
+import { OutcomesRisksTab } from './OutcomesRisksTab';
 
 type Pillar = Tables<'pillars'>;
 type Message = Tables<'comms_messages'>;
@@ -22,7 +23,8 @@ type TabKey =
   | 'matrix'
   | 'assets'
   | 'press'
-  | 'monitoring';
+  | 'monitoring'
+  | 'outcomes';
 
 const TAB_KEYS: TabKey[] = [
   'messages',
@@ -31,6 +33,7 @@ const TAB_KEYS: TabKey[] = [
   'assets',
   'press',
   'monitoring',
+  'outcomes',
 ];
 
 const STATUS_TONES: Record<string, string> = {
@@ -161,6 +164,7 @@ export function CommsWorkstream({ pillar: _pillar }: { pillar: Pillar }) {
           { key: 'assets', label: 'Assets', badge: assets.length },
           { key: 'press', label: 'Press CRM', badge: press.length },
           { key: 'monitoring', label: 'Monitoring' },
+          { key: 'outcomes', label: 'Outcomes & risks' },
         ]}
         active={tab}
         onChange={setTab}
@@ -222,6 +226,15 @@ export function CommsWorkstream({ pillar: _pillar }: { pillar: Pillar }) {
                 description="Earned-media log and quarterly snapshots of the metrics we report on."
               />
               <MonitoringView mentions={mentions} kpis={kpis} />
+            </>
+          )}
+          {tab === 'outcomes' && (
+            <>
+              <SectionHeader
+                title="Outcomes & risks"
+                description="P3-specific delivery layer: quarterly targets, risk register, decisions, and weekly highlights."
+              />
+              <OutcomesRisksTab pillarId="p3" />
             </>
           )}
         </TabPanel>

@@ -4,13 +4,14 @@ import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { StatusStrip, SectionHeader, type StatusKpi } from './StatusStrip';
 import { TabBar, TabPanel, readTabFromUrl } from './TabBar';
+import { OutcomesRisksTab } from './OutcomesRisksTab';
 
 type Pillar = Tables<'pillars'>;
 type RecognisedDay = Tables<'recognised_days'>;
 type PrincipalMoment = Tables<'principal_moments'>;
 
-type TabKey = 'days' | 'moments' | 'calendar';
-const TAB_KEYS: TabKey[] = ['days', 'moments', 'calendar'];
+type TabKey = 'days' | 'moments' | 'calendar' | 'outcomes';
+const TAB_KEYS: TabKey[] = ['days', 'moments', 'calendar', 'outcomes'];
 
 const TIER_LABELS: Record<string, { label: string; tone: string }> = {
   big: { label: '●●● Big', tone: 'text-status-blocked' },
@@ -106,6 +107,7 @@ export function AdvocacyWorkstream({ pillar: _pillar }: { pillar: Pillar }) {
           { key: 'days', label: 'Recognised days', badge: stats.next30 },
           { key: 'moments', label: 'Principal moments', badge: stats.momentsAhead },
           { key: 'calendar', label: 'Calendar' },
+          { key: 'outcomes', label: 'Outcomes & risks' },
         ]}
         active={tab}
         onChange={setTab}
@@ -134,6 +136,15 @@ export function AdvocacyWorkstream({ pillar: _pillar }: { pillar: Pillar }) {
             </>
           )}
           {tab === 'calendar' && <CalendarCTA />}
+          {tab === 'outcomes' && (
+            <>
+              <SectionHeader
+                title="Outcomes & risks"
+                description="P4-specific delivery layer: quarterly targets, risk register, decisions, and weekly highlights."
+              />
+              <OutcomesRisksTab pillarId="p4" />
+            </>
+          )}
         </TabPanel>
       )}
     </div>

@@ -113,7 +113,7 @@ export function NavSidebar({
           Workstreams
         </p>
         <NavItem
-          href="/tracker#pillar-p1"
+          href="/workstream/p1"
           active={active === 'p1'}
           icon={<FundraisingIcon />}
         >
