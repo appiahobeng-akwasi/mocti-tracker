@@ -84,15 +84,41 @@ export function NavSidebar({
         </div>
       </div>
 
-      <nav className="flex flex-1 flex-col gap-1 px-3 py-4">
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
         <NavItem href="/board" active={active === 'board'} icon={<BoardIcon />}>
           Board
         </NavItem>
         <NavItem href="/tracker" active={active === 'tracker'} icon={<TrackerIcon />}>
           Tracker
         </NavItem>
+
+        {/*
+          One-click deep-links to each of the four workstreams. Each lands
+          on the Pillar kanban view of /tracker and the browser auto-scrolls
+          to that pillar's column via the #pillar-{id} anchor (anchors
+          attached in PillarColumn).
+        */}
+        <p className="mt-3 px-3 pb-1 font-mono text-[9.5px] uppercase tracking-[0.16em] text-sidebar-muted">
+          Workstreams
+        </p>
+        <NavItem href="/tracker#pillar-p1" icon={<FundraisingIcon />}>
+          P1 · Fundraising
+        </NavItem>
+        <NavItem href="/tracker#pillar-p2" icon={<PartnerCoordIcon />}>
+          P2 · Partners
+        </NavItem>
+        <NavItem href="/tracker#pillar-p3" icon={<CommsIcon />}>
+          P3 · Strategic comms
+        </NavItem>
+        <NavItem href="/tracker#pillar-p4" icon={<MegaphoneIcon />}>
+          P4 · Advocacy
+        </NavItem>
+
+        <p className="mt-3 px-3 pb-1 font-mono text-[9.5px] uppercase tracking-[0.16em] text-sidebar-muted">
+          Resources
+        </p>
         <NavItem href="/advocacy" active={active === 'advocacy'} icon={<AdvocacyIcon />}>
-          Advocacy
+          Advocacy hub
         </NavItem>
         <NavItem href="/calendar" active={active === 'calendar'} icon={<CalendarIcon />}>
           Calendar
@@ -382,6 +408,96 @@ function CloseIcon() {
     >
       <path d="M18 6 6 18" />
       <path d="m6 6 12 12" />
+    </svg>
+  );
+}
+
+// --- Workstream pillar icons ---------------------------------------------
+// One per pillar so users can identify them at a glance in the sidebar.
+
+function FundraisingIcon() {
+  // P1 Fundraising — stacked coins.
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <ellipse cx="12" cy="5" rx="7" ry="2.5" />
+      <path d="M5 5v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V5" />
+      <path d="M5 11v4c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-4" />
+      <path d="M5 17v2c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-2" />
+    </svg>
+  );
+}
+
+function PartnerCoordIcon() {
+  // P2 Partner Coordination — two interlocked nodes / users.
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <circle cx="9" cy="8" r="3" />
+      <circle cx="17" cy="13" r="2.5" />
+      <path d="M3 20v-1a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v1" />
+      <path d="M15 20v-.5a3 3 0 0 1 3-3h1a3 3 0 0 1 3 3v.5" />
+    </svg>
+  );
+}
+
+function CommsIcon() {
+  // P3 Strategic Comms — speech bubble with lines.
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M21 12a8 8 0 0 1-11.4 7.3L4 21l1.7-5.6A8 8 0 1 1 21 12Z" />
+      <path d="M8 10h8" />
+      <path d="M8 14h5" />
+    </svg>
+  );
+}
+
+function MegaphoneIcon() {
+  // P4 Advocacy — solid megaphone, distinct from the outline one used
+  // for the top-level Advocacy hub nav.
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="m3 11 14-6v14L3 13z" />
+      <path d="M17 9a3 3 0 0 1 0 6" />
+      <path d="M7 14v3a2 2 0 0 0 2 2h1l-1-5" />
     </svg>
   );
 }

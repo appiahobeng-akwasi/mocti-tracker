@@ -189,7 +189,14 @@ function PillarColumn({
   const { setNodeRef, isOver } = useDroppable({ id: pillar.id });
 
   return (
-    <div className="card flex flex-col overflow-hidden">
+    // id anchor lets the sidebar's "P1 · Fundraising" etc links deep-link
+    // straight to this column via /tracker#pillar-{id}. scroll-margin
+    // pushes the column down a bit so the page chrome doesn't cover
+    // the column heading when the browser auto-scrolls.
+    <div
+      id={`pillar-${pillar.id}`}
+      className="card flex scroll-mt-24 flex-col overflow-hidden"
+    >
       <div className="flex items-center justify-between border-b border-border bg-surface-2 px-4 py-3.5">
         <div className="flex items-center gap-2 text-[13.5px] font-bold tracking-[-0.005em]">
           <span className="font-mono text-[10px] tracking-[0.05em] text-accent">{pillar.num}</span>
