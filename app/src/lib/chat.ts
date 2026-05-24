@@ -11,6 +11,7 @@ import type { Tables } from './database.types';
 export type ChatChannel = Tables<'chat_channels'>;
 export type ChatChannelMember = Tables<'chat_channel_members'>;
 export type ChatMessage = Tables<'chat_messages'>;
+export type ChatReaction = Tables<'chat_message_reactions'>;
 export type Profile = Tables<'profiles'>;
 
 /*
@@ -152,11 +153,18 @@ export async function sendMessage(
   channelId: string,
   body: string,
   senderId: string,
+  parentMessageId?: string | null,
 ): Promise<ChatMessage> {
   const mentions = extractMentionIds(body);
   const { data, error } = await supabase
     .from('chat_messages')
-    .insert({ channel_id: channelId, sender_id: senderId, body, mentions })
+    .insert({
+      channel_id: channelId,
+      sender_id: senderId,
+      body,
+      mentions,
+      parent_message_id: parentMessageId ?? null,
+    })
     .select('*')
     .single();
   if (error) throw error;
@@ -166,6 +174,20 @@ export async function sendMessage(
   void notifyOnNewMessage(data.id);
 
   return data;
+}
+
+/*
+  Pull every reply for a parent message, oldest-first. Used to hydrate
+  the thread panel when the user clicks "reply" or "N replies".
+*/
+export async function fetchThreadReplies(parentMessageId: string): Promise<ChatMessage[]> {
+  const { data, error } = await supabase
+    .from('chat_messages')
+    .select('*')
+    .eq('parent_message_id', parentMessageId)
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return data ?? [];
 }
 
 export async function editMessage(messageId: string, body: string): Promise<void> {
@@ -194,6 +216,79 @@ export async function startDm(targetUserId: string): Promise<string> {
   const { data, error } = await supabase.rpc('start_dm', { target_user_id: targetUserId });
   if (error) throw error;
   return data as string;
+}
+
+// ----------------------------------------------------------------------------
+// Reactions
+// ----------------------------------------------------------------------------
+
+/*
+  Aggregated reaction summary for one message: which emoji, the total
+  count, and the list of user_ids so the UI can highlight the caller's
+  own reaction and show a tooltip of who reacted.
+*/
+export interface ReactionSummary {
+  emoji: string;
+  count: number;
+  userIds: string[];
+}
+
+export function summarise(reactions: ChatReaction[]): ReactionSummary[] {
+  const byEmoji = new Map<string, ReactionSummary>();
+  for (const r of reactions) {
+    const cur = byEmoji.get(r.emoji);
+    if (cur) {
+      cur.count++;
+      cur.userIds.push(r.user_id);
+    } else {
+      byEmoji.set(r.emoji, { emoji: r.emoji, count: 1, userIds: [r.user_id] });
+    }
+  }
+  // Sort by count desc, then emoji for stability.
+  return [...byEmoji.values()].sort(
+    (a, b) => b.count - a.count || a.emoji.localeCompare(b.emoji),
+  );
+}
+
+/*
+  Toggle a reaction: insert if absent, delete if present. Returns the
+  resulting state so callers can update optimistically.
+*/
+export async function toggleReaction(
+  messageId: string,
+  userId: string,
+  emoji: string,
+): Promise<'added' | 'removed'> {
+  // Try delete first — cheaper than a round-trip to check existence.
+  const { error: delErr, count } = await supabase
+    .from('chat_message_reactions')
+    .delete({ count: 'exact' })
+    .eq('message_id', messageId)
+    .eq('user_id', userId)
+    .eq('emoji', emoji);
+  if (delErr) throw delErr;
+  if ((count ?? 0) > 0) return 'removed';
+  const { error: insErr } = await supabase
+    .from('chat_message_reactions')
+    .insert({ message_id: messageId, user_id: userId, emoji });
+  if (insErr) throw insErr;
+  return 'added';
+}
+
+/*
+  All reactions on a set of messages, in one round trip. Used to
+  hydrate the current channel + open thread.
+*/
+export async function fetchReactionsForMessages(
+  messageIds: string[],
+): Promise<ChatReaction[]> {
+  if (messageIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from('chat_message_reactions')
+    .select('*')
+    .in('message_id', messageIds);
+  if (error) throw error;
+  return data ?? [];
 }
 
 // ----------------------------------------------------------------------------
@@ -271,6 +366,35 @@ export function subscribeToAllMessages(
         const msg = payload.new as ChatMessage;
         if (channelIdsIAmIn.has(msg.channel_id)) onInsert(msg);
       },
+    )
+    .subscribe();
+  return () => {
+    void supabase.removeChannel(ch);
+  };
+}
+
+/*
+  Reactions don't carry a channel_id so we can't filter at the
+  postgres-changes layer; instead we subscribe globally and the caller
+  filters by the message_ids it cares about. Volume is low — one row
+  per react/unreact across the whole org.
+*/
+export function subscribeToReactions(
+  onInsert: (r: ChatReaction) => void,
+  onDelete: (r: { message_id: string; user_id: string; emoji: string }) => void,
+): () => void {
+  const ch = supabase
+    .channel('chat:reactions')
+    .on(
+      'postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'chat_message_reactions' },
+      (payload) => onInsert(payload.new as ChatReaction),
+    )
+    .on(
+      'postgres_changes',
+      { event: 'DELETE', schema: 'public', table: 'chat_message_reactions' },
+      (payload) =>
+        onDelete(payload.old as { message_id: string; user_id: string; emoji: string }),
     )
     .subscribe();
   return () => {

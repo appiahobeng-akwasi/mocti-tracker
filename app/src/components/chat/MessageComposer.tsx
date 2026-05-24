@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { sendMessage, type ChatMessage, type Profile } from '../../lib/chat';
+import { EmojiPicker } from './EmojiPicker';
 
 /*
-  Single-channel composer. Plain text + @-mention autocomplete:
+  Composer for a single channel (or thread, when parentMessageId is
+  set). Two popovers stacked on top of the textarea:
 
-   - Typing '@' opens a small popover anchored to the textarea
-   - Filtered by the prefix after '@'
-   - Picking a profile inserts `@[Full Name](uuid)` at the caret
-   - On send, the body is stored verbatim and mentions[] is denormalised
-     from it (see lib/chat.ts) so the server alert query is cheap
+   - @-mention autocomplete (opens when you type '@' after whitespace)
+   - emoji picker (button right of Send opens it; selecting inserts the
+     unicode codepoint at the current caret)
 
   Send with Enter (Shift+Enter for newline) — matches Slack / Linear.
 */
@@ -19,11 +19,23 @@ interface Props {
   profiles: Profile[];
   selfId: string;
   onLocalSend: (m: ChatMessage) => void;
+  /* When set, the send writes a thread reply with this parent. */
+  parentMessageId?: string | null;
+  placeholder?: string;
 }
 
-export function MessageComposer({ channelId, senderId, profiles, selfId, onLocalSend }: Props) {
+export function MessageComposer({
+  channelId,
+  senderId,
+  profiles,
+  selfId,
+  onLocalSend,
+  parentMessageId,
+  placeholder = 'Write a message… use @ to mention',
+}: Props) {
   const [value, setValue] = useState('');
   const [sending, setSending] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
 
   // Mention popover state
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
@@ -31,11 +43,12 @@ export function MessageComposer({ channelId, senderId, profiles, selfId, onLocal
   const [pickerIndex, setPickerIndex] = useState(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Reset composer when the active channel changes.
+  // Reset composer when the active channel / thread changes.
   useEffect(() => {
     setValue('');
     setMentionQuery(null);
-  }, [channelId]);
+    setEmojiOpen(false);
+  }, [channelId, parentMessageId]);
 
   function updateMentionState(text: string, caret: number) {
     const before = text.slice(0, caret);
@@ -44,13 +57,11 @@ export function MessageComposer({ channelId, senderId, profiles, selfId, onLocal
       setMentionQuery(null);
       return;
     }
-    // Allow @-mention only if it's at start-of-input or preceded by whitespace.
     const charBefore = at === 0 ? ' ' : before[at - 1];
     if (!/\s/.test(charBefore)) {
       setMentionQuery(null);
       return;
     }
-    // The query is everything between '@' and the caret, no spaces.
     const query = before.slice(at + 1);
     if (/\s/.test(query)) {
       setMentionQuery(null);
@@ -81,11 +92,27 @@ export function MessageComposer({ channelId, senderId, profiles, selfId, onLocal
     const next = before + token + after;
     setValue(next);
     setMentionQuery(null);
-    // Restore caret position to just after the inserted token.
     setTimeout(() => {
       const ta = textareaRef.current;
       if (ta) {
         const pos = (before + token).length;
+        ta.setSelectionRange(pos, pos);
+        ta.focus();
+      }
+    }, 0);
+  }
+
+  function insertEmoji(emoji: string) {
+    const ta = textareaRef.current;
+    const caret = ta?.selectionStart ?? value.length;
+    const before = value.slice(0, caret);
+    const after = value.slice(caret);
+    const next = before + emoji + after;
+    setValue(next);
+    setEmojiOpen(false);
+    setTimeout(() => {
+      if (ta) {
+        const pos = before.length + emoji.length;
         ta.setSelectionRange(pos, pos);
         ta.focus();
       }
@@ -97,7 +124,7 @@ export function MessageComposer({ channelId, senderId, profiles, selfId, onLocal
     if (!trimmed || sending) return;
     setSending(true);
     try {
-      const message = await sendMessage(channelId, trimmed, senderId);
+      const message = await sendMessage(channelId, trimmed, senderId, parentMessageId ?? null);
       onLocalSend(message);
       setValue('');
     } catch (e) {
@@ -109,6 +136,7 @@ export function MessageComposer({ channelId, senderId, profiles, selfId, onLocal
 
   return (
     <div className="relative border-t border-border bg-surface px-6 py-4">
+      {/* @-mention popover */}
       {mentionQuery !== null && matches.length > 0 && (
         <ul className="absolute bottom-full left-6 mb-2 w-72 max-h-64 overflow-y-auto rounded-md border border-border bg-surface shadow-lg">
           {matches.map((p, i) => (
@@ -136,6 +164,15 @@ export function MessageComposer({ channelId, senderId, profiles, selfId, onLocal
         </ul>
       )}
 
+      {/* Emoji popover */}
+      {emojiOpen && (
+        <EmojiPicker
+          onPick={insertEmoji}
+          onClose={() => setEmojiOpen(false)}
+          anchorClassName="absolute bottom-full right-6 mb-2"
+        />
+      )}
+
       <textarea
         ref={textareaRef}
         value={value}
@@ -144,7 +181,6 @@ export function MessageComposer({ channelId, senderId, profiles, selfId, onLocal
           updateMentionState(e.target.value, e.target.selectionStart ?? 0);
         }}
         onKeyDown={(e) => {
-          // Mention popover navigation
           if (mentionQuery !== null && matches.length > 0) {
             if (e.key === 'ArrowDown') {
               e.preventDefault();
@@ -173,21 +209,43 @@ export function MessageComposer({ channelId, senderId, profiles, selfId, onLocal
             void handleSend();
           }
         }}
-        placeholder="Write a message… use @ to mention"
+        placeholder={placeholder}
         rows={Math.min(6, Math.max(1, value.split('\n').length))}
         className="w-full resize-none rounded-md border border-border bg-surface px-3 py-2.5 text-[14px] text-text placeholder:text-dim focus:border-text focus:outline-none focus:ring-2 focus:ring-text/15"
       />
       <div className="mt-1.5 flex items-center justify-between gap-3 font-mono text-[10.5px] text-muted">
         <span>↵ to send · ⇧↵ for newline</span>
-        <button
-          type="button"
-          onClick={handleSend}
-          disabled={sending || !value.trim()}
-          className="rounded-md bg-text px-3 py-1 font-medium text-surface transition-colors hover:bg-text/85 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {sending ? 'Sending…' : 'Send'}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setEmojiOpen((v) => !v)}
+            className="flex h-7 w-7 items-center justify-center rounded text-text-2 transition-colors hover:bg-surface-2 hover:text-text"
+            aria-label="Insert emoji"
+            title="Insert emoji"
+          >
+            <SmileyIcon />
+          </button>
+          <button
+            type="button"
+            onClick={handleSend}
+            disabled={sending || !value.trim()}
+            className="rounded-md bg-text px-3 py-1 font-medium text-surface transition-colors hover:bg-text/85 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {sending ? 'Sending…' : 'Send'}
+          </button>
+        </div>
       </div>
     </div>
+  );
+}
+
+function SmileyIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+      <line x1="9" y1="9" x2="9.01" y2="9" />
+      <line x1="15" y1="9" x2="15.01" y2="9" />
+    </svg>
   );
 }

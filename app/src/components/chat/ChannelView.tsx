@@ -1,8 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { format, parseISO, isSameDay } from 'date-fns';
 import {
+  summarise,
   type ChannelWithMeta,
   type ChatMessage,
+  type ChatReaction,
   type Profile,
 } from '../../lib/chat';
 import { MessageBubble } from './MessageBubble';
@@ -12,17 +14,20 @@ import { MessageComposer } from './MessageComposer';
   Right-pane channel view. Header (channel name + member count for
   groups), scrollable message list with sticky date separators, and the
   composer pinned to the bottom. Auto-scrolls to the latest message
-  whenever the list grows.
+  whenever the list grows. Filters to top-level messages — replies
+  live in the thread panel and are summarised here as "N replies".
 */
 interface Props {
   channel: ChannelWithMeta;
   title: string;
   messages: ChatMessage[];
   messagesLoading: boolean;
+  reactionsByMessage: Map<string, ChatReaction[]>;
   profiles: Map<string, Profile>;
   selfId: string;
   onLocalSend: (m: ChatMessage) => void;
   onLocalEdit: (m: ChatMessage) => void;
+  onOpenThread: (messageId: string) => void;
 }
 
 export function ChannelView({
@@ -30,36 +35,50 @@ export function ChannelView({
   title,
   messages,
   messagesLoading,
+  reactionsByMessage,
   profiles,
   selfId,
   onLocalSend,
   onLocalEdit,
+  onOpenThread,
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll on new message. We snap to bottom if we were already
-  // close to it; otherwise we leave the scroll alone so the user
-  // isn't yanked while they're reading history.
-  const prevLen = useRef(messages.length);
+  // Index replies per parent so each MessageBubble can show its count
+  // + latest-reply timestamp without re-traversing on every render.
+  const { topLevel, replyCountByParent, replyLastAtByParent } = useMemo(() => {
+    const top: ChatMessage[] = [];
+    const counts = new Map<string, number>();
+    const lasts = new Map<string, string>();
+    for (const m of messages) {
+      if (m.parent_message_id) {
+        counts.set(m.parent_message_id, (counts.get(m.parent_message_id) ?? 0) + 1);
+        const cur = lasts.get(m.parent_message_id);
+        if (!cur || cur < m.created_at) lasts.set(m.parent_message_id, m.created_at);
+      } else {
+        top.push(m);
+      }
+    }
+    return { topLevel: top, replyCountByParent: counts, replyLastAtByParent: lasts };
+  }, [messages]);
+
+  const prevLen = useRef(topLevel.length);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const grew = messages.length > prevLen.current;
-    prevLen.current = messages.length;
+    const grew = topLevel.length > prevLen.current;
+    prevLen.current = topLevel.length;
     if (!grew) return;
     const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     if (distFromBottom < 240) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [messages]);
+  }, [topLevel]);
 
-  // Reset scroll to bottom when channel changes.
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-    prevLen.current = messages.length;
-    // We deliberately only react to channel.id here. Initial-message
-    // scroll-to-bottom is handled by the auto-scroll heuristic above.
+    prevLen.current = topLevel.length;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [channel.channel.id]);
 
@@ -90,13 +109,13 @@ export function ChannelView({
               <div key={i} className="h-12 animate-pulse rounded bg-surface-2" />
             ))}
           </div>
-        ) : messages.length === 0 ? (
+        ) : topLevel.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center px-6 text-center text-text-2">
             <p className="text-[14px]">No messages yet — be the first to say hi.</p>
           </div>
         ) : (
-          messages.map((m, i) => {
-            const prev = messages[i - 1];
+          topLevel.map((m, i) => {
+            const prev = topLevel[i - 1];
             const showDateSeparator =
               !prev || !isSameDay(parseISO(prev.created_at), parseISO(m.created_at));
             return (
@@ -109,7 +128,11 @@ export function ChannelView({
                   sender={profiles.get(m.sender_id)}
                   isOwn={m.sender_id === selfId}
                   selfId={selfId}
+                  reactions={summarise(reactionsByMessage.get(m.id) ?? [])}
+                  threadReplyCount={replyCountByParent.get(m.id) ?? 0}
+                  threadLastAt={replyLastAtByParent.get(m.id) ?? null}
                   onLocalEdit={onLocalEdit}
+                  onOpenThread={onOpenThread}
                 />
               </div>
             );

@@ -173,6 +173,35 @@ export type Database = {
           },
         ]
       }
+      chat_message_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          message_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          emoji: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_messages: {
         Row: {
           body: string
@@ -182,6 +211,7 @@ export type Database = {
           edited_at: string | null
           id: string
           mentions: string[]
+          parent_message_id: string | null
           sender_id: string
         }
         Insert: {
@@ -192,6 +222,7 @@ export type Database = {
           edited_at?: string | null
           id?: string
           mentions?: string[]
+          parent_message_id?: string | null
           sender_id: string
         }
         Update: {
@@ -202,6 +233,7 @@ export type Database = {
           edited_at?: string | null
           id?: string
           mentions?: string[]
+          parent_message_id?: string | null
           sender_id?: string
         }
         Relationships: [
@@ -210,6 +242,13 @@ export type Database = {
             columns: ["channel_id"]
             isOneToOne: false
             referencedRelation: "chat_channels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_parent_message_id_fkey"
+            columns: ["parent_message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
             referencedColumns: ["id"]
           },
         ]
@@ -1849,6 +1888,10 @@ export type Database = {
     }
     Functions: {
       is_admin: { Args: { uid?: string }; Returns: boolean }
+      is_channel_member_for_message: {
+        Args: { p_message_id: string }
+        Returns: boolean
+      }
       is_chat_channel_member: {
         Args: { p_channel_id: string }
         Returns: boolean
