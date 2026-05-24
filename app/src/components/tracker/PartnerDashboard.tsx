@@ -6,6 +6,7 @@ import { useAuth } from '../AuthGate';
 import { FilterDropdown } from './FilterDropdown';
 import { ManagePartnersLink } from './ManagePartnersLink';
 import { PartnerEditModal } from '../admin/PartnerEditModal';
+import { PartnerDetailPanel } from '../workstream/partners/PartnerDetailPanel';
 
 type Partner = Tables<'partners'>;
 type Pillar = Tables<'pillars'>;
@@ -72,6 +73,31 @@ export function PartnerDashboard() {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<FilterState>(emptyFilters);
   const [editing, setEditing] = useState<Partner | null>(null);
+  // Drill panel: opens on any card click, for everyone (not just admins).
+  // Admin can still flip to the edit modal from inside the panel.
+  const [drillPartner, setDrillPartner] = useState<Partner | null>(null);
+
+  // Wrap state changes in document.startViewTransition when available so
+  // the partner-name view-transition-name (set on both the card and the
+  // panel header) gets the continuity morph for free on Chrome/Edge/Safari.
+  function openDrill(p: Partner) {
+    if (typeof document !== 'undefined' && 'startViewTransition' in document) {
+      (document as { startViewTransition: (cb: () => void) => void }).startViewTransition(() => {
+        setDrillPartner(p);
+      });
+    } else {
+      setDrillPartner(p);
+    }
+  }
+  function closeDrill() {
+    if (typeof document !== 'undefined' && 'startViewTransition' in document) {
+      (document as { startViewTransition: (cb: () => void) => void }).startViewTransition(() => {
+        setDrillPartner(null);
+      });
+    } else {
+      setDrillPartner(null);
+    }
+  }
 
   const load = useCallback(async () => {
     const [partnersR, pillarsR, linksR, commitmentsR] = await Promise.all([
@@ -360,6 +386,7 @@ export function PartnerDashboard() {
                 connectedPartners={connectedCount.get(p.id) ?? 0}
                 money={moneyByPartner.get(p.id) ?? null}
                 isAdmin={isAdmin}
+                onOpen={() => openDrill(p)}
                 onEdit={() => setEditing(p)}
               />
             ))}
@@ -376,6 +403,17 @@ export function PartnerDashboard() {
           onSaved={load}
         />
       )}
+
+      <PartnerDetailPanel
+        partner={drillPartner}
+        onClose={closeDrill}
+        onEdit={isAdmin && drillPartner ? () => {
+          // Hand off from drill panel to the edit modal.
+          const p = drillPartner;
+          closeDrill();
+          setEditing(p);
+        } : undefined}
+      />
     </>
   );
 }
@@ -403,7 +441,8 @@ function PartnerCard({
   connectedPartners,
   money,
   isAdmin,
-  onEdit,
+  onOpen,
+  onEdit: _onEdit,
 }: {
   partner: Partner;
   pillars: Pillar[];
@@ -411,8 +450,12 @@ function PartnerCard({
   connectedPartners: number;
   money: MoneyFlow | null;
   isAdmin: boolean;
+  onOpen: () => void;
+  // Admin edit is now reached via the "Edit" button inside the drill
+  // panel, kept on props for callers that still pass it.
   onEdit: () => void;
 }) {
+  void _onEdit;
   const intensity = partner.engagement_intensity as 'high' | 'medium' | 'low' | null;
   const [logoFailed, setLogoFailed] = useState(false);
   const showLogo = !!partner.logo_url && !logoFailed;
@@ -432,10 +475,17 @@ function PartnerCard({
 
   return (
     <div
-      className={`card flex flex-col p-3 ${
-        isAdmin ? 'cursor-pointer transition-all hover:border-accent/40 hover:shadow-md' : ''
-      }`}
-      onClick={isAdmin ? onEdit : undefined}
+      role="button"
+      tabIndex={0}
+      aria-label={`Open ${partner.name} details`}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+      className="card flex flex-col p-3 text-left cursor-pointer transition-all hover:border-accent/40 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-accent/40"
     >
       {partner.risk_flag && (
         <div
@@ -461,7 +511,18 @@ function PartnerCard({
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-[12.5px] font-bold leading-snug text-text" title={partner.name}>
+          <p
+            className="line-clamp-2 text-[12.5px] font-bold leading-snug text-text"
+            title={partner.name}
+            style={
+              {
+                // Continuity transition name — matches the partner panel
+                // header so browsers that support View Transitions morph
+                // the name when the card is clicked.
+                viewTransitionName: `partner-name-${partner.id}`,
+              } as React.CSSProperties
+            }
+          >
             {partner.name}
             {partner.is_ta && (
               <span className="ml-1 inline-block rounded-sm bg-status-done/10 px-1 align-middle font-mono text-[9px] tracking-[0.05em] text-status-done">
