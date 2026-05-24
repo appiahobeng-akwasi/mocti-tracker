@@ -1,12 +1,15 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Role } from '../lib/auth';
 import { MoctiMark } from './MoctiMark';
+import { fetchChannelsForUser, subscribeToAllMessages } from '../lib/chat';
+import { supabase } from '../lib/supabase';
 
 type ActiveNav =
   | 'board'
   | 'tracker'
   | 'advocacy'
   | 'calendar'
+  | 'chat'
   | 'admin'
   | 'account'
   | 'display'
@@ -150,6 +153,7 @@ export function NavSidebar({
         <NavItem href="/calendar" active={active === 'calendar'} icon={<CalendarIcon />}>
           Calendar
         </NavItem>
+        <ChatNavItem active={active === 'chat'} />
         <NavItem
           href={DRIVE_ROOT_URL}
           icon={<DriveIcon />}
@@ -190,12 +194,14 @@ function NavItem({
   icon,
   children,
   external,
+  badge,
 }: {
   href: string;
   active?: boolean;
   icon: ReactNode;
   children: ReactNode;
   external?: boolean;
+  badge?: number;
 }) {
   return (
     <a
@@ -210,6 +216,11 @@ function NavItem({
     >
       <span className="shrink-0">{icon}</span>
       <span className="flex-1">{children}</span>
+      {badge !== undefined && badge > 0 && (
+        <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-white/15 px-1.5 font-mono text-[10px] font-semibold text-sidebar-text">
+          {badge > 99 ? '99+' : badge}
+        </span>
+      )}
       {external && (
         <svg
           width="11"
@@ -228,6 +239,63 @@ function NavItem({
         </svg>
       )}
     </a>
+  );
+}
+
+/*
+  Sidebar item for /chat. Subscribes to chat_messages inserts so the
+  unread badge ticks up live without a page reload. Initial counts come
+  from a single fetchChannelsForUser call.
+*/
+function ChatNavItem({ active }: { active: boolean }) {
+  const [unread, setUnread] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    let cleanupSub: (() => void) | null = null;
+
+    (async () => {
+      const { data: userResp } = await supabase.auth.getUser();
+      const userId = userResp.user?.id;
+      if (!userId || cancelled) return;
+
+      try {
+        const channels = await fetchChannelsForUser(userId);
+        if (cancelled) return;
+        const total = channels.reduce((sum, c) => sum + c.unread, 0);
+        setUnread(total);
+
+        const channelIds = new Set(channels.map((c) => c.channel.id));
+        cleanupSub = subscribeToAllMessages(channelIds, (msg) => {
+          // Only count messages from other people, and only when /chat
+          // isn't already open with that channel in view (handled by
+          // mark_channel_read elsewhere).
+          if (msg.sender_id !== userId && !active) {
+            setUnread((u) => u + 1);
+          }
+        });
+      } catch (e) {
+        console.warn('[chat unread] init failed', e);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      cleanupSub?.();
+    };
+  }, [active]);
+
+  // When the chat page is open, the badge should drop to zero — opening
+  // /chat marks the active channel read. The badge does not perfectly
+  // reflect per-channel state but is good enough as a top-level hint.
+  useEffect(() => {
+    if (active) setUnread(0);
+  }, [active]);
+
+  return (
+    <NavItem href="/chat" active={active} icon={<ChatIcon />} badge={unread}>
+      Chat
+    </NavItem>
   );
 }
 
@@ -355,6 +423,28 @@ function CalendarIcon() {
       <path d="M3 10h18" />
       <path d="M8 3v4" />
       <path d="M16 3v4" />
+    </svg>
+  );
+}
+
+function ChatIcon() {
+  // Speech-bubble glyph with two short message lines inside, hinting at
+  // both DMs and group chat without leaning on a single metaphor.
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M21 11.5a8 8 0 0 1-11.6 7.16L4 20l1.4-4.05A8 8 0 1 1 21 11.5z" />
+      <path d="M8 11h6" />
+      <path d="M8 14h4" />
     </svg>
   );
 }

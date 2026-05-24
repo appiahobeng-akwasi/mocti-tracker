@@ -26,13 +26,21 @@ export function AccountPage() {
 
 const DEFAULT_PREFS: Pick<
   EmailPrefs,
-  'enabled' | 'include_recognised_days' | 'include_principal_moments' | 'include_activities' | 'tone'
+  | 'enabled'
+  | 'include_recognised_days'
+  | 'include_principal_moments'
+  | 'include_activities'
+  | 'tone'
+  | 'chat_dms_enabled'
+  | 'chat_mentions_enabled'
 > = {
   enabled: true,
   include_recognised_days: true,
   include_principal_moments: true,
   include_activities: true,
   tone: 'formal',
+  chat_dms_enabled: true,
+  chat_mentions_enabled: true,
 };
 
 const TONES: Array<{ value: string; label: string; description: string }> = [
@@ -90,6 +98,8 @@ function AccountForm() {
           include_principal_moments: prefsR.data.include_principal_moments,
           include_activities: prefsR.data.include_activities,
           tone: prefsR.data.tone,
+          chat_dms_enabled: prefsR.data.chat_dms_enabled ?? true,
+          chat_mentions_enabled: prefsR.data.chat_mentions_enabled ?? true,
         };
         setPrefs(loaded);
         setInitialPrefs(loaded);
@@ -113,7 +123,9 @@ function AccountForm() {
       prefs.include_recognised_days === initialPrefs.include_recognised_days &&
       prefs.include_principal_moments === initialPrefs.include_principal_moments &&
       prefs.include_activities === initialPrefs.include_activities &&
-      prefs.tone === initialPrefs.tone;
+      prefs.tone === initialPrefs.tone &&
+      prefs.chat_dms_enabled === initialPrefs.chat_dms_enabled &&
+      prefs.chat_mentions_enabled === initialPrefs.chat_mentions_enabled;
     return !(sameName && sameWs && samePrefs);
   }, [fullName, name, selected, workstreams, prefs, initialPrefs]);
 
@@ -378,6 +390,40 @@ function AccountForm() {
               Gemini drafts a short opening paragraph in the picked tone, summarising what's
               in the email that week.
             </p>
+          </div>
+        </div>
+
+        {/* --- Chat email alerts --- */}
+        <div className="card p-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="kicker">Chat email alerts</p>
+            <a
+              href="/chat"
+              className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-text-2 transition-colors hover:text-text"
+            >
+              Open chat →
+            </a>
+          </div>
+          <p className="mb-3 text-[12.5px] leading-relaxed text-text-2">
+            When someone messages you and you're not in the app, do you want an email?
+            High-signal only — broadcasts to All hands or workstream channels never email.
+          </p>
+
+          <div className="space-y-2">
+            <ToggleRow
+              label="Email me for direct messages"
+              sublabel="Someone starts a 1:1 thread with you."
+              checked={prefs.chat_dms_enabled}
+              onChange={(v) => updatePref('chat_dms_enabled', v)}
+              dense
+            />
+            <ToggleRow
+              label="Email me when I'm @-mentioned"
+              sublabel="A colleague tags you in a channel."
+              checked={prefs.chat_mentions_enabled}
+              onChange={(v) => updatePref('chat_mentions_enabled', v)}
+              dense
+            />
           </div>
         </div>
 

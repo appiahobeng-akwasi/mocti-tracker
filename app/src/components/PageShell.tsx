@@ -8,6 +8,7 @@ type ActiveNav =
   | 'tracker'
   | 'advocacy'
   | 'calendar'
+  | 'chat'
   | 'admin'
   | 'account'
   | 'display'
