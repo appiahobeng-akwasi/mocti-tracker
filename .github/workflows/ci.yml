@@ -1,0 +1,97 @@
+# Pre-merge gate. Two jobs run in parallel on every PR + every push to main:
+#
+#   audit — pnpm audit --audit-level=high. Fails the check if any production
+#           dependency has a known high- or critical-severity CVE. Pair this
+#           with branch protection in GitHub Settings → Branches → main →
+#           "Require status checks to pass before merging" → "audit".
+#
+#   build — pnpm build. Ensures we don't merge a PR that breaks the
+#           production build, even though Vercel will surface the same
+#           failure on the preview deploy. The CI signal is faster to read
+#           than the Vercel comment.
+#
+# Triggers limited to changes inside /app + the workflow itself so README /
+# docs / migrations don't kick off a build pointlessly.
+
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/ci.yml"
+
+concurrency:
+  # One run per branch — newer pushes cancel in-flight runs.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: pnpm audit (high+)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+
+      # No install needed — `pnpm audit` reads pnpm-lock.yaml directly.
+      # --prod scopes to runtime deps (skips dev tooling like Astro plugins).
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level=high
+
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+        env:
+          # Astro reads PUBLIC_* at build time for static type checks; the
+          # values don't need to be real Supabase credentials, just present
+          # so import.meta.env.* doesn't tree-shake to undefined.
+          PUBLIC_SUPABASE_URL: https://ci.placeholder.supabase.co
+          PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-publishable-key
+          PUBLIC_SITE_URL: https://ci.placeholder
+          SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-role
