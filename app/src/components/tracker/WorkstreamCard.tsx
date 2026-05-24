@@ -5,30 +5,41 @@ type Workstream = Tables<'workstreams'>;
 type Status = 'on_track' | 'at_risk' | 'blocked' | 'done';
 
 /*
-  Solid-status workstream card. Each card is fully tinted by status:
-  green = on track, amber = at risk, red = blocked, blue = done. The
-  colour conveys the status so the status pill is omitted. Owner, due,
-  and an optional category chip sit underneath the title in small mono
-  type with white-on-colour styling tuned for contrast.
+  Low-tone workstream card. Status is communicated by:
+    - a 3px coloured stripe on the left edge of the card (scannable at
+      a glance even when a column has 10+ cards)
+    - a small status chip in the top-right (15% alpha bg + coloured ink)
+
+  Everything else — title, owner, due, category, drive folder — lives
+  on the neutral card surface in normal text colours, so four columns
+  full of cards read as a calm document instead of a stack of solid
+  blocks of colour.
 */
 
-const SURFACE: Record<Status, string> = {
+const STATUS_STRIPE: Record<Status, string> = {
   on_track: 'bg-status-on-track',
   at_risk: 'bg-status-at-risk',
   blocked: 'bg-status-blocked',
   done: 'bg-status-done',
 };
 
-const SURFACE_HOVER: Record<Status, string> = {
-  on_track: 'hover:brightness-110',
-  at_risk: 'hover:brightness-110',
-  blocked: 'hover:brightness-110',
-  done: 'hover:brightness-110',
+const STATUS_CHIP: Record<Status, string> = {
+  on_track: 'bg-status-on-track/12 text-status-on-track',
+  at_risk: 'bg-status-at-risk/15 text-status-at-risk',
+  blocked: 'bg-status-blocked/12 text-status-blocked',
+  done: 'bg-status-done/12 text-status-done',
+};
+
+const STATUS_LABEL: Record<Status, string> = {
+  on_track: 'on track',
+  at_risk: 'at risk',
+  blocked: 'blocked',
+  done: 'done',
 };
 
 function formatDue(card: Workstream): string {
   if (card.due_label) return card.due_label;
-  if (card.due_date) return `DUE ${format(parseISO(card.due_date), 'd MMM').toUpperCase()}`;
+  if (card.due_date) return `Due ${format(parseISO(card.due_date), 'd MMM')}`;
   return '';
 }
 
@@ -36,19 +47,9 @@ interface WorkstreamCardProps {
   card: Workstream;
   isAdmin?: boolean;
   onEdit?: () => void;
-  // Optional drag-handle props (from dnd-kit's useSortable bindings).
   dragHandleProps?: Record<string, unknown>;
   isDragging?: boolean;
-  /*
-    When true (default), the card sets cursor styling for dragging. Set
-    false when the parent view doesn't enable DnD (e.g. the list view).
-  */
   draggable?: boolean;
-  /*
-    Optional context label rendered at the top of the card. Used by views
-    that aren't grouped by pillar (e.g. status view shows the pillar; the
-    by-owner view shows nothing here).
-  */
   topLabel?: string;
 }
 
@@ -69,38 +70,49 @@ export function WorkstreamCard({
   return (
     <div
       {...dragHandleProps}
-      className={`group relative rounded-md px-3.5 py-3 text-white shadow-sm transition-all ${
-        SURFACE[status] ?? 'bg-dim'
-      } ${SURFACE_HOVER[status] ?? ''} ${draggable && isAdmin ? 'cursor-grab active:cursor-grabbing' : ''} ${
-        isDragging ? 'opacity-60' : ''
-      }`}
+      className={`group relative overflow-hidden rounded-md border border-border-soft bg-surface pl-3.5 pr-3 py-3 shadow-xs transition-all hover:border-border ${
+        draggable && isAdmin ? 'cursor-grab active:cursor-grabbing' : ''
+      } ${isDragging ? 'opacity-60' : ''}`}
     >
-      {topLabel && (
-        <p className="mb-1.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-white/75">
-          {topLabel}
-        </p>
-      )}
+      {/* Status stripe — 3px coloured edge on the left. */}
+      <span
+        className={`absolute inset-y-0 left-0 w-[3px] ${STATUS_STRIPE[status] ?? 'bg-dim'}`}
+        aria-hidden
+      />
 
-      <p className="pr-6 text-[13px] font-bold leading-snug text-white">{card.title}</p>
-
-      <div className="mt-2.5 flex items-center justify-between gap-2 font-mono text-[10.5px]">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          {topLabel && (
+            <p className="mb-1 font-mono text-[9.5px] uppercase tracking-[0.1em] text-text-2">
+              {topLabel}
+            </p>
+          )}
+          <p className="pr-1 text-[13px] font-bold leading-snug text-text">{card.title}</p>
+        </div>
         <span
-          className={`rounded-sm bg-white/15 px-1.5 py-0.5 ${
-            ownerIsTbc ? 'text-white/70' : 'text-white'
+          className={`inline-flex shrink-0 rounded-full px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.08em] ${
+            STATUS_CHIP[status] ?? 'bg-surface-2 text-text-2'
+          }`}
+        >
+          {STATUS_LABEL[status] ?? status}
+        </span>
+      </div>
+
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10.5px]">
+        <span
+          className={`rounded-sm bg-surface-2 px-1.5 py-0.5 ${
+            ownerIsTbc ? 'text-muted' : 'text-text-2'
           }`}
         >
           {owner}
         </span>
-        {due && <span className="text-white/85">{due}</span>}
-      </div>
-
-      {card.track_or_theme && (
-        <div className="mt-2">
-          <span className="inline-block rounded-sm bg-white/20 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.06em] text-white">
+        {due && <span className="text-text-2">{due}</span>}
+        {card.track_or_theme && (
+          <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 uppercase tracking-[0.06em] text-text-2">
             {card.track_or_theme}
           </span>
-        </div>
-      )}
+        )}
+      </div>
 
       <div className="absolute right-2 top-2 flex items-center gap-1">
         {card.drive_folder_url && (
@@ -112,7 +124,7 @@ export function WorkstreamCard({
             onPointerDown={(e) => e.stopPropagation()}
             aria-label="Open documents in Drive"
             title="Open documents"
-            className="rounded p-1 text-white/85 transition-colors hover:bg-white/15 hover:text-white"
+            className="-mr-1 -mt-1 rounded p-1 text-muted transition-colors hover:bg-surface-2 hover:text-accent"
           >
             <FolderIcon />
           </a>
@@ -126,7 +138,7 @@ export function WorkstreamCard({
             }}
             onPointerDown={(e) => e.stopPropagation()}
             aria-label="Edit activity"
-            className="rounded p-1 text-white/70 opacity-0 transition-opacity hover:bg-white/15 hover:text-white group-hover:opacity-100"
+            className="-mr-1 -mt-1 rounded p-1 text-muted opacity-0 transition-all hover:bg-surface-2 hover:text-accent group-hover:opacity-100"
           >
             <PencilIcon />
           </button>
@@ -138,7 +150,17 @@ export function WorkstreamCard({
 
 function FolderIcon() {
   return (
-    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
       <path d="M4 4h5l2 2.5h9a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" />
     </svg>
   );

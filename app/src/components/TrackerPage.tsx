@@ -174,15 +174,15 @@ function Hero() {
 
       <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
-          label="Active Funders"
+          label="Active funders"
           value={kpis?.activeFunders}
-          gradient="from-sky-400 to-blue-600"
+          accent="sky"
           icon={<HandshakeIcon />}
         />
         <KpiCard
-          label="Activities in Flight"
+          label="Activities in flight"
           value={kpis?.workstreamsInFlight}
-          gradient="from-emerald-400 to-green-600"
+          accent="emerald"
           icon={<BriefcaseIcon />}
           footnote={
             kpis
@@ -191,9 +191,9 @@ function Hero() {
           }
         />
         <KpiCard
-          label="Pipeline Engagements"
+          label="Pipeline engagements"
           value={kpis?.pipelineRows}
-          gradient="from-fuchsia-400 to-violet-600"
+          accent="violet"
           icon={<PipelineIcon />}
           footnote={
             kpis
@@ -204,7 +204,7 @@ function Hero() {
         <KpiCard
           label="Days to Dec 2027"
           value={daysToTarget}
-          gradient="from-amber-400 to-orange-500"
+          accent="amber"
           icon={<CalendarIcon />}
           footnote="Target outcome window"
         />
@@ -213,36 +213,50 @@ function Hero() {
   );
 }
 
+/*
+  Low-tone KPI card. The accent colour shows up only as a small icon
+  tile and a thin top-edge stripe — the rest of the card sits on the
+  neutral surface so four of these in a row read as a calm dashboard
+  strip, not a rainbow. Number is in primary text colour for maximum
+  legibility; the label is muted mono caps.
+*/
+const KPI_ACCENT: Record<string, { stripe: string; tile: string; ink: string }> = {
+  sky: { stripe: 'bg-sky-500', tile: 'bg-sky-500/12 text-sky-600 dark:text-sky-300', ink: 'text-sky-600 dark:text-sky-300' },
+  emerald: { stripe: 'bg-emerald-500', tile: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300', ink: 'text-emerald-600 dark:text-emerald-300' },
+  violet: { stripe: 'bg-violet-500', tile: 'bg-violet-500/12 text-violet-600 dark:text-violet-300', ink: 'text-violet-600 dark:text-violet-300' },
+  amber: { stripe: 'bg-amber-500', tile: 'bg-amber-500/12 text-amber-600 dark:text-amber-400', ink: 'text-amber-600 dark:text-amber-400' },
+};
+
 function KpiCard({
   label,
   value,
-  gradient,
+  accent,
   icon,
   footnote,
 }: {
   label: string;
   value: number | null | undefined;
-  gradient: string;
+  accent: keyof typeof KPI_ACCENT;
   icon: ReactNode;
   footnote?: string;
 }) {
+  const a = KPI_ACCENT[accent];
   return (
-    <div
-      className={`relative overflow-hidden rounded-2xl bg-gradient-to-r px-5 py-4 text-white shadow-sm ${gradient}`}
-    >
+    <div className="card relative overflow-hidden px-5 py-4">
+      <span className={`absolute inset-x-0 top-0 h-0.5 ${a.stripe}`} aria-hidden />
       <div className="flex items-center gap-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20 backdrop-blur-sm">
+        <div
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${a.tile}`}
+        >
           {icon}
         </div>
         <div className="min-w-0">
-          <p className="font-mono text-[10.5px] uppercase tracking-[0.12em] text-white/80">
-            {label}
-          </p>
-          <p className="mt-1 text-[28px] font-extrabold leading-none">
+          <p className="kicker text-text-2">{label}</p>
+          <p className="mt-1 text-[28px] font-extrabold leading-none tracking-[-0.02em] tabular-nums text-text">
             {value === undefined || value === null ? '—' : value}
           </p>
           {footnote && (
-            <p className="mt-1.5 font-mono text-[10px] text-white/85">{footnote}</p>
+            <p className="mt-1.5 font-mono text-[10px] text-text-2">{footnote}</p>
           )}
         </div>
       </div>
