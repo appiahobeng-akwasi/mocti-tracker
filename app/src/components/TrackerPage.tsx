@@ -172,40 +172,32 @@ function Hero() {
         </p>
       </div>
 
-      <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <KpiCard
+      <div className="mt-7 grid grid-cols-2 divide-x divide-border-soft overflow-hidden rounded-md border border-border bg-surface lg:grid-cols-4 lg:divide-y-0">
+        <StatBlock
           label="Active funders"
           value={kpis?.activeFunders}
-          accent="sky"
-          icon={<HandshakeIcon />}
         />
-        <KpiCard
+        <StatBlock
           label="Activities in flight"
           value={kpis?.workstreamsInFlight}
-          accent="emerald"
-          icon={<BriefcaseIcon />}
           footnote={
             kpis
               ? `${kpis.atRisk} at risk · ${kpis.blocked} blocked`
               : undefined
           }
         />
-        <KpiCard
+        <StatBlock
           label="Pipeline engagements"
           value={kpis?.pipelineRows}
-          accent="violet"
-          icon={<PipelineIcon />}
           footnote={
             kpis
               ? `${kpis.pipelineActive} active · ${kpis.pipelineEngaged} engaged · ${kpis.pipelineMapped} mapped`
               : undefined
           }
         />
-        <KpiCard
+        <StatBlock
           label="Days to Dec 2027"
           value={daysToTarget}
-          accent="amber"
-          icon={<CalendarIcon />}
           footnote="Target outcome window"
         />
       </div>
@@ -214,98 +206,37 @@ function Hero() {
 }
 
 /*
-  Low-tone KPI card. The accent colour shows up only as a small icon
-  tile and a thin top-edge stripe — the rest of the card sits on the
-  neutral surface so four of these in a row read as a calm dashboard
-  strip, not a rainbow. Number is in primary text colour for maximum
-  legibility; the label is muted mono caps.
-*/
-const KPI_ACCENT: Record<string, { stripe: string; tile: string; ink: string }> = {
-  sky: { stripe: 'bg-sky-500', tile: 'bg-sky-500/12 text-sky-600 dark:text-sky-300', ink: 'text-sky-600 dark:text-sky-300' },
-  emerald: { stripe: 'bg-emerald-500', tile: 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-300', ink: 'text-emerald-600 dark:text-emerald-300' },
-  violet: { stripe: 'bg-violet-500', tile: 'bg-violet-500/12 text-violet-600 dark:text-violet-300', ink: 'text-violet-600 dark:text-violet-300' },
-  amber: { stripe: 'bg-amber-500', tile: 'bg-amber-500/12 text-amber-600 dark:text-amber-400', ink: 'text-amber-600 dark:text-amber-400' },
-};
+  Typography-led stat block. No icons, no colour, no per-card border —
+  the four blocks live inside one bordered container divided by 1px
+  rules. Reads as a clean data row, like the headline strips on
+  Linear / Stripe / Notion dashboards.
 
-function KpiCard({
+  Hierarchy:
+    KICKER (mono caps, text-2)   — what we're counting
+    47                            — big tabular-nums, text-text, extrabold
+    foot · note                   — small mono details below
+
+  Tabular-nums means the digits in adjacent blocks vertically align,
+  which makes the row read as a single piece of UI.
+*/
+function StatBlock({
   label,
   value,
-  accent,
-  icon,
   footnote,
 }: {
   label: string;
   value: number | null | undefined;
-  accent: keyof typeof KPI_ACCENT;
-  icon: ReactNode;
   footnote?: string;
 }) {
-  const a = KPI_ACCENT[accent];
   return (
-    <div className="card relative overflow-hidden px-5 py-4">
-      <span className={`absolute inset-x-0 top-0 h-0.5 ${a.stripe}`} aria-hidden />
-      <div className="flex items-center gap-4">
-        <div
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${a.tile}`}
-        >
-          {icon}
-        </div>
-        <div className="min-w-0">
-          <p className="kicker text-text-2">{label}</p>
-          <p className="mt-1 text-[28px] font-extrabold leading-none tracking-[-0.02em] tabular-nums text-text">
-            {value === undefined || value === null ? '—' : value}
-          </p>
-          {footnote && (
-            <p className="mt-1.5 font-mono text-[10px] text-text-2">{footnote}</p>
-          )}
-        </div>
-      </div>
+    <div className="px-5 py-4">
+      <p className="kicker text-text-2">{label}</p>
+      <p className="mt-1.5 text-[30px] font-extrabold leading-none tracking-[-0.02em] tabular-nums text-text">
+        {value === undefined || value === null ? '—' : value}
+      </p>
+      {footnote && (
+        <p className="mt-2 font-mono text-[10px] leading-snug text-text-2">{footnote}</p>
+      )}
     </div>
-  );
-}
-
-// KPI icons (Lucide-style: 24x24 viewport, 1.75 stroke, round caps + joins).
-
-function HandshakeIcon() {
-  // Users group — represents the count of active funders.
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-    </svg>
-  );
-}
-
-function BriefcaseIcon() {
-  // Activity / pulse — activities in flight = work with a heartbeat.
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-    </svg>
-  );
-}
-
-function PipelineIcon() {
-  // Funnel — pipeline stages narrowing from mapped to active.
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-    </svg>
-  );
-}
-
-function CalendarIcon() {
-  // Calendar with a clock — counting down to a target date.
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7.5" />
-      <path d="M16 2v4" />
-      <path d="M8 2v4" />
-      <path d="M3 10h18" />
-      <circle cx="17" cy="17" r="5" />
-      <path d="M17 14.5v2.5l1.5 1.5" />
-    </svg>
   );
 }
