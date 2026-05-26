@@ -281,6 +281,11 @@ export type Database = {
           notes: string | null
           owner_id: string | null
           pillar_id: string | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           status: string
           title: string
           updated_at: string
@@ -295,6 +300,11 @@ export type Database = {
           notes?: string | null
           owner_id?: string | null
           pillar_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           status?: string
           title: string
           updated_at?: string
@@ -309,6 +319,11 @@ export type Database = {
           notes?: string | null
           owner_id?: string | null
           pillar_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           status?: string
           title?: string
           updated_at?: string
@@ -329,6 +344,20 @@ export type Database = {
             referencedRelation: "pillars"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "comms_assets_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comms_assets_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       comms_audience_messages: {
@@ -339,6 +368,11 @@ export type Database = {
           id: string
           message_id: string
           primary_spokesperson_id: string | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           sort_order: number
           updated_at: string
         }
@@ -349,6 +383,11 @@ export type Database = {
           id?: string
           message_id: string
           primary_spokesperson_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           sort_order?: number
           updated_at?: string
         }
@@ -359,6 +398,11 @@ export type Database = {
           id?: string
           message_id?: string
           primary_spokesperson_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           sort_order?: number
           updated_at?: string
         }
@@ -384,6 +428,20 @@ export type Database = {
             referencedRelation: "comms_spokespersons"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "comms_audience_messages_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comms_audience_messages_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       comms_audiences: {
@@ -393,6 +451,11 @@ export type Database = {
           goals: string | null
           id: string
           name: string
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           sort_order: number
           updated_at: string
         }
@@ -402,6 +465,11 @@ export type Database = {
           goals?: string | null
           id?: string
           name: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           sort_order?: number
           updated_at?: string
         }
@@ -411,10 +479,30 @@ export type Database = {
           goals?: string | null
           id?: string
           name?: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           sort_order?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "comms_audiences_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comms_audiences_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       comms_media_mentions: {
         Row: {
@@ -423,8 +511,12 @@ export type Database = {
           id: string
           logged_by: string | null
           outlet: string
+          proposed_by: string | null
+          publish_status: string
           published_at: string | null
+          published_by: string | null
           reach_estimate: number | null
+          rejection_reason: string | null
           related_message_id: string | null
           sentiment: string
           summary: string | null
@@ -437,8 +529,12 @@ export type Database = {
           id?: string
           logged_by?: string | null
           outlet: string
+          proposed_by?: string | null
+          publish_status?: string
           published_at?: string | null
+          published_by?: string | null
           reach_estimate?: number | null
+          rejection_reason?: string | null
           related_message_id?: string | null
           sentiment?: string
           summary?: string | null
@@ -451,8 +547,12 @@ export type Database = {
           id?: string
           logged_by?: string | null
           outlet?: string
+          proposed_by?: string | null
+          publish_status?: string
           published_at?: string | null
+          published_by?: string | null
           reach_estimate?: number | null
+          rejection_reason?: string | null
           related_message_id?: string | null
           sentiment?: string
           summary?: string | null
@@ -463,6 +563,20 @@ export type Database = {
           {
             foreignKeyName: "comms_media_mentions_logged_by_fkey"
             columns: ["logged_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comms_media_mentions_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comms_media_mentions_published_by_fkey"
+            columns: ["published_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -485,6 +599,11 @@ export type Database = {
           owner_id: string | null
           parent_id: string | null
           pillar_id: string | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           sort_order: number
           status: string
           tier: string
@@ -499,6 +618,11 @@ export type Database = {
           owner_id?: string | null
           parent_id?: string | null
           pillar_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           sort_order?: number
           status?: string
           tier?: string
@@ -513,6 +637,11 @@ export type Database = {
           owner_id?: string | null
           parent_id?: string | null
           pillar_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           sort_order?: number
           status?: string
           tier?: string
@@ -541,6 +670,20 @@ export type Database = {
             referencedRelation: "pillars"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "comms_messages_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comms_messages_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       comms_press_contacts: {
@@ -555,6 +698,11 @@ export type Database = {
           notes: string | null
           outlet: string | null
           phone: string | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           sentiment: string
           updated_at: string
         }
@@ -569,6 +717,11 @@ export type Database = {
           notes?: string | null
           outlet?: string | null
           phone?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           sentiment?: string
           updated_at?: string
         }
@@ -583,10 +736,30 @@ export type Database = {
           notes?: string | null
           outlet?: string | null
           phone?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           sentiment?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "comms_press_contacts_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comms_press_contacts_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       comms_reach_kpis: {
         Row: {
@@ -594,7 +767,12 @@ export type Database = {
           id: string
           metric: string
           notes: string | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
           quarter: string
+          rejection_reason: string | null
           target: number | null
           unit: string | null
           updated_at: string
@@ -605,7 +783,12 @@ export type Database = {
           id?: string
           metric: string
           notes?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
           quarter: string
+          rejection_reason?: string | null
           target?: number | null
           unit?: string | null
           updated_at?: string
@@ -616,13 +799,33 @@ export type Database = {
           id?: string
           metric?: string
           notes?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
           quarter?: string
+          rejection_reason?: string | null
           target?: number | null
           unit?: string | null
           updated_at?: string
           value?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "comms_reach_kpis_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comms_reach_kpis_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       comms_spokespersons: {
         Row: {
@@ -635,6 +838,11 @@ export type Database = {
           name: string
           notes: string | null
           pillar_ids: string[] | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           title: string | null
           topics: string[] | null
           updated_at: string
@@ -649,6 +857,11 @@ export type Database = {
           name: string
           notes?: string | null
           pillar_ids?: string[] | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           title?: string | null
           topics?: string[] | null
           updated_at?: string
@@ -663,11 +876,31 @@ export type Database = {
           name?: string
           notes?: string | null
           pillar_ids?: string[] | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           title?: string | null
           topics?: string[] | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "comms_spokespersons_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comms_spokespersons_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       decisions: {
         Row: {
@@ -679,7 +912,12 @@ export type Database = {
           linked_activity_id: string | null
           linked_partner_id: string | null
           pillar_id: string | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
           rationale: string | null
+          rejection_reason: string | null
           status: string
           tags: string[] | null
           title: string
@@ -695,7 +933,12 @@ export type Database = {
           linked_activity_id?: string | null
           linked_partner_id?: string | null
           pillar_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
           rationale?: string | null
+          rejection_reason?: string | null
           status?: string
           tags?: string[] | null
           title: string
@@ -711,7 +954,12 @@ export type Database = {
           linked_activity_id?: string | null
           linked_partner_id?: string | null
           pillar_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
           rationale?: string | null
+          rejection_reason?: string | null
           status?: string
           tags?: string[] | null
           title?: string
@@ -747,6 +995,20 @@ export type Database = {
             referencedRelation: "pillars"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "decisions_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "decisions_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       engagement_closures: {
@@ -760,6 +1022,11 @@ export type Database = {
           id: string
           lessons_learned: string | null
           outcome: string
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           updated_at: string
           would_pursue_again: boolean | null
         }
@@ -773,6 +1040,11 @@ export type Database = {
           id?: string
           lessons_learned?: string | null
           outcome: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           updated_at?: string
           would_pursue_again?: boolean | null
         }
@@ -786,6 +1058,11 @@ export type Database = {
           id?: string
           lessons_learned?: string | null
           outcome?: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           updated_at?: string
           would_pursue_again?: boolean | null
         }
@@ -804,6 +1081,20 @@ export type Database = {
             referencedRelation: "pipeline_engagements"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "engagement_closures_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "engagement_closures_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       funder_interactions: {
@@ -818,6 +1109,11 @@ export type Database = {
           next_action_date: string | null
           occurred_at: string
           partner_id: string | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           summary: string
           updated_at: string
         }
@@ -832,6 +1128,11 @@ export type Database = {
           next_action_date?: string | null
           occurred_at?: string
           partner_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           summary: string
           updated_at?: string
         }
@@ -846,6 +1147,11 @@ export type Database = {
           next_action_date?: string | null
           occurred_at?: string
           partner_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           summary?: string
           updated_at?: string
         }
@@ -871,6 +1177,20 @@ export type Database = {
             referencedRelation: "partners"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "funder_interactions_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "funder_interactions_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       funding_commitments: {
@@ -884,7 +1204,12 @@ export type Database = {
           label: string
           notes: string | null
           partner_id: string | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
           received_date: string | null
+          rejection_reason: string | null
           status: string
           updated_at: string
         }
@@ -898,7 +1223,12 @@ export type Database = {
           label: string
           notes?: string | null
           partner_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
           received_date?: string | null
+          rejection_reason?: string | null
           status?: string
           updated_at?: string
         }
@@ -912,7 +1242,12 @@ export type Database = {
           label?: string
           notes?: string | null
           partner_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
           received_date?: string | null
+          rejection_reason?: string | null
           status?: string
           updated_at?: string
         }
@@ -938,6 +1273,20 @@ export type Database = {
             referencedRelation: "partners"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "funding_commitments_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "funding_commitments_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       grant_cycles: {
@@ -950,6 +1299,11 @@ export type Database = {
           name: string
           notes: string | null
           partner_id: string | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           updated_at: string
         }
         Insert: {
@@ -961,6 +1315,11 @@ export type Database = {
           name: string
           notes?: string | null
           partner_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           updated_at?: string
         }
         Update: {
@@ -972,6 +1331,11 @@ export type Database = {
           name?: string
           notes?: string | null
           partner_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -982,12 +1346,164 @@ export type Database = {
             referencedRelation: "partners"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "grant_cycles_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "grant_cycles_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      minister_bookings: {
+        Row: {
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          end_at: string
+          id: string
+          notes: string | null
+          purpose: string
+          requested_by: string
+          start_at: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          end_at: string
+          id?: string
+          notes?: string | null
+          purpose: string
+          requested_by: string
+          start_at: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          end_at?: string
+          id?: string
+          notes?: string | null
+          purpose?: string
+          requested_by?: string
+          start_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "minister_bookings_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "minister_bookings_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ministry_events: {
+        Row: {
+          created_at: string
+          description: string | null
+          end_at: string | null
+          id: string
+          kind: string
+          location: string | null
+          pillar_id: string | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
+          start_at: string
+          title: string
+          visibility: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          end_at?: string | null
+          id?: string
+          kind?: string
+          location?: string | null
+          pillar_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
+          start_at: string
+          title: string
+          visibility?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          end_at?: string | null
+          id?: string
+          kind?: string
+          location?: string | null
+          pillar_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
+          start_at?: string
+          title?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ministry_events_pillar_id_fkey"
+            columns: ["pillar_id"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ministry_events_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ministry_events_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       network_links: {
         Row: {
           created_at: string
           id: string
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           source_id: string
           source_type: string
           target_id: string
@@ -996,6 +1512,11 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           source_id: string
           source_type: string
           target_id: string
@@ -1004,12 +1525,32 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           source_id?: string
           source_type?: string
           target_id?: string
           target_type?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "network_links_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "network_links_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       outcomes: {
         Row: {
@@ -1020,7 +1561,12 @@ export type Database = {
           metric_unit: string | null
           owner_id: string | null
           pillar_id: string | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
           quarter: string
+          rejection_reason: string | null
           status: string
           target_value: number | null
           title: string
@@ -1034,7 +1580,12 @@ export type Database = {
           metric_unit?: string | null
           owner_id?: string | null
           pillar_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
           quarter: string
+          rejection_reason?: string | null
           status?: string
           target_value?: number | null
           title: string
@@ -1048,7 +1599,12 @@ export type Database = {
           metric_unit?: string | null
           owner_id?: string | null
           pillar_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
           quarter?: string
+          rejection_reason?: string | null
           status?: string
           target_value?: number | null
           title?: string
@@ -1069,6 +1625,20 @@ export type Database = {
             referencedRelation: "pillars"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "outcomes_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "outcomes_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       partner_deliverables: {
@@ -1082,6 +1652,11 @@ export type Database = {
           notes: string | null
           owed_by: string
           partner_id: string
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           status: string
           title: string
           updated_at: string
@@ -1096,6 +1671,11 @@ export type Database = {
           notes?: string | null
           owed_by?: string
           partner_id: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           status?: string
           title: string
           updated_at?: string
@@ -1110,6 +1690,11 @@ export type Database = {
           notes?: string | null
           owed_by?: string
           partner_id?: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           status?: string
           title?: string
           updated_at?: string
@@ -1129,6 +1714,20 @@ export type Database = {
             referencedRelation: "partners"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "partner_deliverables_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_deliverables_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       partner_meetings: {
@@ -1142,6 +1741,11 @@ export type Database = {
           occurred_at: string
           outcomes: string | null
           partner_id: string
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           summary: string
           updated_at: string
         }
@@ -1155,6 +1759,11 @@ export type Database = {
           occurred_at?: string
           outcomes?: string | null
           partner_id: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           summary: string
           updated_at?: string
         }
@@ -1168,6 +1777,11 @@ export type Database = {
           occurred_at?: string
           outcomes?: string | null
           partner_id?: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           summary?: string
           updated_at?: string
         }
@@ -1186,6 +1800,20 @@ export type Database = {
             referencedRelation: "partners"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "partner_meetings_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_meetings_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       partner_mous: {
@@ -1199,6 +1827,11 @@ export type Database = {
           key_clauses: string | null
           notes: string | null
           partner_id: string
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           renewal_date: string | null
           signed_date: string | null
           start_date: string | null
@@ -1216,6 +1849,11 @@ export type Database = {
           key_clauses?: string | null
           notes?: string | null
           partner_id: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           renewal_date?: string | null
           signed_date?: string | null
           start_date?: string | null
@@ -1233,6 +1871,11 @@ export type Database = {
           key_clauses?: string | null
           notes?: string | null
           partner_id?: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           renewal_date?: string | null
           signed_date?: string | null
           start_date?: string | null
@@ -1255,6 +1898,20 @@ export type Database = {
             referencedRelation: "partners"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "partner_mous_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_mous_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       partner_stakeholders: {
@@ -1266,6 +1923,11 @@ export type Database = {
           notes: string | null
           partner_id: string
           phone: string | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           role: string
           title: string | null
           updated_at: string
@@ -1278,6 +1940,11 @@ export type Database = {
           notes?: string | null
           partner_id: string
           phone?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           role?: string
           title?: string | null
           updated_at?: string
@@ -1290,6 +1957,11 @@ export type Database = {
           notes?: string | null
           partner_id?: string
           phone?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           role?: string
           title?: string | null
           updated_at?: string
@@ -1300,6 +1972,20 @@ export type Database = {
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_stakeholders_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partner_stakeholders_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1326,6 +2012,11 @@ export type Database = {
           organization_type: string | null
           project_end_date: string | null
           project_start_date: string | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           risk_flag: string | null
           size_weight: number
           stage: string | null
@@ -1354,6 +2045,11 @@ export type Database = {
           organization_type?: string | null
           project_end_date?: string | null
           project_start_date?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           risk_flag?: string | null
           size_weight?: number
           stage?: string | null
@@ -1382,6 +2078,11 @@ export type Database = {
           organization_type?: string | null
           project_end_date?: string | null
           project_start_date?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           risk_flag?: string | null
           size_weight?: number
           stage?: string | null
@@ -1389,7 +2090,22 @@ export type Database = {
           updated_at?: string
           website?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "partners_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partners_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pillars: {
         Row: {
@@ -1426,6 +2142,11 @@ export type Database = {
           next_action: string | null
           partner_id: string
           probability_pct: number | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           stage: string
           status: string
           track_or_theme: string
@@ -1441,6 +2162,11 @@ export type Database = {
           next_action?: string | null
           partner_id: string
           probability_pct?: number | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           stage: string
           status: string
           track_or_theme: string
@@ -1456,6 +2182,11 @@ export type Database = {
           next_action?: string | null
           partner_id?: string
           probability_pct?: number | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           stage?: string
           status?: string
           track_or_theme?: string
@@ -1467,6 +2198,20 @@ export type Database = {
             columns: ["partner_id"]
             isOneToOne: false
             referencedRelation: "partners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pipeline_engagements_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pipeline_engagements_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1481,6 +2226,11 @@ export type Database = {
           location: string | null
           notes: string | null
           principal: string
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           related_day_ids: string[] | null
           talking_points_status: string
           updated_at: string
@@ -1494,6 +2244,11 @@ export type Database = {
           location?: string | null
           notes?: string | null
           principal: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           related_day_ids?: string[] | null
           talking_points_status?: string
           updated_at?: string
@@ -1507,11 +2262,31 @@ export type Database = {
           location?: string | null
           notes?: string | null
           principal?: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           related_day_ids?: string[] | null
           talking_points_status?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "principal_moments_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "principal_moments_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profile_workstreams: {
         Row: {
@@ -1553,6 +2328,7 @@ export type Database = {
           email: string
           full_name: string | null
           id: string
+          manages_minister_calendar: boolean
           onboarded_at: string | null
           role: string
         }
@@ -1562,6 +2338,7 @@ export type Database = {
           email: string
           full_name?: string | null
           id: string
+          manages_minister_calendar?: boolean
           onboarded_at?: string | null
           role?: string
         }
@@ -1571,6 +2348,7 @@ export type Database = {
           email?: string
           full_name?: string | null
           id?: string
+          manages_minister_calendar?: boolean
           onboarded_at?: string | null
           role?: string
         }
@@ -1591,6 +2369,11 @@ export type Database = {
           priority: string
           product_formats: string[] | null
           production_status: string
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           source: string | null
           updated_at: string
           why_it_matters: string | null
@@ -1609,6 +2392,11 @@ export type Database = {
           priority?: string
           product_formats?: string[] | null
           production_status?: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           source?: string | null
           updated_at?: string
           why_it_matters?: string | null
@@ -1627,6 +2415,11 @@ export type Database = {
           priority?: string
           product_formats?: string[] | null
           production_status?: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           source?: string | null
           updated_at?: string
           why_it_matters?: string | null
@@ -1635,6 +2428,20 @@ export type Database = {
           {
             foreignKeyName: "recognised_days_assignee_id_fkey"
             columns: ["assignee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recognised_days_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recognised_days_published_by_fkey"
+            columns: ["published_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1652,6 +2459,11 @@ export type Database = {
           mitigation: string | null
           owner_id: string | null
           pillar_id: string | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           severity: string
           status: string
           target_close_date: string | null
@@ -1668,6 +2480,11 @@ export type Database = {
           mitigation?: string | null
           owner_id?: string | null
           pillar_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           severity?: string
           status?: string
           target_close_date?: string | null
@@ -1684,6 +2501,11 @@ export type Database = {
           mitigation?: string | null
           owner_id?: string | null
           pillar_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           severity?: string
           status?: string
           target_close_date?: string | null
@@ -1703,6 +2525,20 @@ export type Database = {
             columns: ["pillar_id"]
             isOneToOne: false
             referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "risks_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "risks_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1800,6 +2636,11 @@ export type Database = {
           id: string
           kind: string
           pillar_id: string | null
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           title: string
           updated_at: string
         }
@@ -1812,6 +2653,11 @@ export type Database = {
           id?: string
           kind?: string
           pillar_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           title: string
           updated_at?: string
         }
@@ -1824,6 +2670,11 @@ export type Database = {
           id?: string
           kind?: string
           pillar_id?: string | null
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           title?: string
           updated_at?: string
         }
@@ -1842,6 +2693,20 @@ export type Database = {
             referencedRelation: "pillars"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "weekly_highlights_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "weekly_highlights_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       workstreams: {
@@ -1854,6 +2719,11 @@ export type Database = {
           note: string | null
           owner: string | null
           pillar_id: string
+          proposed_by: string | null
+          publish_status: string
+          published_at: string | null
+          published_by: string | null
+          rejection_reason: string | null
           sort_order: number
           status: string
           title: string
@@ -1869,6 +2739,11 @@ export type Database = {
           note?: string | null
           owner?: string | null
           pillar_id: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           sort_order?: number
           status: string
           title: string
@@ -1884,6 +2759,11 @@ export type Database = {
           note?: string | null
           owner?: string | null
           pillar_id?: string
+          proposed_by?: string | null
+          publish_status?: string
+          published_at?: string | null
+          published_by?: string | null
+          rejection_reason?: string | null
           sort_order?: number
           status?: string
           title?: string
@@ -1898,13 +2778,45 @@ export type Database = {
             referencedRelation: "pillars"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "workstreams_proposed_by_fkey"
+            columns: ["proposed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workstreams_published_by_fkey"
+            columns: ["published_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
     }
     Views: {
-      [_ in never]: never
+      minister_calendar_public: {
+        Row: {
+          end_at: string | null
+          id: string | null
+          start_at: string | null
+        }
+        Insert: {
+          end_at?: string | null
+          id?: string | null
+          start_at?: string | null
+        }
+        Update: {
+          end_at?: string | null
+          id?: string | null
+          start_at?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
+      can_edit_workstream: { Args: { p_pillar: string }; Returns: boolean }
       consume_rate_limit: {
         Args: { p_key: string; p_max_hits?: number; p_window_secs?: number }
         Returns: boolean
@@ -1919,6 +2831,9 @@ export type Database = {
         Args: { p_channel_id: string }
         Returns: boolean
       }
+      is_in_workstream: { Args: { p_pillar: string }; Returns: boolean }
+      is_super_admin: { Args: never; Returns: boolean }
+      manages_minister_calendar: { Args: never; Returns: boolean }
       mark_channel_read: { Args: { p_channel_id: string }; Returns: undefined }
       start_dm: { Args: { target_user_id: string }; Returns: string }
     }

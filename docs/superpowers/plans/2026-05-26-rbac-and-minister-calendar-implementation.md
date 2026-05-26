@@ -243,7 +243,7 @@ BEGIN
   FOREACH t IN ARRAY proposable_tables LOOP
     EXECUTE format('
       ALTER TABLE public.%I
-        ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT ''published''
+        ADD COLUMN IF NOT EXISTS publish_status TEXT NOT NULL DEFAULT ''published''
           CONSTRAINT %I_status_ck CHECK (status IN (''draft'',''published'',''rejected'')),
         ADD COLUMN IF NOT EXISTS proposed_by UUID REFERENCES profiles(id),
         ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ DEFAULT now(),
@@ -312,7 +312,7 @@ CREATE TABLE IF NOT EXISTS public.ministry_events (
   visibility      TEXT NOT NULL DEFAULT 'all_signed_in'
     CHECK (visibility IN ('all_signed_in','admins_only')),
   status          TEXT NOT NULL DEFAULT 'published'
-    CHECK (status IN ('draft','published','rejected')),
+    CHECK (publish_status IN ('draft','published','rejected')),
   proposed_by     UUID REFERENCES profiles(id),
   published_at    TIMESTAMPTZ DEFAULT now(),
   published_by    UUID REFERENCES profiles(id),

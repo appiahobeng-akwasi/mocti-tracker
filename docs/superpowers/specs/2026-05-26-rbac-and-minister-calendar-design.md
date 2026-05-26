@@ -1,8 +1,15 @@
 # RBAC + Minister Calendar — Design Spec
 
-**Status:** Draft, awaiting user review.
+**Status:** Phase 1 (schema) shipped 2026-05-26. Phase 2 (RLS) + Phase 3 (frontend) pending.
 **Date:** 2026-05-26.
 **Author:** Akwasi Appiah Obeng (with Claude as design partner).
+
+> **Implementation deviation (2026-05-26):** the publication-lifecycle
+> column is named `publish_status` (not `status`) because 11 of the 27
+> proposable tables already had a `status` column with domain-specific
+> meaning (`partners.status` = Active/Potential/…, `workstreams.status`
+> = on_track/at_risk/…). Both columns coexist. References to "status" in
+> the propose-publish workflow below should be read as `publish_status`.
 
 ## 1. Overview
 
@@ -116,7 +123,7 @@ unchanged for today's data.
 ```sql
 ALTER TABLE <tbl>
   ADD COLUMN status        TEXT NOT NULL DEFAULT 'published'
-    CHECK (status IN ('draft','published','rejected')),
+    CHECK (publish_status IN ('draft','published','rejected')),
   ADD COLUMN proposed_by   UUID REFERENCES profiles(id),
   ADD COLUMN published_at  TIMESTAMPTZ DEFAULT now(),
   ADD COLUMN published_by  UUID REFERENCES profiles(id),
@@ -192,7 +199,7 @@ CREATE TABLE public.ministry_events (
   visibility      TEXT NOT NULL DEFAULT 'all_signed_in'
     CHECK (visibility IN ('all_signed_in','admins_only')),
   status          TEXT NOT NULL DEFAULT 'published'
-    CHECK (status IN ('draft','published','rejected')),
+    CHECK (publish_status IN ('draft','published','rejected')),
   proposed_by     UUID REFERENCES profiles(id),
   published_at    TIMESTAMPTZ DEFAULT now(),
   published_by    UUID REFERENCES profiles(id),
