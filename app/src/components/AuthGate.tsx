@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { fetchAssignedWorkstreams, fetchProfile, signOut, type Role } from '../lib/auth';
+import { makePermissions, type Permissions } from '../lib/rbac';
 
 interface AuthState {
   session: Session;
@@ -9,6 +10,8 @@ interface AuthState {
   fullName: string | null;
   onboardedAt: string | null;
   workstreams: string[];
+  managesMinisterCalendar: boolean;
+  can: Permissions;
   refreshWorkstreams: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -34,6 +37,7 @@ interface CoreAuth {
   fullName: string | null;
   onboardedAt: string | null;
   workstreams: string[];
+  managesMinisterCalendar: boolean;
 }
 
 /*
@@ -83,7 +87,12 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
       const workstreams = await fetchAssignedWorkstreams(data.session.user.id);
       if (cancelled) return;
 
-      const resolvedRole: Role = profile.role === 'admin' ? 'admin' : 'viewer';
+      const r = profile.role;
+      const resolvedRole: Role =
+        r === 'super_admin' ? 'super_admin' :
+        r === 'admin'       ? 'admin' :
+        r === 'sub_admin'   ? 'sub_admin' : 'user';
+      const managesMinisterCalendar = profile.manages_minister_calendar === true;
 
       setCore({
         session: data.session,
@@ -91,6 +100,7 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
         fullName: profile.full_name,
         onboardedAt: profile.onboarded_at,
         workstreams,
+        managesMinisterCalendar,
       });
       setLoading(false);
 
@@ -128,7 +138,7 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
               window.location.href = `/mfa?next=${next}`;
               return;
             }
-          } else if (resolvedRole === 'admin' && path.startsWith('/admin')) {
+          } else if ((resolvedRole === 'admin' || resolvedRole === 'super_admin') && path.startsWith('/admin')) {
             // Admin without a verified TOTP factor is bounced to enrolment
             // — but only when they try to reach an admin-only page. The
             // rest of the app stays usable so they can finish set-up at
@@ -213,7 +223,7 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
 
   if (!core) return null;
 
-  if (requireAdmin && core.role !== 'admin') {
+  if (requireAdmin && core.role !== 'admin' && core.role !== 'super_admin') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg px-8">
         <div className="card max-w-md px-10 py-12 text-center">
@@ -239,8 +249,8 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
           <p className="mb-7 text-[13px] leading-relaxed text-text-2">
             You are signed in as{' '}
             <span className="font-mono text-text">{core.session.user.email}</span>{' '}
-            with the viewer role. Ask an admin to elevate your account, or sign out below to
-            switch users.
+            with the <span className="font-mono text-text">{core.role}</span> role.
+            Ask a super-admin to elevate your account, or sign out below to switch users.
           </p>
           <div className="flex items-center justify-center gap-5">
             <a href="/tracker" className="kicker text-accent transition-opacity hover:opacity-80">
@@ -259,6 +269,19 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
     );
   }
 
-  const value: AuthState = { ...core, refreshWorkstreams, signOut };
+  const permissions = useMemo(
+    () =>
+      makePermissions(core.role, core.workstreams, {
+        managesMinisterCalendar: core.managesMinisterCalendar,
+      }),
+    [core.role, core.workstreams, core.managesMinisterCalendar],
+  );
+
+  const value: AuthState = {
+    ...core,
+    can: permissions,
+    refreshWorkstreams,
+    signOut,
+  };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

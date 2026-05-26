@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { PageShell } from '../PageShell';
+import { useAuth } from '../AuthGate';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
+import type { Role } from '../../lib/auth';
 import { Modal, Field, Button, inputClass } from './Modal';
 
 type Pillar = Tables<'pillars'>;
@@ -36,13 +38,15 @@ interface UserRow {
   email: string;
   source: 'whitelist' | 'profile' | 'both';
   fullName: string | null;
-  role: 'admin' | 'viewer';
+  role: Role;
   pillarIds: string[];
   profileId: string | null;
   whitelisted: boolean;
+  managesMinisterCalendar: boolean;
 }
 
 function UserAssignments() {
+  const { can } = useAuth();
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [rows, setRows] = useState<UserRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -92,7 +96,11 @@ function UserAssignments() {
       const a = allowedByEmail.get(email);
       const p = profileByEmail.get(email);
       const source: UserRow['source'] = a && p ? 'both' : a ? 'whitelist' : 'profile';
-      const role = (p?.role ?? a?.role ?? 'viewer') as 'admin' | 'viewer';
+      const rawRole = p?.role ?? a?.role ?? 'user';
+      const role: Role =
+        rawRole === 'super_admin' ? 'super_admin' :
+        rawRole === 'admin'       ? 'admin' :
+        rawRole === 'sub_admin'   ? 'sub_admin' : 'user';
       const pillarIds = p
         ? byProfile.get(p.id) ?? []
         : a?.default_workstreams ?? [];
@@ -104,6 +112,7 @@ function UserAssignments() {
         pillarIds,
         profileId: p?.id ?? null,
         whitelisted: Boolean(a),
+        managesMinisterCalendar: p?.manages_minister_calendar === true,
       });
     }
 
@@ -179,15 +188,7 @@ function UserAssignments() {
                     <p className="truncate font-mono text-[11px] text-text-2">{r.email}</p>
                   </div>
                   <SourceBadge source={r.source} />
-                  <span
-                    className={`inline-flex w-fit rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                      r.role === 'admin'
-                        ? 'bg-surface-2 text-accent'
-                        : 'bg-surface-3 text-text-2'
-                    }`}
-                  >
-                    {r.role}
-                  </span>
+                  <RoleBadge role={r.role} managesMinisterCalendar={r.managesMinisterCalendar} />
                   <div className="flex flex-wrap gap-1.5">
                     {r.pillarIds.length === 0 ? (
                       <span className="font-mono text-[11px] text-muted">(none)</span>
@@ -220,6 +221,8 @@ function UserAssignments() {
         mode={modal.open ? modal.mode : 'create'}
         row={modal.open && modal.mode === 'edit' ? modal.row : undefined}
         pillars={pillars}
+        canEditSuperAdmin={can.isSuperAdmin}
+        canEditCapability={can.isSuperAdmin}
         onClose={() => setModal({ open: false })}
         onSaved={() => {
           setModal({ open: false });
@@ -244,6 +247,37 @@ function SourceBadge({ source }: { source: UserRow['source'] }) {
   );
 }
 
+function RoleBadge({
+  role,
+  managesMinisterCalendar,
+}: {
+  role: Role;
+  managesMinisterCalendar: boolean;
+}) {
+  const map: Record<Role, { label: string; cls: string }> = {
+    super_admin: { label: 'super',   cls: 'bg-text text-surface' },
+    admin:       { label: 'admin',   cls: 'bg-surface-2 text-accent' },
+    sub_admin:   { label: 'sub',     cls: 'bg-surface-2 text-text' },
+    user:        { label: 'user',    cls: 'bg-surface-3 text-text-2' },
+  };
+  const { label, cls } = map[role];
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      <span className={`inline-flex w-fit rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${cls}`}>
+        {label}
+      </span>
+      {managesMinisterCalendar && (
+        <span
+          className="inline-flex w-fit rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-text-2"
+          title="Manages minister calendar"
+        >
+          MIN
+        </span>
+      )}
+    </div>
+  );
+}
+
 // -----------------------------------------------------------------------------
 // Edit modal
 // -----------------------------------------------------------------------------
@@ -253,6 +287,8 @@ function UserEditModal({
   mode,
   row,
   pillars,
+  canEditSuperAdmin,
+  canEditCapability,
   onClose,
   onSaved,
 }: {
@@ -260,12 +296,15 @@ function UserEditModal({
   mode: 'create' | 'edit';
   row?: UserRow;
   pillars: Pillar[];
+  canEditSuperAdmin: boolean;
+  canEditCapability: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
-  const [role, setRole] = useState<'admin' | 'viewer'>('viewer');
+  const [role, setRole] = useState<Role>('user');
+  const [managesMinisterCalendar, setManagesMinisterCalendar] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -276,11 +315,13 @@ function UserEditModal({
       setEmail(row.email);
       setFullName(row.fullName ?? '');
       setRole(row.role);
+      setManagesMinisterCalendar(row.managesMinisterCalendar);
       setSelected(new Set(row.pillarIds));
     } else {
       setEmail('');
       setFullName('');
-      setRole('viewer');
+      setRole('user');
+      setManagesMinisterCalendar(false);
       setSelected(new Set());
     }
     setError(null);
@@ -327,14 +368,25 @@ function UserEditModal({
       return;
     }
 
-    // 2. If this email already has a profile, mirror the role + assignments.
+    // 2. If this email already has a profile, mirror the role + assignments +
+    //    capability flag. The DB trigger profiles_guard_role_change will block
+    //    non-super-admins from elevating to / from super_admin, so we only
+    //    surface that surface area to super-admins via the dropdown above.
     if (row?.profileId) {
+      const profileUpdate: {
+        full_name: string | null;
+        role: Role;
+        manages_minister_calendar?: boolean;
+      } = {
+        full_name: fullName.trim() || null,
+        role,
+      };
+      if (canEditCapability) {
+        profileUpdate.manages_minister_calendar = managesMinisterCalendar;
+      }
       const { error: profErr } = await supabase
         .from('profiles')
-        .update({
-          full_name: fullName.trim() || null,
-          role,
-        })
+        .update(profileUpdate)
         .eq('id', row.profileId);
       if (profErr) {
         setError(profErr.message);
@@ -436,13 +488,44 @@ function UserEditModal({
         <Field label="Role" required>
           <select
             value={role}
-            onChange={(e) => setRole(e.target.value as 'admin' | 'viewer')}
+            onChange={(e) => setRole(e.target.value as Role)}
             className={inputClass}
           >
-            <option value="viewer">Viewer</option>
-            <option value="admin">Admin</option>
+            <option value="user">User — read-only by default, can propose in assigned workstreams</option>
+            <option value="sub_admin">Sub-admin — full edit in assigned workstreams only</option>
+            <option value="admin">Admin — full edit across all workstreams</option>
+            {canEditSuperAdmin && (
+              <option value="super_admin">Super-admin — adds whitelist + role management</option>
+            )}
           </select>
+          {!canEditSuperAdmin && role === 'super_admin' && (
+            <p className="mt-1.5 text-[11.5px] text-text-2">
+              Only super-admins can change a super-admin's role.
+            </p>
+          )}
         </Field>
+
+        {canEditCapability && (
+          <Field label="Capabilities">
+            <label className="flex items-start gap-2 rounded-md border border-border bg-surface p-3">
+              <input
+                type="checkbox"
+                checked={managesMinisterCalendar}
+                onChange={(e) => setManagesMinisterCalendar(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-text"
+              />
+              <span>
+                <span className="block text-[12.5px] font-bold text-text">
+                  Manages Minister's calendar
+                </span>
+                <span className="mt-0.5 block text-[11.5px] leading-relaxed text-text-2">
+                  Approves/declines meeting requests + sees the unredacted booking
+                  details. Works alongside (not instead of) the user's regular role.
+                </span>
+              </span>
+            </label>
+          </Field>
+        )}
 
         <div>
           <p className="mb-1.5 block font-mono text-[10.5px] uppercase tracking-[0.1em] text-text-2">

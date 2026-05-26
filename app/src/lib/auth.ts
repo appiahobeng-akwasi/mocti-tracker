@@ -1,6 +1,11 @@
 import { supabase } from './supabase';
 
-export type Role = 'admin' | 'viewer';
+/*
+  Four-role ladder per docs/superpowers/specs/2026-05-26-rbac-and-minister-calendar-design.md.
+  The legacy 'viewer' value is gone — the closest equivalent is 'user'.
+  Code that previously checked role === 'viewer' should now check role === 'user'.
+*/
+export type Role = 'super_admin' | 'admin' | 'sub_admin' | 'user';
 
 /*
   Magic-link sign in. Supabase will email the user a one-time link that, when
@@ -65,8 +70,12 @@ export async function fetchRole(userId: string): Promise<Role> {
     .eq('id', userId)
     .maybeSingle();
 
-  if (error || !data) return 'viewer';
-  return data.role === 'admin' ? 'admin' : 'viewer';
+  if (error || !data) return 'user';
+  const r = data.role;
+  if (r === 'super_admin' || r === 'admin' || r === 'sub_admin' || r === 'user') {
+    return r;
+  }
+  return 'user';
 }
 
 /*
@@ -77,7 +86,7 @@ export async function fetchRole(userId: string): Promise<Role> {
 export async function fetchProfile(userId: string) {
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, email, full_name, role, onboarded_at')
+    .select('id, email, full_name, role, onboarded_at, manages_minister_calendar')
     .eq('id', userId)
     .maybeSingle();
 
