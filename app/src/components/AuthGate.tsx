@@ -172,6 +172,21 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
     };
   }, []);
 
+  // IMPORTANT: this hook must be called on every render, BEFORE any of the
+  // conditional early returns below. React's rules of hooks otherwise blow
+  // up the moment `loading` or `denied` flips and the hook count changes.
+  // We feed it a 'user' role when core is still null so the memo can run;
+  // its result isn't consumed in that branch anyway.
+  const permissions = useMemo(
+    () =>
+      makePermissions(
+        core?.role ?? 'user',
+        core?.workstreams ?? [],
+        { managesMinisterCalendar: core?.managesMinisterCalendar ?? false },
+      ),
+    [core?.role, core?.workstreams, core?.managesMinisterCalendar],
+  );
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg">
@@ -268,14 +283,6 @@ export function AuthGate({ children, requireAdmin = false }: AuthGateProps) {
       </div>
     );
   }
-
-  const permissions = useMemo(
-    () =>
-      makePermissions(core.role, core.workstreams, {
-        managesMinisterCalendar: core.managesMinisterCalendar,
-      }),
-    [core.role, core.workstreams, core.managesMinisterCalendar],
-  );
 
   const value: AuthState = {
     ...core,
