@@ -44,6 +44,7 @@ export function HomeCard({ card, presentation = 'full' }: Props) {
   return (
     <a
       href={card.targetUrl}
+      aria-label={`${KIND_LABEL[card.kind]}: ${card.title}`}
       className="block rounded-md border border-border bg-surface px-4 py-3 transition-colors hover:border-accent/40 hover:bg-surface-2"
     >
       <p className="kicker mb-1 text-text-2">{KIND_LABEL[card.kind]}</p>

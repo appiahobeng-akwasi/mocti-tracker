@@ -58,6 +58,11 @@ export function HomeQueue({ cards, loading, errorMessages = [] }: Props) {
         </div>
       )}
       {remaining > 0 && (
+        // The +N overflow link points at /admin/proposals as a pragmatic
+        // fallback: at the 50+ card threshold the queue is almost always
+        // dominated by draft proposals (the other kinds cap at 25 each
+        // in their loaders and rarely fill). Non-draft overflow users
+        // can still reach the deeper page from the individual card row.
         <a
           href="/admin/proposals"
           className="mt-3 inline-flex items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] font-medium text-text-2 transition-colors hover:border-accent hover:text-accent"
