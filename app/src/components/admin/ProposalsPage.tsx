@@ -94,16 +94,16 @@ function Proposals() {
         whR,
         profR,
       ] = await Promise.all([
-        supabase.from('workstreams').select('id, title, pillar_id, proposed_by, proposed_at').eq('publish_status', 'draft'),
-        supabase.from('pipeline_engagements').select('id, track_or_theme, partner_id, proposed_by, proposed_at').eq('publish_status', 'draft'),
-        supabase.from('partners').select('id, name, proposed_by, proposed_at').eq('publish_status', 'draft'),
-        supabase.from('recognised_days').select('id, name, proposed_by, proposed_at').eq('publish_status', 'draft'),
-        supabase.from('principal_moments').select('id, event_name, proposed_by, proposed_at').eq('publish_status', 'draft'),
-        supabase.from('comms_messages').select('id, message, pillar_id, proposed_by, proposed_at').eq('publish_status', 'draft'),
-        supabase.from('outcomes').select('id, label, pillar_id, proposed_by, proposed_at').eq('publish_status', 'draft'),
-        supabase.from('risks').select('id, label, pillar_id, proposed_by, proposed_at').eq('publish_status', 'draft'),
-        supabase.from('decisions').select('id, title, pillar_id, proposed_by, proposed_at').eq('publish_status', 'draft'),
-        supabase.from('weekly_highlights').select('id, body, pillar_id, proposed_by, proposed_at').eq('publish_status', 'draft'),
+        supabase.from('workstreams').select('id, title, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
+        supabase.from('pipeline_engagements').select('id, track_or_theme, partner_id, proposed_by, created_at').eq('publish_status', 'draft'),
+        supabase.from('partners').select('id, name, proposed_by, created_at').eq('publish_status', 'draft'),
+        supabase.from('recognised_days').select('id, name, proposed_by, created_at').eq('publish_status', 'draft'),
+        supabase.from('principal_moments').select('id, event_name, proposed_by, created_at').eq('publish_status', 'draft'),
+        supabase.from('comms_messages').select('id, message, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
+        supabase.from('outcomes').select('id, label, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
+        supabase.from('risks').select('id, label, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
+        supabase.from('decisions').select('id, title, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
+        supabase.from('weekly_highlights').select('id, body, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
         supabase.from('profiles').select('id, email, full_name'),
       ]);
 
@@ -119,43 +119,43 @@ function Proposals() {
       const merged: Proposal[] = [
         ...(wsR.data ?? []).map((r): Proposal => ({
           table: 'workstreams', id: r.id, title: r.title,
-          pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.proposed_at,
+          pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
         ...(peR.data ?? []).map((r): Proposal => ({
           table: 'pipeline_engagements', id: r.id, title: `${r.track_or_theme} (engagement)`,
-          pillarId: 'p1', proposedBy: r.proposed_by, proposedAt: r.proposed_at,
+          pillarId: 'p1', proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
         ...(prR.data ?? []).map((r): Proposal => ({
           table: 'partners', id: r.id, title: r.name,
-          pillarId: 'p2', proposedBy: r.proposed_by, proposedAt: r.proposed_at,
+          pillarId: 'p2', proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
         ...(rdR.data ?? []).map((r): Proposal => ({
           table: 'recognised_days', id: r.id, title: r.name,
-          pillarId: 'p4', proposedBy: r.proposed_by, proposedAt: r.proposed_at,
+          pillarId: 'p4', proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
         ...(pmR.data ?? []).map((r): Proposal => ({
           table: 'principal_moments', id: r.id, title: r.event_name,
-          pillarId: 'p4', proposedBy: r.proposed_by, proposedAt: r.proposed_at,
+          pillarId: 'p4', proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
         ...(cmR.data ?? []).map((r): Proposal => ({
           table: 'comms_messages', id: r.id, title: r.message.slice(0, 80),
-          pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.proposed_at,
+          pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
         ...(ocR.data ?? []).map((r): Proposal => ({
           table: 'outcomes', id: r.id, title: r.label,
-          pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.proposed_at,
+          pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
         ...(rkR.data ?? []).map((r): Proposal => ({
           table: 'risks', id: r.id, title: r.label,
-          pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.proposed_at,
+          pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
         ...(dcR.data ?? []).map((r): Proposal => ({
           table: 'decisions', id: r.id, title: r.title,
-          pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.proposed_at,
+          pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
         ...(whR.data ?? []).map((r): Proposal => ({
           table: 'weekly_highlights', id: r.id, title: r.body.slice(0, 80),
-          pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.proposed_at,
+          pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
       ];
 
