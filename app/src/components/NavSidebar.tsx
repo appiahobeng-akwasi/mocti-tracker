@@ -153,6 +153,9 @@ export function NavSidebar({
         <NavItem href="/calendar" active={active === 'calendar'} icon={<CalendarIcon />}>
           Calendar
         </NavItem>
+        <NavItem href="/minister" active={active === 'minister'} icon={<MinisterIcon />}>
+          Minister's diary
+        </NavItem>
         <ChatNavItem active={active === 'chat'} />
         <NavItem
           href={DRIVE_ROOT_URL}
@@ -423,6 +426,25 @@ function CalendarIcon() {
       <path d="M3 10h18" />
       <path d="M8 3v4" />
       <path d="M16 3v4" />
+    </svg>
+  );
+}
+
+function MinisterIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <circle cx="12" cy="7" r="4" />
+      <path d="M5 21v-1a7 7 0 0 1 14 0v1" />
     </svg>
   );
 }

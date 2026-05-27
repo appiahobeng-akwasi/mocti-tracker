@@ -47,6 +47,12 @@ export function AdminPage() {
             available
           />
           <AdminCard
+            href="/admin/minister-bookings"
+            title="Minister's bookings"
+            description="Meeting request queue for the Minister's calendar manager. Approve / decline / cancel, with optional notes for the requester."
+            available
+          />
+          <AdminCard
             href="/admin/audit"
             title="Audit log"
             description="Append-only record of every edit on sensitive tables. See who did what, when, with a full JSON diff."

@@ -1,0 +1,9 @@
+---
+export const prerender = true;
+import AppLayout from '../../layouts/AppLayout.astro';
+import { MinisterBookingsPage } from '../../components/admin/MinisterBookingsPage';
+---
+
+<AppLayout title="Minister's bookings · queue / MOCTI">
+  <MinisterBookingsPage client:load />
+</AppLayout>
