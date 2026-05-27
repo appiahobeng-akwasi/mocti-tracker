@@ -14,9 +14,9 @@ import { useAuth } from './AuthGate';
   gradient KPI pill cards up top, then the three section components fed by
   Supabase. Editing affordances are still out; they land in Step 5.
 */
-export function TrackerPage() {
+export function WorkplanPage() {
   return (
-    <PageShell active="tracker">
+    <PageShell active="workplan">
       <div className="px-8 py-8">
         <AssignmentNag />
         <Hero />
