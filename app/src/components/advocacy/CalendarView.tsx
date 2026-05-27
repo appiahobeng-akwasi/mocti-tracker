@@ -59,8 +59,11 @@ export function CalendarPage() {
 }
 
 function CalendarContent() {
-  const { role } = useAuth();
-  const isAdmin = role === 'admin';
+  const { session, can } = useAuth();
+  // Recognised days + principal moments live in the advocacy domain (p4).
+  const canEdit = can.editAdvocacy();
+  const canPropose = can.proposeAdvocacy();
+  const isAdmin = canEdit;
   const [days, setDays] = useState<RecognisedDay[] | null>(null);
   const [moments, setMoments] = useState<PrincipalMoment[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -174,21 +177,21 @@ function CalendarContent() {
             <span className="font-mono uppercase tracking-[0.08em]">Principal moments</span>
           </label>
 
-          {isAdmin && (
+          {(canEdit || canPropose) && (
             <>
               <button
                 type="button"
                 onClick={() => setAddDayOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-border px-3 py-2 text-[12px] font-medium text-text-2 transition-colors hover:border-text hover:bg-surface-2 hover:text-text"
               >
-                <PlusIcon /> Add day
+                <PlusIcon /> {canEdit ? 'Add day' : 'Propose day'}
               </button>
               <button
                 type="button"
                 onClick={() => setAddMomentOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-border px-3 py-2 text-[12px] font-medium text-text-2 transition-colors hover:border-text hover:bg-surface-2 hover:text-text"
               >
-                <PlusIcon /> Add moment
+                <PlusIcon /> {canEdit ? 'Add moment' : 'Propose moment'}
               </button>
             </>
           )}
@@ -199,12 +202,16 @@ function CalendarContent() {
         open={addDayOpen}
         onClose={() => setAddDayOpen(false)}
         mode="create"
+        proposalMode={!canEdit && canPropose}
+        currentUserId={session.user.id}
         onSaved={() => load()}
       />
       <PrincipalMomentEditModal
         open={addMomentOpen}
         onClose={() => setAddMomentOpen(false)}
         mode="create"
+        proposalMode={!canEdit && canPropose}
+        currentUserId={session.user.id}
         onSaved={() => load()}
       />
 

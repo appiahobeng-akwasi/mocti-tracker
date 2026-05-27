@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
+import { ProposalBanner } from '../ui/ProposalBanner';
 
 type RecognisedDay = Tables<'recognised_days'>;
 type Profile = Pick<Tables<'profiles'>, 'id' | 'email' | 'full_name'>;
@@ -11,6 +12,10 @@ interface RecognisedDayEditModalProps {
   onClose: () => void;
   mode: 'create' | 'edit';
   day?: RecognisedDay;
+  // When true, the modal stamps the row as publish_status='draft' so the
+  // /admin/proposals queue picks it up for review by an advocacy publisher.
+  proposalMode?: boolean;
+  currentUserId?: string;
   onSaved: (id?: string) => void;
 }
 
@@ -38,6 +43,8 @@ export function RecognisedDayEditModal({
   onClose,
   mode,
   day,
+  proposalMode = false,
+  currentUserId,
   onSaved,
 }: RecognisedDayEditModalProps) {
   const [date, setDate] = useState('');
@@ -190,9 +197,12 @@ export function RecognisedDayEditModal({
 
     let savedId: string | undefined;
     if (mode === 'create') {
+      const insertPayload = proposalMode
+        ? { ...payload, publish_status: 'draft' as const, proposed_by: currentUserId ?? null }
+        : payload;
       const { data, error: dbError } = await supabase
         .from('recognised_days')
-        .insert(payload)
+        .insert(insertPayload)
         .select('id')
         .single();
       if (dbError) {
@@ -262,19 +272,30 @@ export function RecognisedDayEditModal({
     onClose();
   }
 
+  const isPropose = proposalMode && mode === 'create';
+
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={mode === 'create' ? 'New recognised day' : 'Edit recognised day'}
+      title={
+        isPropose
+          ? 'Propose recognised day'
+          : mode === 'create'
+          ? 'New recognised day'
+          : 'Edit recognised day'
+      }
       subtitle={
-        mode === 'create'
+        isPropose
+          ? 'An advocacy publisher will review your suggestion before it lands on the calendar.'
+          : mode === 'create'
           ? 'Add a date and brief. It will appear on the calendar immediately.'
           : 'Update the day. Saved changes flow through to the calendar and upcoming panel.'
       }
       size="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {isPropose && <ProposalBanner />}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[160px_1fr]">
           <Field label="Date" required>
             <input
@@ -469,7 +490,7 @@ export function RecognisedDayEditModal({
 
         <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
           <div>
-            {mode === 'edit' && (
+            {mode === 'edit' && !proposalMode && (
               <Button type="button" variant="danger" onClick={handleDelete} disabled={busy}>
                 Delete day
               </Button>
@@ -480,7 +501,13 @@ export function RecognisedDayEditModal({
               Cancel
             </Button>
             <Button type="submit" disabled={busy}>
-              {busy ? 'Saving' : mode === 'create' ? 'Create' : 'Save changes'}
+              {busy
+                ? 'Saving'
+                : isPropose
+                ? 'Submit for review'
+                : mode === 'create'
+                ? 'Create'
+                : 'Save changes'}
             </Button>
           </div>
         </div>

@@ -182,7 +182,7 @@ function TopBar({
           </p>
           <span
             className={`rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-              role === 'admin'
+              role === 'admin' || role === 'super_admin'
                 ? 'bg-surface-2 text-accent'
                 : 'bg-surface-2 text-text-2'
             }`}

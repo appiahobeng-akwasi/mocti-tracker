@@ -32,8 +32,8 @@ function formatDue(card: Workstream): string {
 }
 
 export function KanbanBoard() {
-  const { role } = useAuth();
-  const isAdmin = role === 'admin';
+  const { session, can } = useAuth();
+  const isAdmin = can.isAdmin;
 
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [columns, setColumns] = useState<PillarColumn[] | null>(null);
@@ -183,6 +183,18 @@ export function KanbanBoard() {
   const onAdd = (pid: string) =>
     setModalState({ open: true, mode: 'create', defaultPillarId: pid });
 
+  // For create mode the pillar comes from the column the user clicked. For
+  // edit mode it comes from the row. Pick whichever the modal currently shows.
+  const targetPillarId =
+    modalState.open && modalState.mode === 'create'
+      ? modalState.defaultPillarId
+      : modalState.open && modalState.mode === 'edit'
+      ? modalState.workstream.pillar_id
+      : null;
+  const proposalMode = targetPillarId
+    ? !can.editWorkstream(targetPillarId) && can.proposeInWorkstream(targetPillarId)
+    : false;
+
   return (
     <>
       <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
@@ -193,6 +205,8 @@ export function KanbanBoard() {
               pillar={pillar}
               cards={cards}
               isAdmin={isAdmin}
+              canEditThis={can.editWorkstream(pillar.id)}
+              canProposeThis={can.proposeInWorkstream(pillar.id)}
               onEdit={onEdit}
               onAdd={() => onAdd(pillar.id)}
             />
@@ -209,6 +223,8 @@ export function KanbanBoard() {
           modalState.open && modalState.mode === 'create' ? modalState.defaultPillarId : undefined
         }
         pillars={pillars}
+        proposalMode={proposalMode}
+        currentUserId={session.user.id}
         onSaved={load}
       />
     </>
@@ -219,16 +235,21 @@ function PillarColumnView({
   pillar,
   cards,
   isAdmin,
+  canEditThis,
+  canProposeThis,
   onEdit,
   onAdd,
 }: {
   pillar: Pillar;
   cards: Workstream[];
   isAdmin: boolean;
+  canEditThis: boolean;
+  canProposeThis: boolean;
   onEdit: (w: Workstream) => void;
   onAdd: () => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: pillar.id });
+  const proposeOnly = !canEditThis && canProposeThis;
 
   return (
     <div className="card flex flex-col overflow-hidden">
@@ -253,19 +274,19 @@ function PillarColumnView({
             <WorkstreamCard
               key={card.id}
               card={card}
-              isAdmin={isAdmin}
+              canEditThis={canEditThis}
               onEdit={() => onEdit(card)}
             />
           ))}
         </SortableContext>
-        {isAdmin && (
+        {(canEditThis || canProposeThis) && (
           <button
             type="button"
             onClick={onAdd}
             className="mt-1 flex items-center justify-center gap-1.5 rounded-md border border-dashed border-border-soft px-3 py-2 text-[12px] font-medium text-muted transition-colors hover:border-accent hover:bg-surface-2 hover:text-accent"
           >
             <PlusIcon />
-            Add workstream
+            {proposeOnly ? 'Propose workstream' : 'Add workstream'}
           </button>
         )}
       </div>
@@ -275,16 +296,16 @@ function PillarColumnView({
 
 function WorkstreamCard({
   card,
-  isAdmin,
+  canEditThis,
   onEdit,
 }: {
   card: Workstream;
-  isAdmin: boolean;
+  canEditThis: boolean;
   onEdit: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: card.id,
-    disabled: !isAdmin,
+    disabled: !canEditThis,
   });
 
   const status = card.status as WorkstreamStatus;
@@ -300,13 +321,13 @@ function WorkstreamCard({
       {...listeners}
       className={`group rounded-md border border-border-soft border-l-[3px] bg-surface px-3 py-2.5 shadow-[0_1px_2px_rgba(28,36,52,0.04)] transition-all hover:border-border hover:shadow-[0_2px_6px_rgba(28,36,52,0.08)] ${
         BORDER_CLASSES[status] ?? 'border-l-dim'
-      } ${isAdmin ? 'cursor-grab active:cursor-grabbing' : ''} ${
+      } ${canEditThis ? 'cursor-grab active:cursor-grabbing' : ''} ${
         isDragging ? 'opacity-50' : ''
       }`}
     >
       <div className="flex items-start justify-between gap-2">
         <StatusPill status={status} />
-        {isAdmin && (
+        {canEditThis && (
           <button
             type="button"
             onClick={(e) => {

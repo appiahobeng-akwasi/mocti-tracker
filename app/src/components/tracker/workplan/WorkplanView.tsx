@@ -28,8 +28,13 @@ const VIEWS: Array<{ key: ViewKey; label: string }> = [
   differ in how they group and render workstreams.
 */
 export function WorkplanView() {
-  const { role } = useAuth();
-  const isAdmin = role === 'admin';
+  const { session, can } = useAuth();
+  // For the per-row pencil + drag handles each child view still asks "can this
+  // user edit?" — but with the 4-role model the right answer depends on the
+  // workstream's pillar. We keep a coarse isAdmin for cross-pillar surfaces
+  // (List, Timeline, Owner — which don't carry pillar context per row) and let
+  // PillarBoard/StatusBoard tighten the check per row.
+  const isAdmin = can.isAdmin;
 
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [workstreams, setWorkstreams] = useState<Workstream[]>([]);
@@ -173,6 +178,18 @@ export function WorkplanView() {
           modal.open && modal.mode === 'create' ? modal.defaultPillarId : undefined
         }
         pillars={pillars}
+        proposalMode={(() => {
+          const pid =
+            modal.open && modal.mode === 'create'
+              ? modal.defaultPillarId
+              : modal.open && modal.mode === 'edit'
+              ? modal.workstream.pillar_id
+              : null;
+          return pid
+            ? !can.editWorkstream(pid) && can.proposeInWorkstream(pid)
+            : false;
+        })()}
+        currentUserId={session.user.id}
         onSaved={load}
       />
     </div>

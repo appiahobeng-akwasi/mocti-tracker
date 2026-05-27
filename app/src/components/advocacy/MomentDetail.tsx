@@ -25,8 +25,8 @@ export function MomentDetailPage() {
 }
 
 function MomentDetail() {
-  const { role } = useAuth();
-  const isAdmin = role === 'admin';
+  const { can } = useAuth();
+  const isAdmin = can.editAdvocacy();
   const [moment, setMoment] = useState<PrincipalMoment | null>(null);
   const [related, setRelated] = useState<RecognisedDay[]>([]);
   const [error, setError] = useState<string | null>(null);

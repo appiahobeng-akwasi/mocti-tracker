@@ -53,8 +53,10 @@ export function DayDetailPage() {
 }
 
 function DayDetail() {
-  const { role } = useAuth();
-  const isAdmin = role === 'admin';
+  const { can } = useAuth();
+  // Edits to existing recognised days are restricted to publishers of the
+  // advocacy domain (p4). Proposing new rows happens from the calendar.
+  const isAdmin = can.editAdvocacy();
   const [day, setDay] = useState<RecognisedDay | null>(null);
   const [related, setRelated] = useState<PrincipalMoment[]>([]);
   const [error, setError] = useState<string | null>(null);

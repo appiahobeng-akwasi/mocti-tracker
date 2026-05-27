@@ -61,8 +61,12 @@ function emptyFilters(): FilterState {
 }
 
 export function PipelineTable() {
-  const { role } = useAuth();
-  const isAdmin = role === 'admin';
+  const { session, can } = useAuth();
+  // pipeline_engagements lives in the fundraising domain (p1). Edit rights are
+  // 'editFundraising'; proposal rights cover users assigned to p1.
+  const canEdit = can.editFundraising();
+  const canPropose = can.proposeFundraising();
+  const isAdmin = canEdit; // legacy alias used by row + add gating below
 
   const [partners, setPartners] = useState<Partner[]>([]);
   const [rows, setRows] = useState<JoinedRow[] | null>(null);
@@ -311,14 +315,14 @@ export function PipelineTable() {
           <span className="font-mono text-[11px] text-muted">
             {visible.length} of {rows.length}
           </span>
-          {isAdmin && (
+          {(canEdit || canPropose) && (
             <button
               type="button"
               onClick={() => setModalState({ open: true, mode: 'create' })}
               className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-border px-3 py-1.5 text-[12px] font-medium text-text-2 transition-colors hover:border-accent hover:bg-surface-2 hover:text-accent"
             >
               <PlusIcon />
-              Add engagement
+              {canEdit ? 'Add engagement' : 'Propose engagement'}
             </button>
           )}
         </div>
@@ -355,6 +359,8 @@ export function PipelineTable() {
         mode={modalState.open ? modalState.mode : 'create'}
         engagement={modalState.open && modalState.mode === 'edit' ? modalState.engagement : undefined}
         partners={partners}
+        proposalMode={!canEdit && canPropose}
+        currentUserId={session.user.id}
         onSaved={load}
       />
     </>

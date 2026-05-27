@@ -50,8 +50,11 @@ const STATUS_ORDER: Record<string, number> = {
 };
 
 export function PartnerDirectory() {
-  const { role } = useAuth();
-  const isAdmin = role === 'admin';
+  const { session, can } = useAuth();
+  // Partners live in the partners domain (p2).
+  const canEdit = can.editPartners();
+  const canPropose = can.proposePartners();
+  const isAdmin = canEdit; // legacy alias for row-click + pencil gating
 
   const [partners, setPartners] = useState<Partner[]>([]);
   const [pillars, setPillars] = useState<Pillar[]>([]);
@@ -225,7 +228,7 @@ export function PartnerDirectory() {
           <span className="font-mono text-[11px] text-muted">
             {visible.length} of {partners.length}
           </span>
-          {role === 'admin' && <ManagePartnersLink label="Manage directory" />}
+          {canEdit && <ManagePartnersLink label="Manage directory" />}
         </div>
       </div>
 

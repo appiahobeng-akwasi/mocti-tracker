@@ -3,6 +3,7 @@ import { addDays, format, parseISO, subDays } from 'date-fns';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
+import { ProposalBanner } from '../ui/ProposalBanner';
 
 type PrincipalMoment = Tables<'principal_moments'>;
 type RecognisedDay = Tables<'recognised_days'>;
@@ -12,6 +13,9 @@ interface PrincipalMomentEditModalProps {
   onClose: () => void;
   mode: 'create' | 'edit';
   moment?: PrincipalMoment;
+  // When true, the modal stamps the row as publish_status='draft'.
+  proposalMode?: boolean;
+  currentUserId?: string;
   onSaved: (id?: string) => void;
 }
 
@@ -29,6 +33,8 @@ export function PrincipalMomentEditModal({
   onClose,
   mode,
   moment,
+  proposalMode = false,
+  currentUserId,
   onSaved,
 }: PrincipalMomentEditModalProps) {
   const [date, setDate] = useState('');
@@ -135,9 +141,12 @@ export function PrincipalMomentEditModal({
     };
 
     if (mode === 'create') {
+      const insertPayload = proposalMode
+        ? { ...payload, publish_status: 'draft' as const, proposed_by: currentUserId ?? null }
+        : payload;
       const { data, error: dbError } = await supabase
         .from('principal_moments')
-        .insert(payload)
+        .insert(insertPayload)
         .select('id')
         .single();
       setBusy(false);
@@ -180,19 +189,30 @@ export function PrincipalMomentEditModal({
     onClose();
   }
 
+  const isPropose = proposalMode && mode === 'create';
+
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={mode === 'create' ? 'New principal moment' : 'Edit principal moment'}
+      title={
+        isPropose
+          ? 'Propose principal moment'
+          : mode === 'create'
+          ? 'New principal moment'
+          : 'Edit principal moment'
+      }
       subtitle={
-        mode === 'create'
+        isPropose
+          ? 'An advocacy publisher will review your suggestion before it lands on the calendar.'
+          : mode === 'create'
           ? 'Add a speech moment to the calendar. Link any recognised days that fall on or near the date.'
           : 'Update the moment. Linked recognised days appear in its detail page and the related-days panels.'
       }
       size="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {isPropose && <ProposalBanner />}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-[160px_160px_1fr]">
           <Field label="Date" required>
             <input
@@ -333,7 +353,7 @@ export function PrincipalMomentEditModal({
 
         <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
           <div>
-            {mode === 'edit' && (
+            {mode === 'edit' && !proposalMode && (
               <Button type="button" variant="danger" onClick={handleDelete} disabled={busy}>
                 Delete moment
               </Button>
@@ -344,7 +364,13 @@ export function PrincipalMomentEditModal({
               Cancel
             </Button>
             <Button type="submit" disabled={busy}>
-              {busy ? 'Saving' : mode === 'create' ? 'Create' : 'Save changes'}
+              {busy
+                ? 'Saving'
+                : isPropose
+                ? 'Submit for review'
+                : mode === 'create'
+                ? 'Create'
+                : 'Save changes'}
             </Button>
           </div>
         </div>

@@ -20,8 +20,10 @@ type Highlight = Tables<'weekly_highlights'>;
   Read-only here; admins edit at /admin/delivery via the deep-link.
 */
 export function OutcomesRisksTab({ pillarId }: { pillarId: string }) {
-  const { role } = useAuth();
-  const isAdmin = role === 'admin';
+  const { can } = useAuth();
+  // Outcomes/risks/decisions/highlights live in Family A — they carry pillar_id
+  // directly. Edit access maps to can.editWorkstream(pillarId).
+  const isAdmin = can.editWorkstream(pillarId);
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
   const [risks, setRisks] = useState<Risk[]>([]);
   const [decisions, setDecisions] = useState<Decision[]>([]);

@@ -51,8 +51,8 @@ const DEFAULT_SIZES: Record<NodeType, number> = {
 };
 
 export function PartnerNetwork() {
-  const { role } = useAuth();
-  const isAdmin = role === 'admin';
+  const { can } = useAuth();
+  const isAdmin = can.editPartners();
   const svgRef = useRef<SVGSVGElement>(null);
   const controllerRef = useRef<GraphController | null>(null);
   const [data, setData] = useState<NetData | null>(null);

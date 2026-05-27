@@ -46,8 +46,8 @@ const STAKEHOLDER_ROLE_LABELS: Record<string, string> = {
   name from card position to header position. Graceful no-op otherwise.
 */
 export function PartnerDetailPanel({ partner, onClose, onEdit }: PartnerDetailPanelProps) {
-  const { role } = useAuth();
-  const isAdmin = role === 'admin';
+  const { can } = useAuth();
+  const isAdmin = can.editPartners();
   const [tab, setTab] = useState<TabKey>('overview');
   const [data, setData] = useState<{
     stakeholders: Stakeholder[];

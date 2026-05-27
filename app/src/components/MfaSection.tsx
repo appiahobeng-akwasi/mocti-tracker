@@ -128,7 +128,7 @@ export function MfaSection({ role }: { role: string }) {
   }
 
   const requiredHint =
-    role === 'admin'
+    role === 'admin' || role === 'super_admin'
       ? 'Required for the admin role. Without it you can sign in, but admin pages stay locked.'
       : 'Recommended. Closes the door on a stolen magic link.';
 

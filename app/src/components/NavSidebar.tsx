@@ -167,7 +167,7 @@ export function NavSidebar({
         <NavItem href="/account" active={active === 'account'} icon={<AccountIcon />}>
           Account
         </NavItem>
-        {role === 'admin' && (
+        {(role === 'admin' || role === 'super_admin') && (
           <NavItem href="/admin" active={active === 'admin'} icon={<AdminIcon />}>
             Admin
           </NavItem>

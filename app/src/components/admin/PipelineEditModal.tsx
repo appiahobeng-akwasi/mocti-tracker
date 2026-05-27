@@ -3,6 +3,7 @@ import { format, parseISO } from 'date-fns';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
+import { ProposalBanner } from '../ui/ProposalBanner';
 
 type Engagement = Tables<'pipeline_engagements'>;
 type Partner = Tables<'partners'>;
@@ -18,6 +19,10 @@ interface PipelineEditModalProps {
   mode: 'create' | 'edit';
   engagement?: Engagement;
   partners: Partner[];
+  // When true, the modal stamps the row as publish_status='draft' so the
+  // /admin/proposals queue picks it up for review.
+  proposalMode?: boolean;
+  currentUserId?: string;
   onSaved: () => void;
 }
 
@@ -30,6 +35,8 @@ export function PipelineEditModal({
   mode,
   engagement,
   partners,
+  proposalMode = false,
+  currentUserId,
   onSaved,
 }: PipelineEditModalProps) {
   const [partnerId, setPartnerId] = useState('');
@@ -118,7 +125,10 @@ export function PipelineEditModal({
 
     let dbError;
     if (mode === 'create') {
-      ({ error: dbError } = await supabase.from('pipeline_engagements').insert(payload));
+      const insertPayload = proposalMode
+        ? { ...payload, publish_status: 'draft' as const, proposed_by: currentUserId ?? null }
+        : payload;
+      ({ error: dbError } = await supabase.from('pipeline_engagements').insert(insertPayload));
     } else if (engagement) {
       ({ error: dbError } = await supabase
         .from('pipeline_engagements')
@@ -155,18 +165,29 @@ export function PipelineEditModal({
     onClose();
   }
 
+  const isPropose = proposalMode && mode === 'create';
+
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={mode === 'create' ? 'New engagement' : 'Edit engagement'}
+      title={
+        isPropose
+          ? 'Propose engagement'
+          : mode === 'create'
+          ? 'New engagement'
+          : 'Edit engagement'
+      }
       subtitle={
-        mode === 'create'
+        isPropose
+          ? 'A fundraising publisher will review your suggestion before it lands on the public pipeline.'
+          : mode === 'create'
           ? 'Add a funder engagement to the pipeline.'
           : 'Update the engagement. Setting "Updated" to today happens automatically on save.'
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {isPropose && <ProposalBanner />}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Funder" required>
             <select
@@ -320,7 +341,7 @@ export function PipelineEditModal({
 
         <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
           <div>
-            {mode === 'edit' && (
+            {mode === 'edit' && !proposalMode && (
               <Button type="button" variant="danger" onClick={handleDelete} disabled={busy}>
                 Delete
               </Button>
@@ -331,7 +352,13 @@ export function PipelineEditModal({
               Cancel
             </Button>
             <Button type="submit" disabled={busy}>
-              {busy ? 'Saving' : mode === 'create' ? 'Create' : 'Save changes'}
+              {busy
+                ? 'Saving'
+                : isPropose
+                ? 'Submit for review'
+                : mode === 'create'
+                ? 'Create'
+                : 'Save changes'}
             </Button>
           </div>
         </div>

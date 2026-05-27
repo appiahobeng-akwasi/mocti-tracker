@@ -51,8 +51,8 @@ const TAB_KEYS: TabKey[] = [
 */
 export function CommsWorkstream({ pillar: _pillar }: { pillar: Pillar }) {
   void _pillar;
-  const { role } = useAuth();
-  const isAdmin = role === 'admin';
+  const { can } = useAuth();
+  const isAdmin = can.editComms();
   const [tab, setTab] = useState<TabKey>(() => readTabFromUrl(TAB_KEYS, 'messages'));
   const [messages, setMessages] = useState<Message[]>([]);
   const [spokes, setSpokes] = useState<Spokesperson[]>([]);

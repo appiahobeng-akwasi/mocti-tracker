@@ -62,8 +62,8 @@ function emptyFilters(): FilterState {
   asked for at a glance: who, where, when, how much, and how connected.
 */
 export function PartnerDashboard() {
-  const { role } = useAuth();
-  const isAdmin = role === 'admin';
+  const { can } = useAuth();
+  const isAdmin = can.editPartners();
 
   const [partners, setPartners] = useState<Partner[]>([]);
   const [pillars, setPillars] = useState<Pillar[]>([]);
@@ -350,7 +350,7 @@ export function PartnerDashboard() {
           <span className="font-mono text-[11px] text-muted">
             {visible.length} of {partners.length}
           </span>
-          {role === 'admin' && <ManagePartnersLink label="Edit dashboard" />}
+          {isAdmin && <ManagePartnersLink label="Edit dashboard" />}
         </div>
       </div>
 

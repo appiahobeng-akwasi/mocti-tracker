@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
+import { ProposalBanner } from '../ui/ProposalBanner';
 
 type Workstream = Tables<'workstreams'>;
 type Pillar = Tables<'pillars'>;
@@ -14,6 +15,11 @@ interface WorkstreamEditModalProps {
   // For 'create' mode: which pillar column the user clicked "+ Add" on.
   defaultPillarId?: string;
   pillars: Pillar[];
+  // When true, the modal saves the row as publish_status='draft' so a
+  // publisher of the workstream can approve it. Used by sub_admins outside
+  // their assigned workstreams and by plain users in their assigned ones.
+  proposalMode?: boolean;
+  currentUserId?: string;
   onSaved: () => void;
 }
 
@@ -40,6 +46,8 @@ export function WorkstreamEditModal({
   workstream,
   defaultPillarId,
   pillars,
+  proposalMode = false,
+  currentUserId,
   onSaved,
 }: WorkstreamEditModalProps) {
   const [title, setTitle] = useState('');
@@ -116,7 +124,7 @@ export function WorkstreamEditModal({
     setBusy(true);
     setError(null);
 
-    const payload = {
+    const basePayload = {
       title: title.trim(),
       pillar_id: pillarId,
       status,
@@ -130,11 +138,18 @@ export function WorkstreamEditModal({
 
     let dbError;
     if (mode === 'create') {
-      ({ error: dbError } = await supabase.from('workstreams').insert(payload));
+      // Proposal mode: stamp the row as a draft + identify the proposer so
+      // the queue at /admin/proposals can surface it for review. RLS makes
+      // sure plain users + sub_admins-outside-assignment can only insert
+      // rows that match this shape.
+      const insertPayload = proposalMode
+        ? { ...basePayload, publish_status: 'draft' as const, proposed_by: currentUserId ?? null }
+        : basePayload;
+      ({ error: dbError } = await supabase.from('workstreams').insert(insertPayload));
     } else if (workstream) {
       ({ error: dbError } = await supabase
         .from('workstreams')
-        .update(payload)
+        .update(basePayload)
         .eq('id', workstream.id));
     }
 
@@ -165,18 +180,29 @@ export function WorkstreamEditModal({
     onClose();
   }
 
+  const isPropose = proposalMode && mode === 'create';
+
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={mode === 'create' ? 'New activity' : 'Edit activity'}
+      title={
+        isPropose
+          ? 'Propose activity'
+          : mode === 'create'
+          ? 'New activity'
+          : 'Edit activity'
+      }
       subtitle={
-        mode === 'create'
+        isPropose
+          ? 'A publisher of this workstream will review your suggestion. It stays a draft until approved.'
+          : mode === 'create'
           ? 'Add a card to a workstream. It will appear at the top of its status column.'
           : 'Update the card. Status changes also reflect in the kanban column.'
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {isPropose && <ProposalBanner />}
         <Field label="Title" required>
           <input
             type="text"
@@ -324,7 +350,7 @@ export function WorkstreamEditModal({
 
         <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
           <div>
-            {mode === 'edit' && (
+            {mode === 'edit' && !proposalMode && (
               <Button type="button" variant="danger" onClick={handleDelete} disabled={busy}>
                 Delete
               </Button>
@@ -335,7 +361,13 @@ export function WorkstreamEditModal({
               Cancel
             </Button>
             <Button type="submit" disabled={busy}>
-              {busy ? 'Saving' : mode === 'create' ? 'Create' : 'Save changes'}
+              {busy
+                ? 'Saving'
+                : isPropose
+                ? 'Submit for review'
+                : mode === 'create'
+                ? 'Create'
+                : 'Save changes'}
             </Button>
           </div>
         </div>
