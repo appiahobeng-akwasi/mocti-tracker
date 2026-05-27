@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
 import { ProposalBanner } from '../ui/ProposalBanner';
+import { notifyProposers } from '../../lib/proposals';
 
 type Workstream = Tables<'workstreams'>;
 type Pillar = Tables<'pillars'>;
@@ -162,23 +163,7 @@ export function WorkstreamEditModal({
 
     // Fire-and-forget notify to publishers when a draft lands.
     if (proposalMode && newId && !dbError) {
-      void (async () => {
-        try {
-          const { data: sessionRes } = await supabase.auth.getSession();
-          const token = sessionRes.session?.access_token;
-          if (!token) return;
-          await fetch('/api/proposals/notify', {
-            method: 'POST',
-            headers: {
-              'content-type': 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ table: 'workstreams', recordId: newId }),
-          });
-        } catch {
-          // notification is best-effort; the draft is already saved
-        }
-      })();
+      void notifyProposers('workstreams', newId);
     }
 
     setBusy(false);

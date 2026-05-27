@@ -5,6 +5,7 @@ import { useAuth } from '../AuthGate';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { StateBadge } from '../ui/StateBadge';
+import { notifyMinisterBooking } from '../../lib/proposals';
 
 type Booking = Tables<'minister_bookings'>;
 
@@ -90,6 +91,7 @@ function MinisterBookings() {
       setError(dbError.message);
       return;
     }
+    void notifyMinisterBooking(b.id, 'decided');
     load();
   }
 
@@ -111,6 +113,7 @@ function MinisterBookings() {
       setError(dbError.message);
       return;
     }
+    void notifyMinisterBooking(b.id, 'decided');
     load();
   }
 

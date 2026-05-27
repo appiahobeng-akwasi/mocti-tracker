@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
 import { ProposalBanner } from '../ui/ProposalBanner';
+import { notifyProposers } from '../../lib/proposals';
 
 type Engagement = Tables<'pipeline_engagements'>;
 type Partner = Tables<'partners'>;
@@ -124,16 +125,28 @@ export function PipelineEditModal({
     };
 
     let dbError;
+    let newId: string | undefined;
     if (mode === 'create') {
       const insertPayload = proposalMode
         ? { ...payload, publish_status: 'draft' as const, proposed_by: currentUserId ?? null }
         : payload;
-      ({ error: dbError } = await supabase.from('pipeline_engagements').insert(insertPayload));
+      const insertRes = await supabase
+        .from('pipeline_engagements')
+        .insert(insertPayload)
+        .select('id')
+        .maybeSingle();
+      dbError = insertRes.error;
+      newId = insertRes.data?.id;
     } else if (engagement) {
       ({ error: dbError } = await supabase
         .from('pipeline_engagements')
         .update(payload)
         .eq('id', engagement.id));
+    }
+
+    // Fire-and-forget notify to publishers when a draft lands.
+    if (proposalMode && newId && !dbError) {
+      void notifyProposers('pipeline_engagements', newId);
     }
 
     setBusy(false);

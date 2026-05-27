@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
 import { ProposalBanner } from '../ui/ProposalBanner';
+import { notifyProposers } from '../../lib/proposals';
 
 type RecognisedDay = Tables<'recognised_days'>;
 type Profile = Pick<Tables<'profiles'>, 'id' | 'email' | 'full_name'>;
@@ -211,6 +212,9 @@ export function RecognisedDayEditModal({
         return;
       }
       savedId = data?.id;
+      if (proposalMode && savedId) {
+        void notifyProposers('recognised_days', savedId);
+      }
     } else if (day) {
       const { error: dbError } = await supabase
         .from('recognised_days')

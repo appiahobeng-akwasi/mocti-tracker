@@ -14,6 +14,7 @@ import { useAuth } from '../AuthGate';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { StateBadge } from '../ui/StateBadge';
+import { notifyMinisterBooking } from '../../lib/proposals';
 
 type Booking = Tables<'minister_bookings'>;
 
@@ -361,17 +362,25 @@ function RequestMeetingModal({
     }
     setBusy(true);
     setError(null);
-    const { error: dbError } = await supabase.from('minister_bookings').insert({
-      start_at: startIso,
-      end_at: endIso,
-      purpose: purpose.trim(),
-      notes: notes.trim() || null,
-      requested_by: userId,
-    });
+    const { data, error: dbError } = await supabase
+      .from('minister_bookings')
+      .insert({
+        start_at: startIso,
+        end_at: endIso,
+        purpose: purpose.trim(),
+        notes: notes.trim() || null,
+        requested_by: userId,
+      })
+      .select('id')
+      .maybeSingle();
     setBusy(false);
     if (dbError) {
       setError(dbError.message);
       return;
+    }
+    // Fire-and-forget: ping the managers + admins via Resend.
+    if (data?.id) {
+      void notifyMinisterBooking(data.id, 'submitted');
     }
     onSaved();
   }

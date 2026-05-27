@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
 import { ProposalBanner } from '../ui/ProposalBanner';
+import { notifyProposers } from '../../lib/proposals';
 
 type PrincipalMoment = Tables<'principal_moments'>;
 type RecognisedDay = Tables<'recognised_days'>;
@@ -153,6 +154,9 @@ export function PrincipalMomentEditModal({
       if (dbError) {
         setError(dbError.message);
         return;
+      }
+      if (proposalMode && data?.id) {
+        void notifyProposers('principal_moments', data.id);
       }
       onSaved(data?.id);
       onClose();

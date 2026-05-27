@@ -3,6 +3,8 @@ import { format, parseISO } from 'date-fns';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
+import { ProposalBanner } from '../ui/ProposalBanner';
+import { notifyProposers } from '../../lib/proposals';
 
 type Commitment = Tables<'funding_commitments'>;
 type GrantCycle = Tables<'grant_cycles'>;
@@ -87,6 +89,11 @@ interface PartnerEditModalProps {
   onClose: () => void;
   mode: 'create' | 'edit';
   partner?: Partner;
+  // When true, a non-publisher of the partners domain (p2) is creating
+  // the partner. The row gets publish_status='draft' + proposed_by stamped
+  // so /admin/proposals can route it through review.
+  proposalMode?: boolean;
+  currentUserId?: string;
   onSaved: () => void;
 }
 
@@ -111,7 +118,15 @@ const ORG_TYPES = [
   'Other',
 ] as const;
 
-export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: PartnerEditModalProps) {
+export function PartnerEditModal({
+  open,
+  onClose,
+  mode,
+  partner,
+  proposalMode = false,
+  currentUserId,
+  onSaved,
+}: PartnerEditModalProps) {
   const [id, setId] = useState('');
   const [name, setName] = useState('');
   const [isTa, setIsTa] = useState(false);
@@ -252,13 +267,27 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
     };
 
     let dbError;
+    let newId: string | undefined;
     if (mode === 'create') {
-      ({ error: dbError } = await supabase.from('partners').insert(payload));
+      const insertPayload = proposalMode
+        ? { ...payload, publish_status: 'draft' as const, proposed_by: currentUserId ?? null }
+        : payload;
+      const insertRes = await supabase
+        .from('partners')
+        .insert(insertPayload)
+        .select('id')
+        .maybeSingle();
+      dbError = insertRes.error;
+      newId = insertRes.data?.id;
     } else if (partner) {
       ({ error: dbError } = await supabase
         .from('partners')
         .update(payload)
         .eq('id', partner.id));
+    }
+
+    if (proposalMode && newId && !dbError) {
+      void notifyProposers('partners', newId);
     }
 
     setBusy(false);
@@ -290,19 +319,30 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
     onClose();
   }
 
+  const isPropose = proposalMode && mode === 'create';
+
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={mode === 'create' ? 'New partner' : 'Edit partner'}
+      title={
+        isPropose
+          ? 'Propose partner'
+          : mode === 'create'
+          ? 'New partner'
+          : 'Edit partner'
+      }
       subtitle={
-        mode === 'create'
+        isPropose
+          ? 'A partners publisher will review your suggestion before it lands on the directory.'
+          : mode === 'create'
           ? 'Add a partner. The ID is a short slug (e.g. pa66) used for links.'
           : 'Update the partner profile. The ID is immutable so existing links stay stable.'
       }
       size="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-5">
+        {isPropose && <ProposalBanner />}
         <Section title="Identity">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-[120px_1fr]">
             <Field label="ID" required hint="Lowercase slug.">
@@ -643,7 +683,7 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
 
         <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
           <div>
-            {mode === 'edit' && (
+            {mode === 'edit' && !proposalMode && (
               <Button type="button" variant="danger" onClick={handleDelete} disabled={busy}>
                 Delete partner
               </Button>
@@ -654,7 +694,13 @@ export function PartnerEditModal({ open, onClose, mode, partner, onSaved }: Part
               Cancel
             </Button>
             <Button type="submit" disabled={busy}>
-              {busy ? 'Saving' : mode === 'create' ? 'Create' : 'Save changes'}
+              {busy
+                ? 'Saving'
+                : isPropose
+                ? 'Submit for review'
+                : mode === 'create'
+                ? 'Create'
+                : 'Save changes'}
             </Button>
           </div>
         </div>
