@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 type ActiveNav =
   | 'board'
   | 'tracker'
+  | 'workplan'
   | 'advocacy'
   | 'calendar'
   | 'chat'
@@ -104,6 +105,9 @@ export function NavSidebar({
         </NavItem>
         <NavItem href="/tracker" active={active === 'tracker'} icon={<TrackerIcon />}>
           Tracker
+        </NavItem>
+        <NavItem href="/workplan" active={active === 'workplan'} icon={<WorkplanIcon />}>
+          Workplan
         </NavItem>
 
         {/*
@@ -344,6 +348,27 @@ function TrackerIcon() {
       <rect x="14" y="3" width="7" height="5" rx="1" />
       <rect x="14" y="12" width="7" height="9" rx="1" />
       <rect x="3" y="16" width="7" height="5" rx="1" />
+    </svg>
+  );
+}
+
+function WorkplanIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M7 9h10" />
+      <path d="M7 13h6" />
+      <path d="M7 17h4" />
     </svg>
   );
 }
