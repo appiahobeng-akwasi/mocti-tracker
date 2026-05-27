@@ -164,7 +164,9 @@ function TrackerHome() {
     });
   }, [userId, refreshBookings, refreshMentions, refreshActivity]);
 
-  // Window-focus + 60s polling for the cards Realtime doesn't cover.
+  // Window-focus + 60s polling for the cards Realtime doesn't cover, plus
+  // the scoreboard so the empty-state tiles refresh as the team's week
+  // changes underneath a user who's hanging out on inbox-zero.
   useEffect(() => {
     function pollOthers() {
       void refreshDrafts();
@@ -172,6 +174,7 @@ function TrackerHome() {
       void refreshRisks();
       void refreshDays();
       void refreshPipeline();
+      void refreshScoreboard();
     }
     window.addEventListener('focus', pollOthers);
     const id = window.setInterval(pollOthers, 60_000);
@@ -179,7 +182,7 @@ function TrackerHome() {
       window.removeEventListener('focus', pollOthers);
       window.clearInterval(id);
     };
-  }, [refreshDrafts, refreshDecisions, refreshRisks, refreshDays, refreshPipeline]);
+  }, [refreshDrafts, refreshDecisions, refreshRisks, refreshDays, refreshPipeline, refreshScoreboard]);
 
   const allCards: Card[] = [
     ...drafts.data, ...bookings.data, ...decisions.data, ...risks.data,
