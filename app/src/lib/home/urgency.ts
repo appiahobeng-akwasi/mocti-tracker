@@ -7,7 +7,9 @@ import { baseWeight, type CardKind } from './cards';
   forgotten items from drifting below noise.
 */
 export function ageBonus(createdAt: string): number {
-  const days = differenceInDays(new Date(), new Date(createdAt));
+  const parsed = new Date(createdAt);
+  if (Number.isNaN(parsed.getTime())) return 0;
+  const days = differenceInDays(new Date(), parsed);
   if (days <= 0) return 0;
   if (days >= 14) return 20;
   return Math.round((days / 14) * 20);
@@ -32,7 +34,7 @@ export function severityBonus(
     return 0;
   }
   if (kind === 'day') {
-    // Lead-time tier 'big' deserves more heat than 'small'.
+    // Lead-time tier 'big' deserves more heat than 'medium'.
     if (row.lead_time_tier === 'big') return 12;
     if (row.lead_time_tier === 'medium') return 6;
     return 0;
