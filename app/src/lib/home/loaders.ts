@@ -34,16 +34,19 @@ const PROPOSABLE_TABLES_WITH_TITLE: Array<{
 export async function loadDraftCards(): Promise<Card[]> {
   const results = await Promise.all(
     PROPOSABLE_TABLES_WITH_TITLE.map(async ({ table, titleField, fixedPillar }) => {
-      const cols = `id, ${titleField}, proposed_at${fixedPillar ? '' : ', pillar_id'}`;
+      // The proposable tables carry created_at (when the row first
+      // landed) but no separate proposed_at column. created_at doubles
+      // as "submitted" for cards in draft status.
+      const cols = `id, ${titleField}, created_at${fixedPillar ? '' : ', pillar_id'}`;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase.from(table) as any)
         .select(cols)
         .eq('publish_status', 'draft')
-        .order('proposed_at', { ascending: false })
+        .order('created_at', { ascending: false })
         .limit(25);
       if (error || !data) return [] as Card[];
       return (data as Record<string, unknown>[]).map((row): Card => {
-        const createdAt = (row.proposed_at as string | null) ?? new Date().toISOString();
+        const createdAt = (row.created_at as string | null) ?? new Date().toISOString();
         const pillarId = fixedPillar ?? (row.pillar_id as string | null) ?? null;
         const title = String(row[titleField] ?? '(untitled)').slice(0, 80);
         return {
@@ -248,6 +251,9 @@ export async function loadPipelineCards(
 ): Promise<Card[]> {
   const matches = [email, fullName].filter((s): s is string => Boolean(s && s.trim()));
   if (matches.length === 0) return [];
+  // userId is kept on the signature so callers don't have to refactor
+  // when pipeline_engagements.lead gets normalised to a profile FK and
+  // the match flips from string-equality to lead_profile_id = userId.
   void userId;
 
   const cutoff = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
@@ -324,14 +330,30 @@ export async function loadActivity(userId: string): Promise<ActivityItem[]> {
       .in('channel_id', channelIds)
       .order('created_at', { ascending: false })
       .limit(10);
-    chat = (chatRows ?? []).map((m) => ({
-      id: `chat:${m.id}`,
-      source: 'chat' as const,
-      timestamp: m.created_at,
-      actorLabel: m.sender_id.slice(0, 6),
-      body: String(m.body ?? '').replace(/@\[([^\]]+)\]\([0-9a-f-]{36}\)/gi, '@$1').slice(0, 100),
-      targetUrl: `/chat?channel=${m.channel_id}`,
-    }));
+    // Resolve sender_id → display name in one round-trip so the rail
+    // shows human names alongside the audit rows' actor_email, instead
+    // of a raw UUID slice.
+    const senderIds = [...new Set((chatRows ?? []).map((m) => m.sender_id))];
+    const profilesById = new Map<string, { full_name: string | null; email: string }>();
+    if (senderIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, full_name, email')
+        .in('id', senderIds);
+      for (const p of profiles ?? []) profilesById.set(p.id, p);
+    }
+    chat = (chatRows ?? []).map((m) => {
+      const sender = profilesById.get(m.sender_id);
+      const actorLabel = sender?.full_name ?? sender?.email ?? 'Unknown';
+      return {
+        id: `chat:${m.id}`,
+        source: 'chat' as const,
+        timestamp: m.created_at,
+        actorLabel,
+        body: String(m.body ?? '').replace(/@\[([^\]]+)\]\([0-9a-f-]{36}\)/gi, '@$1').slice(0, 100),
+        targetUrl: `/chat?channel=${m.channel_id}`,
+      };
+    });
   }
 
   return [...audit, ...chat]
