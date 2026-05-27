@@ -137,6 +137,7 @@ export function WorkstreamEditModal({
     };
 
     let dbError;
+    let newId: string | undefined;
     if (mode === 'create') {
       // Proposal mode: stamp the row as a draft + identify the proposer so
       // the queue at /admin/proposals can surface it for review. RLS makes
@@ -145,12 +146,39 @@ export function WorkstreamEditModal({
       const insertPayload = proposalMode
         ? { ...basePayload, publish_status: 'draft' as const, proposed_by: currentUserId ?? null }
         : basePayload;
-      ({ error: dbError } = await supabase.from('workstreams').insert(insertPayload));
+      const insertRes = await supabase
+        .from('workstreams')
+        .insert(insertPayload)
+        .select('id')
+        .maybeSingle();
+      dbError = insertRes.error;
+      newId = insertRes.data?.id;
     } else if (workstream) {
       ({ error: dbError } = await supabase
         .from('workstreams')
         .update(basePayload)
         .eq('id', workstream.id));
+    }
+
+    // Fire-and-forget notify to publishers when a draft lands.
+    if (proposalMode && newId && !dbError) {
+      void (async () => {
+        try {
+          const { data: sessionRes } = await supabase.auth.getSession();
+          const token = sessionRes.session?.access_token;
+          if (!token) return;
+          await fetch('/api/proposals/notify', {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ table: 'workstreams', recordId: newId }),
+          });
+        } catch {
+          // notification is best-effort; the draft is already saved
+        }
+      })();
     }
 
     setBusy(false);

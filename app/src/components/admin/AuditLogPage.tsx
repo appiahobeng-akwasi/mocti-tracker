@@ -35,6 +35,23 @@ const TABLE_LABELS: Record<string, string> = {
   profile_workstreams: 'Profile workstreams',
   pillars: 'Workstreams (pillars)',
   themes: 'Themes',
+  // RBAC phase 2.3 additions
+  minister_bookings: 'Minister bookings',
+  ministry_events: 'Ministry events',
+  // Phase 4+ delivery layer
+  outcomes: 'Outcomes',
+  risks: 'Risks',
+  decisions: 'Decisions',
+  weekly_highlights: 'Weekly highlights',
+  // Phase 4 fundraising
+  pipeline_engagements: 'Pipeline engagements',
+  funding_commitments: 'Funding commitments',
+  funder_interactions: 'Funder interactions',
+  engagement_closures: 'Engagement closures',
+  grant_cycles: 'Grant cycles',
+  // Phase 6 comms
+  comms_messages: 'Comms messages',
+  comms_assets: 'Comms assets',
 };
 
 const OP_BADGES: Record<string, { label: string; cls: string }> = {
