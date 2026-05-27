@@ -5,6 +5,7 @@ import { useAuth } from '../../AuthGate';
 import type { Tables } from '../../../lib/database.types';
 import { DrillPanel } from '../DrillPanel';
 import { StateBadge } from '../../ui/StateBadge';
+import { StatusChip } from '../../ui/StatusChip';
 
 type Partner = Tables<'partners'>;
 type Stakeholder = Tables<'partner_stakeholders'>;
@@ -113,6 +114,12 @@ export function PartnerDetailPanel({ partner, onClose, onEdit }: PartnerDetailPa
             {partner.is_ta ? 'Technical assistance' : 'Funding partner'}
             <span className="text-muted">·</span>
             <StateBadge state={partner.status} />
+            {partner.publish_status !== 'published' && (
+              <>
+                <span className="text-muted">·</span>
+                <StatusChip status={partner.publish_status} />
+              </>
+            )}
           </p>
           <h2
             className="truncate text-[24px] font-extrabold leading-tight tracking-[-0.01em] text-text"

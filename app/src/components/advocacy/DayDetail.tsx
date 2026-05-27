@@ -13,6 +13,7 @@ import {
 } from './leadTime';
 import { AlertDot } from './LeadTimeBadge';
 import { RecognisedDayEditModal } from '../admin/RecognisedDayEditModal';
+import { StatusChip } from '../ui/StatusChip';
 
 type RecognisedDay = Tables<'recognised_days'>;
 type PrincipalMoment = Tables<'principal_moments'>;
@@ -167,9 +168,12 @@ function DayDetail() {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-accent">
-            {format(parseISO(day.date), 'EEEE · d MMMM yyyy')}
-          </p>
+          <div className="flex items-center gap-2">
+            <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-accent">
+              {format(parseISO(day.date), 'EEEE · d MMMM yyyy')}
+            </p>
+            {day.publish_status !== 'published' && <StatusChip status={day.publish_status} />}
+          </div>
           <h1 className="mt-2 text-[34px] font-extrabold leading-tight tracking-[-0.02em] text-text">
             {day.name}
           </h1>

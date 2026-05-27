@@ -5,6 +5,7 @@ import { FilterDropdown } from './FilterDropdown';
 import { ManagePartnersLink } from './ManagePartnersLink';
 import { useAuth } from '../AuthGate';
 import { PartnerEditModal } from '../admin/PartnerEditModal';
+import { StatusChip } from '../ui/StatusChip';
 
 type Partner = Tables<'partners'>;
 type Pillar = Tables<'pillars'>;
@@ -259,14 +260,17 @@ export function PartnerDirectory() {
                     onClick={isAdmin ? () => setEditing(p) : undefined}
                   >
                     <div>
-                      <p className="text-[13.5px] font-bold text-text">
-                        {p.name}
-                        {p.is_ta && (
-                          <span className="ml-1.5 inline-block rounded-sm bg-status-done/10 px-1 py-px align-middle font-mono text-[9.5px] tracking-[0.05em] text-status-done">
-                            TA
-                          </span>
-                        )}
-                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-[13.5px] font-bold text-text">
+                          {p.name}
+                          {p.is_ta && (
+                            <span className="ml-1.5 inline-block rounded-sm bg-status-done/10 px-1 py-px align-middle font-mono text-[9.5px] tracking-[0.05em] text-status-done">
+                              TA
+                            </span>
+                          )}
+                        </p>
+                        {p.publish_status !== 'published' && <StatusChip status={p.publish_status} />}
+                      </div>
                       {p.lead && (
                         <p className="mt-0.5 font-mono text-[10.5px] text-text-2">
                           Lead: {p.lead}

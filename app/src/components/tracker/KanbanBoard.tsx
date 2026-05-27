@@ -16,6 +16,7 @@ import type { Tables } from '../../lib/database.types';
 import { StatusPill, BORDER_CLASSES, type WorkstreamStatus } from './StatusPill';
 import { useAuth } from '../AuthGate';
 import { WorkstreamEditModal } from '../admin/WorkstreamEditModal';
+import { StatusChip } from '../ui/StatusChip';
 
 type Workstream = Tables<'workstreams'>;
 type Pillar = Tables<'pillars'>;
@@ -326,7 +327,10 @@ function WorkstreamCard({
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <StatusPill status={status} />
+        <div className="flex items-center gap-1.5">
+          <StatusPill status={status} />
+          {card.publish_status !== 'published' && <StatusChip status={card.publish_status} />}
+        </div>
         {canEditThis && (
           <button
             type="button"

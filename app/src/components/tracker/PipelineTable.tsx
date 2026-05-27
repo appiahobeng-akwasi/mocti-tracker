@@ -13,6 +13,7 @@ import { PipelineStatusPill, StageProgress } from './StatusPill';
 import { useAuth } from '../AuthGate';
 import { PipelineEditModal } from '../admin/PipelineEditModal';
 import { FilterDropdown } from './FilterDropdown';
+import { StatusChip } from '../ui/StatusChip';
 
 type Engagement = Tables<'pipeline_engagements'>;
 type Partner = Tables<'partners'>;
@@ -454,14 +455,17 @@ function PipelineRow({
       }
     >
       <div>
-        <p className="text-[13.5px] font-bold text-text">
-          {row.partner.name}
-          {row.partner.is_ta && (
-            <span className="ml-1.5 inline-block rounded-sm bg-status-done/10 px-1 py-px align-middle font-mono text-[9.5px] tracking-[0.05em] text-status-done">
-              TA
-            </span>
-          )}
-        </p>
+        <div className="flex items-center gap-1.5">
+          <p className="text-[13.5px] font-bold text-text">
+            {row.partner.name}
+            {row.partner.is_ta && (
+              <span className="ml-1.5 inline-block rounded-sm bg-status-done/10 px-1 py-px align-middle font-mono text-[9.5px] tracking-[0.05em] text-status-done">
+                TA
+              </span>
+            )}
+          </p>
+          {row.publish_status !== 'published' && <StatusChip status={row.publish_status} />}
+        </div>
         <div className="mt-1 flex items-center gap-1.5">
           <HealthChip lastContactIso={lastContactIso} />
           {row.drive_folder_url && (

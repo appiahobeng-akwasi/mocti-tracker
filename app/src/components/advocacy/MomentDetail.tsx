@@ -5,6 +5,7 @@ import { useAuth } from '../AuthGate';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { PrincipalMomentEditModal } from '../admin/PrincipalMomentEditModal';
+import { StatusChip } from '../ui/StatusChip';
 
 type PrincipalMoment = Tables<'principal_moments'>;
 type RecognisedDay = Tables<'recognised_days'>;
@@ -153,9 +154,12 @@ function MomentDetail() {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-accent">
-            {dateLabel}
-          </p>
+          <div className="flex items-center gap-2">
+            <p className="font-mono text-[12px] uppercase tracking-[0.16em] text-accent">
+              {dateLabel}
+            </p>
+            {moment.publish_status !== 'published' && <StatusChip status={moment.publish_status} />}
+          </div>
           <h1 className="mt-2 text-[34px] font-extrabold leading-tight tracking-[-0.02em] text-text">
             {moment.event_name}
           </h1>
