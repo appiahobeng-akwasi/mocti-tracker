@@ -41,6 +41,12 @@ export function AdminPage() {
             available
           />
           <AdminCard
+            href="/admin/proposals"
+            title="Proposals · review queue"
+            description="Drafts submitted by sub-admins and assigned users across every workstream. Approve to publish, or reject to send back."
+            available
+          />
+          <AdminCard
             href="/admin/audit"
             title="Audit log"
             description="Append-only record of every edit on sensitive tables. See who did what, when, with a full JSON diff."
