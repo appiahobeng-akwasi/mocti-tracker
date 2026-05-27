@@ -53,6 +53,12 @@ export function AdminPage() {
             available
           />
           <AdminCard
+            href="/admin/ministry-events"
+            title="Ministry events"
+            description="Cross-pillar events that surface on the main /calendar. Use for site visits, press milestones, and ministry-wide briefings."
+            available
+          />
+          <AdminCard
             href="/admin/audit"
             title="Audit log"
             description="Append-only record of every edit on sensitive tables. See who did what, when, with a full JSON diff."
