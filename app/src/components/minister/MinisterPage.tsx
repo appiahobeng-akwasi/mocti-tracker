@@ -30,7 +30,7 @@ type PublicSlot = { id: string; startAt: string; endAt: string };
   view. The user's own approved booking shows the full row.
 
   Submit modal: pick a slot, write a purpose and optional notes, submit.
-  RLS pre-stamps status='pending', requested_by=auth.uid().
+  The DB default stamps status='requested', requested_by=auth.uid().
 */
 export function MinisterPage() {
   return (
@@ -273,7 +273,7 @@ function Minister() {
                 </div>
                 <BookingStatusBadge status={b.status} />
                 <div className="flex items-center justify-end gap-2">
-                  {(b.status === 'pending' || b.status === 'approved') && (
+                  {(b.status === 'requested' || b.status === 'approved') && (
                     <button
                       type="button"
                       onClick={() => cancelMine(b)}
@@ -305,7 +305,7 @@ function Minister() {
 
 function BookingStatusBadge({ status }: { status: string }) {
   const map: Record<string, { state: string; label: string }> = {
-    pending: { state: 'at_risk', label: 'pending' },
+    requested: { state: 'at_risk', label: 'pending' },
     approved: { state: 'on_track', label: 'approved' },
     declined: { state: 'blocked', label: 'declined' },
     cancelled: { state: 'dim', label: 'cancelled' },

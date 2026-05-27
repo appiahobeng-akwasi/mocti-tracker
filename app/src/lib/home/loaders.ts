@@ -91,7 +91,8 @@ export async function loadBookingCards(): Promise<Card[]> {
   const { data, error } = await supabase
     .from('minister_bookings')
     .select('id, start_at, purpose, created_at')
-    .eq('status', 'pending')
+    // DB check constraint uses 'requested' (not 'pending') for new rows.
+    .eq('status', 'requested')
     .order('start_at', { ascending: true })
     .limit(25);
   if (error || !data) return [];

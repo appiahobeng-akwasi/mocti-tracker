@@ -41,8 +41,12 @@ function MinisterBookings() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<'pending' | 'approved' | 'declined' | 'cancelled' | 'all'>(
-    'pending',
+  // Status values match the DB check constraint:
+  //   ('requested', 'approved', 'declined', 'cancelled')
+  // 'requested' is the row's default on insert — the queue defaults to
+  // that filter so admins land on what they need to act on.
+  const [filter, setFilter] = useState<'requested' | 'approved' | 'declined' | 'cancelled' | 'all'>(
+    'requested',
   );
 
   const load = useCallback(async () => {
@@ -123,9 +127,9 @@ function MinisterBookings() {
   );
 
   const counts = useMemo(() => {
-    const map = { pending: 0, approved: 0, declined: 0, cancelled: 0, all: bookings.length };
+    const map = { requested: 0, approved: 0, declined: 0, cancelled: 0, all: bookings.length };
     for (const b of bookings) {
-      if (b.status === 'pending') map.pending++;
+      if (b.status === 'requested') map.requested++;
       else if (b.status === 'approved') map.approved++;
       else if (b.status === 'declined') map.declined++;
       else if (b.status === 'cancelled') map.cancelled++;
@@ -178,7 +182,7 @@ function MinisterBookings() {
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-2">
-        <FilterChip active={filter === 'pending'}   onClick={() => setFilter('pending')}   label={`Pending · ${counts.pending}`} />
+        <FilterChip active={filter === 'requested'} onClick={() => setFilter('requested')} label={`Pending · ${counts.requested}`} />
         <FilterChip active={filter === 'approved'}  onClick={() => setFilter('approved')}  label={`Approved · ${counts.approved}`} />
         <FilterChip active={filter === 'declined'}  onClick={() => setFilter('declined')}  label={`Declined · ${counts.declined}`} />
         <FilterChip active={filter === 'cancelled'} onClick={() => setFilter('cancelled')} label={`Cancelled · ${counts.cancelled}`} />
@@ -242,7 +246,7 @@ function MinisterBookings() {
                     </div>
                     <BookingStatusBadge status={b.status} />
                     <div className="flex items-center justify-end gap-2">
-                      {b.status === 'pending' && (
+                      {b.status === 'requested' && (
                         <>
                           <button
                             type="button"
@@ -286,7 +290,7 @@ function MinisterBookings() {
 
 function BookingStatusBadge({ status }: { status: string }) {
   const map: Record<string, { state: string; label: string }> = {
-    pending: { state: 'at_risk', label: 'pending' },
+    requested: { state: 'at_risk', label: 'pending' },
     approved: { state: 'on_track', label: 'approved' },
     declined: { state: 'blocked', label: 'declined' },
     cancelled: { state: 'dim', label: 'cancelled' },
