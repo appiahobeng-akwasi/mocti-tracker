@@ -20,7 +20,7 @@ const PROPOSABLE_TABLES_WITH_TITLE: Array<{
   { table: 'partners',             titleField: 'name',           fixedPillar: 'p2' },
   { table: 'recognised_days',      titleField: 'name',           fixedPillar: 'p4' },
   { table: 'principal_moments',    titleField: 'event_name',     fixedPillar: 'p4' },
-  { table: 'comms_messages',       titleField: 'message' },
+  { table: 'comms_messages',       titleField: 'title' },
   { table: 'outcomes',             titleField: 'title' },
   { table: 'risks',                titleField: 'title' },
   { table: 'decisions',            titleField: 'title' },

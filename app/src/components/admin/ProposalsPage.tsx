@@ -99,7 +99,7 @@ function Proposals() {
         supabase.from('partners').select('id, name, proposed_by, created_at').eq('publish_status', 'draft'),
         supabase.from('recognised_days').select('id, name, proposed_by, created_at').eq('publish_status', 'draft'),
         supabase.from('principal_moments').select('id, event_name, proposed_by, created_at').eq('publish_status', 'draft'),
-        supabase.from('comms_messages').select('id, message, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
+        supabase.from('comms_messages').select('id, title, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
         supabase.from('outcomes').select('id, label, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
         supabase.from('risks').select('id, label, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
         supabase.from('decisions').select('id, title, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
@@ -138,7 +138,7 @@ function Proposals() {
           pillarId: 'p4', proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
         ...(cmR.data ?? []).map((r): Proposal => ({
-          table: 'comms_messages', id: r.id, title: r.message.slice(0, 80),
+          table: 'comms_messages', id: r.id, title: r.title.slice(0, 80),
           pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
         ...(ocR.data ?? []).map((r): Proposal => ({

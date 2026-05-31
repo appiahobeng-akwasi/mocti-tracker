@@ -39,7 +39,7 @@ const TABLE_TITLE_FIELD: Record<ProposableTable, string> = {
   partners: 'name',
   recognised_days: 'name',
   principal_moments: 'event_name',
-  comms_messages: 'message',
+  comms_messages: 'title',
   outcomes: 'label',
   risks: 'label',
   decisions: 'title',
