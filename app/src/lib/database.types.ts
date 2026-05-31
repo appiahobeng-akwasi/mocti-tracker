@@ -14,6 +14,44 @@ export type Database = {
   }
   public: {
     Tables: {
+      agent_runs: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          id: string
+          kind: string
+          record_id: string | null
+          source: string
+          used_gemini: boolean
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          record_id?: string | null
+          source: string
+          used_gemini: boolean
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          record_id?: string | null
+          source?: string
+          used_gemini?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_runs_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       alert_log: {
         Row: {
           alert_type: string
