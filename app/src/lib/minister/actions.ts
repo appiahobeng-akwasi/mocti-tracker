@@ -56,8 +56,14 @@ export async function changeBooking(
 }
 
 export async function mergeBooking(absorbedId: string, canonicalId: string, actorId: string) {
+  // Remember the absorbed booking's status so un-merge restores it instead of
+  // silently approving a meeting that was only 'requested'. Merge candidates
+  // are always 'requested' or 'approved'.
+  const { data: cur } = await supabase
+    .from('minister_bookings').select('status').eq('id', absorbedId).maybeSingle();
+  const prior = cur?.status === 'requested' ? 'requested' : 'approved';
   const { error } = await supabase.from('minister_bookings')
-    .update({ merged_into: canonicalId, status: 'merged' }).eq('id', absorbedId);
+    .update({ merged_into: canonicalId, status: 'merged', pre_merge_status: prior }).eq('id', absorbedId);
   if (error) throw error;
   await logEvent(absorbedId, actorId, 'merged', `Merged into ${canonicalId}`);
   await logEvent(canonicalId, actorId, 'merged', `Absorbed ${absorbedId}`);
@@ -65,10 +71,15 @@ export async function mergeBooking(absorbedId: string, canonicalId: string, acto
 }
 
 export async function unmergeBooking(absorbedId: string, actorId: string) {
+  // Restore the pre-merge status (default 'approved' if unknown) and clear the
+  // marker, so a previously-pending request returns to the approval queue.
+  const { data: cur } = await supabase
+    .from('minister_bookings').select('pre_merge_status').eq('id', absorbedId).maybeSingle();
+  const restore = cur?.pre_merge_status === 'requested' ? 'requested' : 'approved';
   const { error } = await supabase.from('minister_bookings')
-    .update({ merged_into: null, status: 'approved' }).eq('id', absorbedId);
+    .update({ merged_into: null, status: restore, pre_merge_status: null }).eq('id', absorbedId);
   if (error) throw error;
-  await logEvent(absorbedId, actorId, 'changed', 'Un-merged');
+  await logEvent(absorbedId, actorId, 'changed', `Un-merged (restored to ${restore})`);
 }
 
 export async function createBlock(label: string, startIso: string, endIso: string, bookingIds: string[], actorId: string) {

@@ -23,8 +23,11 @@ export const POST: APIRoute = async ({ request }) => {
   if (!body.bookingId) return json({ ok: false, error: 'missing bookingId' }, 400);
 
   const { data: b } = await supabaseAdmin.from('minister_bookings')
-    .select('id, purpose, requested_by, decided_by').eq('id', body.bookingId).maybeSingle();
+    .select('id, purpose, requested_by, decided_by, status').eq('id', body.bookingId).maybeSingle();
   if (!b || b.requested_by !== u.user.id) return json({ ok: false, error: 'not found' }, 404);
+  // "Can't make it" only applies to a confirmed meeting — not a pending,
+  // declined, cancelled, or merged one.
+  if (b.status !== 'approved') return json({ ok: false, error: 'only approved meetings can be flagged' }, 400);
 
   await supabaseAdmin.from('minister_booking_events').insert({
     booking_id: b.id, actor_id: u.user.id, action: 'noted',

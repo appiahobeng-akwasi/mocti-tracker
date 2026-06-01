@@ -1498,6 +1498,7 @@ export type Database = {
           location: string | null
           merged_into: string | null
           notes: string | null
+          pre_merge_status: string | null
           purpose: string
           requested_by: string
           start_at: string
@@ -1516,6 +1517,7 @@ export type Database = {
           location?: string | null
           merged_into?: string | null
           notes?: string | null
+          pre_merge_status?: string | null
           purpose: string
           requested_by: string
           start_at: string
@@ -1534,6 +1536,7 @@ export type Database = {
           location?: string | null
           merged_into?: string | null
           notes?: string | null
+          pre_merge_status?: string | null
           purpose?: string
           requested_by?: string
           start_at?: string
