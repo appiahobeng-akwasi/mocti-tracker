@@ -53,6 +53,24 @@ function pillarOf(table: ProposableTable, row: Record<string, unknown>): string 
   return FIXED_PILLAR[table] ?? ((row.pillar_id as string | null) ?? null);
 }
 
+/*
+  Module-scope fallback builder — `this`-free so destructuring the drafter
+  can't break the degrade path (matches weekly-highlights / the framework
+  convention in types.ts). Structured field dump, no prose; still removes
+  the reviewer's need to open the source table.
+*/
+function buildReviewFallback(g: ReviewGround): ReviewDraft {
+  const skip = new Set(['id', 'created_at', 'updated_at', 'publish_status', 'proposed_by', 'published_by', 'published_at', 'rejection_reason']);
+  const lines = Object.entries(g.row)
+    .filter(([k, v]) => !skip.has(k) && v != null && v !== '')
+    .map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`);
+  return {
+    summary: `Draft in ${g.table} from ${g.proposerName ?? 'unknown'}. AI prose unavailable — showing the record's fields.`,
+    checklist: lines,
+    suggestion: 'Review the fields above and approve or reject.',
+  };
+}
+
 export const proposalsReviewDrafter: Drafter<ReviewGround, ReviewDraft> = {
   kind: 'proposals-review',
   mode: 'assist-only',
@@ -113,31 +131,22 @@ export const proposalsReviewDrafter: Drafter<ReviewGround, ReviewDraft> = {
   },
 
   fallback(g): ReviewDraft {
-    // Structured field dump, no prose — still saves the context switch.
-    const skip = new Set(['id', 'created_at', 'updated_at', 'publish_status', 'proposed_by', 'published_by', 'published_at', 'rejection_reason']);
-    const lines = Object.entries(g.row)
-      .filter(([k, v]) => !skip.has(k) && v != null && v !== '')
-      .map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`);
-    return {
-      summary: `Draft in ${g.table} from ${g.proposerName ?? 'unknown'}. AI prose unavailable — showing the record's fields.`,
-      checklist: lines,
-      suggestion: 'Review the fields above and approve or reject.',
-    };
+    return buildReviewFallback(g);
   },
 
   parse(text, g): ReviewDraft {
     try {
       const s = text.indexOf('{');
       const e = text.lastIndexOf('}');
-      if (s === -1 || e === -1) return this.fallback(g);
+      if (s === -1 || e === -1) return buildReviewFallback(g);
       const parsed = JSON.parse(text.slice(s, e + 1)) as Partial<ReviewDraft>;
       return {
-        summary: typeof parsed.summary === 'string' ? parsed.summary : this.fallback(g).summary,
+        summary: typeof parsed.summary === 'string' ? parsed.summary : buildReviewFallback(g).summary,
         checklist: Array.isArray(parsed.checklist) ? parsed.checklist.map(String) : [],
         suggestion: typeof parsed.suggestion === 'string' ? parsed.suggestion : '',
       };
     } catch {
-      return this.fallback(g);
+      return buildReviewFallback(g);
     }
   },
 };

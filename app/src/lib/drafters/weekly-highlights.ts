@@ -42,6 +42,49 @@ function plusDaysIso(n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/*
+  Module-scope fallback builder. Kept off the Drafter object so it has no
+  `this` dependency — both the `fallback` method and the `parse` degrade
+  paths call it directly, and a future caller that destructures the
+  drafter can't break it. Every Drafter in this framework follows the
+  same pattern (see types.ts).
+*/
+function buildHighlightsFallback(g: HighlightsGround): HighlightDraft[] {
+  const ff = todayIso();
+  const fu = plusDaysIso(WINDOW_DAYS);
+  const out: HighlightDraft[] = [];
+  for (const o of g.movedOutcomes) {
+    const metric = o.metric_unit ? ` ${o.metric_unit}` : '';
+    const progress = o.current_value != null && o.target_value != null
+      ? `reached ${o.current_value} of ${o.target_value}${metric}`
+      : 'progressed this week';
+    out.push({ title: o.title, body: `${o.title} ${progress} (outcome ${o.id})`, kind: 'milestone', pillar_id: o.pillar_id, featured_from: ff, featured_until: fu });
+  }
+  for (const r of g.closedRisks) {
+    out.push({ title: `Risk closed: ${r.title}`, body: `Risk "${r.title}" was closed (risk ${r.id})`, kind: 'win', pillar_id: r.pillar_id, featured_from: ff, featured_until: fu });
+  }
+  for (const d of g.madeDecisions) {
+    out.push({ title: `Decision made: ${d.title}`, body: `Decision "${d.title}" was taken (decision ${d.id})`, kind: 'milestone', pillar_id: d.pillar_id, featured_from: ff, featured_until: fu });
+  }
+  return out;
+}
+
+/*
+  Pillar to tag a Gemini-drafted highlight with. A single-pillar run uses
+  that pillar. An all-pillars run (pillarId null) uses the pillar shared
+  by every moved row when there is exactly one; otherwise null and the
+  human assigns it in the HighlightModal before saving. (The fallback
+  path tags per-row directly, so this only matters once a key is set.)
+*/
+function resolvePillar(g: HighlightsGround): string | null {
+  if (g.pillarId) return g.pillarId;
+  const pillars = new Set<string>();
+  for (const o of g.movedOutcomes) if (o.pillar_id) pillars.add(o.pillar_id);
+  for (const r of g.closedRisks) if (r.pillar_id) pillars.add(r.pillar_id);
+  for (const d of g.madeDecisions) if (d.pillar_id) pillars.add(d.pillar_id);
+  return pillars.size === 1 ? [...pillars][0] : null;
+}
+
 export const weeklyHighlightsDrafter: Drafter<HighlightsGround, HighlightDraft[]> = {
   kind: 'weekly-highlights',
   mode: 'write-draft',
@@ -112,23 +155,7 @@ export const weeklyHighlightsDrafter: Drafter<HighlightsGround, HighlightDraft[]
   },
 
   fallback(g): HighlightDraft[] {
-    const ff = todayIso();
-    const fu = plusDaysIso(WINDOW_DAYS);
-    const out: HighlightDraft[] = [];
-    for (const o of g.movedOutcomes) {
-      const metric = o.metric_unit ? ` ${o.metric_unit}` : '';
-      const progress = o.current_value != null && o.target_value != null
-        ? `reached ${o.current_value} of ${o.target_value}${metric}`
-        : 'progressed this week';
-      out.push({ title: o.title, body: `${o.title} ${progress} (outcome ${o.id})`, kind: 'milestone', pillar_id: o.pillar_id, featured_from: ff, featured_until: fu });
-    }
-    for (const r of g.closedRisks) {
-      out.push({ title: `Risk closed: ${r.title}`, body: `Risk "${r.title}" was closed (risk ${r.id})`, kind: 'win', pillar_id: r.pillar_id, featured_from: ff, featured_until: fu });
-    }
-    for (const d of g.madeDecisions) {
-      out.push({ title: `Decision made: ${d.title}`, body: `Decision "${d.title}" was taken (decision ${d.id})`, kind: 'milestone', pillar_id: d.pillar_id, featured_from: ff, featured_until: fu });
-    }
-    return out;
+    return buildHighlightsFallback(g);
   },
 
   parse(text, g): HighlightDraft[] {
@@ -138,9 +165,9 @@ export const weeklyHighlightsDrafter: Drafter<HighlightsGround, HighlightDraft[]
     try {
       const jsonStart = text.indexOf('[');
       const jsonEnd = text.lastIndexOf(']');
-      if (jsonStart === -1 || jsonEnd === -1) return this.fallback(g);
+      if (jsonStart === -1 || jsonEnd === -1) return buildHighlightsFallback(g);
       const parsed = JSON.parse(text.slice(jsonStart, jsonEnd + 1)) as Array<{ title?: string; body?: string; kind?: string }>;
-      const pillarForBody = g.pillarId; // best-effort: single-pillar runs tag rows directly
+      const pillarForBody = resolvePillar(g);
       const drafts = parsed
         .filter((p) => p.title && p.body)
         .map((p): HighlightDraft => ({
@@ -151,9 +178,9 @@ export const weeklyHighlightsDrafter: Drafter<HighlightsGround, HighlightDraft[]
           featured_from: ff,
           featured_until: fu,
         }));
-      return drafts.length > 0 ? drafts : this.fallback(g);
+      return drafts.length > 0 ? drafts : buildHighlightsFallback(g);
     } catch {
-      return this.fallback(g);
+      return buildHighlightsFallback(g);
     }
   },
 };
