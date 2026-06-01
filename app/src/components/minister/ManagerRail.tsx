@@ -137,6 +137,7 @@ function SelectedPanel({
   function onChange() {
     const next = window.prompt('New purpose:', selected!.purpose);
     if (next === null) return; // abort
+    if (!next.trim()) return; // ignore empty / whitespace-only purpose
     void run(() => changeBooking(selected!.id, actorId, { purpose: next.trim() }, 'Purpose updated'));
   }
 

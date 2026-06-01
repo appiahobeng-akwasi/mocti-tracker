@@ -92,7 +92,7 @@ function Minister() {
       endIso: endOfMonth(now).toISOString(),
     };
   }, []);
-  const [window, setWindow] = useState(defaultWindow);
+  const [calWindow, setCalWindow] = useState(defaultWindow);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -115,8 +115,8 @@ function Minister() {
         supabase
           .from('minister_bookings')
           .select('*')
-          .gte('start_at', window.startIso)
-          .lte('start_at', window.endIso)
+          .gte('start_at', calWindow.startIso)
+          .lte('start_at', calWindow.endIso)
           .order('start_at'),
         supabase.from('profiles').select('id, full_name, email'),
         supabase
@@ -153,8 +153,8 @@ function Minister() {
         supabase
           .from('minister_calendar_public')
           .select('*')
-          .gte('start_at', window.startIso)
-          .lte('start_at', window.endIso)
+          .gte('start_at', calWindow.startIso)
+          .lte('start_at', calWindow.endIso)
           .order('start_at'),
       ]);
       if (mineR.error || slotsR.error) {
@@ -171,7 +171,7 @@ function Minister() {
       );
     }
     setLoading(false);
-  }, [userId, isManager, window.startIso, window.endIso]);
+  }, [userId, isManager, calWindow.startIso, calWindow.endIso]);
 
   useEffect(() => {
     load();
@@ -247,7 +247,7 @@ function Minister() {
   }
 
   async function cancelMine(b: Booking) {
-    if (!globalThis.confirm(`Cancel your meeting request "${b.purpose}"?`)) return;
+    if (!window.confirm(`Cancel your meeting request "${b.purpose}"?`)) return;
     setError(null);
     const { error: dbError } = await supabase
       .from('minister_bookings')
@@ -328,7 +328,7 @@ function Minister() {
             <DiaryCalendar
               events={diaryEvents}
               onSelectEvent={(id) => setSelectedId(id)}
-              onDatesSet={(startIso, endIso) => setWindow({ startIso, endIso })}
+              onDatesSet={(startIso, endIso) => setCalWindow({ startIso, endIso })}
             />
           </div>
           {isManager && (
