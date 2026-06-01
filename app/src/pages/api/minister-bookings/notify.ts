@@ -8,19 +8,26 @@ import type { Database } from '../../../lib/database.types';
 
 /*
   POST /api/minister-bookings/notify
-    { "bookingId": "<uuid>", "kind": "submitted" | "decided" }
+    { "bookingId": "<uuid>",
+      "kind": "submitted" | "decided" | "rescheduled" | "changed" | "merged" }
 
-  Two flows:
+  Flows:
 
-    submitted → the requester just inserted a new minister_bookings row.
-                Email every profile with manages_minister_calendar=true
-                + every admin/super-admin so the queue gets attention.
+    submitted   → the requester just inserted a new minister_bookings row.
+                  Email every profile with manages_minister_calendar=true
+                  + every admin/super-admin so the queue gets attention.
 
-    decided   → a manager just approved / declined / cancelled. Email the
-                requester with the new status and (optional) decision_note.
+    decided     → a manager just approved / declined / cancelled.
+    rescheduled → a manager moved the meeting to a new time.
+    changed     → a manager edited the meeting details.
+    merged      → a manager merged the request into another meeting.
+
+    The four requester-facing kinds email the requester and additionally
+    post an in-app chat DM authored by the acting manager (the caller).
 
   Best-effort: silent dry-run without RESEND_API_KEY, failures are
-  swallowed so the underlying mutation is never blocked.
+  swallowed so the underlying mutation is never blocked. The chat DM runs
+  even when RESEND_API_KEY is unset.
 */
 
 export const prerender = false;
@@ -81,7 +88,8 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ ok: false, error: 'invalid body' }, 400);
   }
   const { bookingId, kind } = body;
-  if (!bookingId || (kind !== 'submitted' && kind !== 'decided')) {
+  const ALLOWED = new Set(['submitted', 'decided', 'rescheduled', 'changed', 'merged']);
+  if (!bookingId || !kind || !ALLOWED.has(kind)) {
     return json({ ok: false, error: 'missing bookingId or invalid kind' }, 400);
   }
 
@@ -133,6 +141,32 @@ export const POST: APIRoute = async ({ request }) => {
     if (requester) recipients = [requester];
   }
 
+  const when = formatRange(booking.start_at, booking.end_at);
+
+  // Chat DM to the requester, authored by the acting manager.
+  // Only for requester-facing kinds and only if the caller isn't the requester.
+  // Runs BEFORE the email dry-run short-circuit so chat still fires without a
+  // RESEND_API_KEY. Best-effort: a chat failure must never block the action.
+  if (kind !== 'submitted' && requester && userData.user.id !== requester.id) {
+    try {
+      const { data: channelId } = await supabaseUser.rpc('start_dm', { target_user_id: requester.id });
+      if (channelId) {
+        const line =
+          kind === 'decided'     ? `Your meeting "${booking.purpose}" was ${booking.status}.`
+        : kind === 'rescheduled' ? `Your meeting "${booking.purpose}" was rescheduled to ${when}.`
+        : kind === 'changed'     ? `Your meeting "${booking.purpose}" was updated.`
+        : /* merged */             `Your request "${booking.purpose}" was merged into another meeting.`;
+        const note = booking.decision_note ? ` Note: ${booking.decision_note}` : '';
+        await supabaseUser.from('chat_messages').insert({
+          channel_id: channelId as string,
+          sender_id: userData.user.id,
+          body: `${line}${note}`,
+          mentions: [],
+        });
+      }
+    } catch { /* best-effort: chat failure must not block the action */ }
+  }
+
   if (!resendKey || recipients.length === 0) {
     return json({
       ok: true,
@@ -142,7 +176,6 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   const resend = new Resend(resendKey);
-  const when = formatRange(booking.start_at, booking.end_at);
 
   let subject = '';
   let html = '';
@@ -167,12 +200,33 @@ export const POST: APIRoute = async ({ request }) => {
       </p>
     `;
   } else {
-    const statusLabel = booking.status; // approved | declined | cancelled
-    subject = `Your meeting request was ${statusLabel}: ${booking.purpose.slice(0, 60)}`;
+    // Requester-facing kinds: decided | rescheduled | changed | merged.
     const url = `${siteUrl()}/minister`;
+    const shortPurpose = booking.purpose.slice(0, 60);
+    let lead = '';
+    switch (kind) {
+      case 'rescheduled':
+        subject = `Your meeting was rescheduled to ${when}: ${shortPurpose}`;
+        lead = `Your meeting has been <strong>rescheduled to ${escapeHtml(when)}</strong>.`;
+        break;
+      case 'changed':
+        subject = `Your meeting was updated: ${shortPurpose}`;
+        lead = `Your meeting has been <strong>updated</strong>.`;
+        break;
+      case 'merged':
+        subject = `Your request was merged into another meeting: ${shortPurpose}`;
+        lead = `Your request has been <strong>merged into another meeting</strong>.`;
+        break;
+      default: {
+        // decided → approved | declined | cancelled
+        const statusLabel = booking.status;
+        subject = `Your meeting request was ${statusLabel}: ${shortPurpose}`;
+        lead = `Your meeting request has been <strong>${escapeHtml(statusLabel)}</strong>.`;
+      }
+    }
     html = `
       <p style="font-family: sans-serif; line-height: 1.5;">
-        Your meeting request has been <strong>${escapeHtml(statusLabel)}</strong>.
+        ${lead}
       </p>
       <p style="font-family: sans-serif; line-height: 1.5;">
         <strong>When:</strong> ${escapeHtml(when)}<br />
