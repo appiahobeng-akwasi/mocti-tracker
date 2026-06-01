@@ -65,9 +65,13 @@ export function MinisterPage() {
 function Minister() {
   const { session, can } = useAuth();
   const userId = session.user.id;
-  // Managers + admins (and super-admins, who are admins) see the full diary
-  // and the gatekeeper rail. Everyone else sees the redacted public view.
-  const isManager = can.managesMinisterCalendar || can.isAdmin || can.isSuperAdmin;
+  // Only the manages_minister_calendar capability gets the full diary +
+  // gatekeeper rail. This matches the minister_bookings RLS exactly (gated on
+  // manages_minister_calendar()), so an admin/super-admin WITHOUT the
+  // capability never sees a rail whose Approve/Decline would fail RLS — they
+  // self-grant the capability at /admin/users if they need it. Everyone else
+  // sees the redacted public view.
+  const isManager = can.managesMinisterCalendar;
 
   // Manager: full booking rows in the visible window. Non-manager: redacted
   // public-view slots in the window.

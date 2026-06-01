@@ -84,8 +84,8 @@ function labelForTable(table: ProposableTable): string {
 }
 
 /*
-  Pending minister bookings — RLS only returns rows to managers +
-  admins (manages_minister_calendar=true OR role in admin/super_admin).
+  Pending minister bookings — RLS only returns rows to users with the
+  manages_minister_calendar=true capability (the calendar-manager gate).
 */
 export async function loadBookingCards(): Promise<Card[]> {
   const { data, error } = await supabase
