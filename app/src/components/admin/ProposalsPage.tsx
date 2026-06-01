@@ -104,8 +104,8 @@ function Proposals() {
         supabase.from('recognised_days').select('id, name, proposed_by, created_at').eq('publish_status', 'draft'),
         supabase.from('principal_moments').select('id, event_name, proposed_by, created_at').eq('publish_status', 'draft'),
         supabase.from('comms_messages').select('id, title, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
-        supabase.from('outcomes').select('id, label, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
-        supabase.from('risks').select('id, label, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
+        supabase.from('outcomes').select('id, title, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
+        supabase.from('risks').select('id, title, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
         supabase.from('decisions').select('id, title, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
         supabase.from('weekly_highlights').select('id, body, pillar_id, proposed_by, created_at').eq('publish_status', 'draft'),
         supabase.from('profiles').select('id, email, full_name'),
@@ -146,11 +146,11 @@ function Proposals() {
           pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
         ...(ocR.data ?? []).map((r): Proposal => ({
-          table: 'outcomes', id: r.id, title: r.label,
+          table: 'outcomes', id: r.id, title: r.title,
           pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
         ...(rkR.data ?? []).map((r): Proposal => ({
-          table: 'risks', id: r.id, title: r.label,
+          table: 'risks', id: r.id, title: r.title,
           pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
         ...(dcR.data ?? []).map((r): Proposal => ({
