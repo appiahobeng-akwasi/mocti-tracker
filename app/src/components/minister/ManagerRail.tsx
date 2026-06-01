@@ -29,8 +29,9 @@ type ProfileLite = { full_name: string | null; email: string };
   Two stacked panels:
     1. Selected meeting — full detail (the manager sees purpose/notes, vs
        the redacted public view) plus status-gated gatekeeper actions:
-       Approve / Decline / Reschedule / Change / Cancel. Merge and Block
-       are disabled Phase-2 placeholders.
+       Approve / Decline / Reschedule / Change / Cancel, plus Merge
+       (absorb another meeting into this one) and Block (group meetings
+       under a label), with Un-merge / Un-block to reverse them.
     2. Activity — the booking's event log, newest first.
 
   No data fetching and no Supabase calls live here. Every mutation goes
