@@ -19,6 +19,7 @@ import {
   ACTION_VERB,
 } from '../../lib/minister/diary';
 import { StateBadge } from '../ui/StateBadge';
+import { DiaryAiPanel } from './DiaryAiPanel';
 
 type ProfileLite = { full_name: string | null; email: string };
 
@@ -26,13 +27,16 @@ type ProfileLite = { full_name: string | null; email: string };
   ManagerRail — the right-hand rail of the unified Minister's diary, shown
   only to users with manages_minister_calendar=true.
 
-  Two stacked panels:
+  Three stacked panels:
     1. Selected meeting — full detail (the manager sees purpose/notes, vs
        the redacted public view) plus status-gated gatekeeper actions:
        Approve / Decline / Reschedule / Change / Cancel, plus Merge
        (absorb another meeting into this one) and Block (group meetings
        under a label), with Un-merge / Un-block to reverse them.
-    2. Activity — the booking's event log, newest first.
+    2. AI suggestions — assist-only Drafter output (conflicts, merge/block
+       suggestions, a day/week brief, a requester note). Nothing here
+       auto-applies; merge/block change state only on an explicit Apply click.
+    3. Activity — the booking's event log, newest first.
 
   No data fetching and no Supabase calls live here. Every mutation goes
   through lib/minister/actions.ts (which mutates + logs an event + fires a
@@ -61,6 +65,12 @@ export function ManagerRail({
         bookings={bookings}
         actorId={actorId}
         profilesById={profilesById}
+        onChanged={onChanged}
+      />
+      <DiaryAiPanel
+        selected={selected}
+        bookings={bookings}
+        actorId={actorId}
         onChanged={onChanged}
       />
       <ActivityPanel events={events} profilesById={profilesById} />
