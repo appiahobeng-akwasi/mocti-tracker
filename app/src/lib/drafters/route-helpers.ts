@@ -31,7 +31,7 @@ export async function verifyCaller(request: Request): Promise<VerifiedCaller | n
   if (!jwt) return null;
 
   const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
-  const supabaseAnon = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
+  const supabaseAnon = import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!supabaseUrl || !supabaseAnon) return null;
 
   const user = createClient<Database>(supabaseUrl, supabaseAnon, {

@@ -70,7 +70,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (!jwt) return json({ ok: false, error: 'unauthorized' }, 401);
 
   const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
-  const supabaseAnon = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
+  const supabaseAnon = import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!supabaseUrl || !supabaseAnon) {
     return json({ ok: false, error: 'server misconfigured' }, 500);
   }

@@ -12,7 +12,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (limited) return limited;
   const jwt = (request.headers.get('authorization') ?? '').replace(/^Bearer /, '');
   if (!jwt) return json({ ok: false, error: 'unauthorized' }, 401);
-  const url = import.meta.env.PUBLIC_SUPABASE_URL, anon = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
+  const url = import.meta.env.PUBLIC_SUPABASE_URL, anon = import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !anon) return json({ ok: false, error: 'server misconfigured' }, 500);
   const userClient = createClient<Database>(url, anon, { global: { headers: { Authorization: `Bearer ${jwt}` } } });
   const { data: u } = await userClient.auth.getUser(jwt);
