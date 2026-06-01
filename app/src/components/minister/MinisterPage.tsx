@@ -11,6 +11,7 @@ import { RequestMeetingModal } from './RequestMeetingModal';
 import {
   type Booking,
   type BookingEvent,
+  type DiaryBlock,
   engagementLabel,
   engagementColour,
   BOOKING_STATE,
@@ -82,6 +83,8 @@ function Minister() {
   // Manager only: recent activity + a name lookup for the rail.
   const [events, setEvents] = useState<BookingEvent[]>([]);
   const [profilesById, setProfilesById] = useState<Map<string, ProfileLite>>(new Map());
+  // Manager only: blocks (id → block) so the calendar can prefix grouped events.
+  const [blocksById, setBlocksById] = useState<Map<string, DiaryBlock>>(new Map());
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -114,7 +117,7 @@ function Minister() {
       .order('start_at');
 
     if (isManager) {
-      const [mineR, allR, profilesR, eventsR] = await Promise.all([
+      const [mineR, allR, profilesR, eventsR, blocksR] = await Promise.all([
         mineP,
         supabase
           .from('minister_bookings')
@@ -128,13 +131,16 @@ function Minister() {
           .select('*')
           .order('created_at', { ascending: false })
           .limit(40),
+        // Small table — fetch all blocks; the booking.block_id is what gates rendering.
+        supabase.from('minister_blocks').select('*'),
       ]);
-      if (mineR.error || allR.error || profilesR.error || eventsR.error) {
+      if (mineR.error || allR.error || profilesR.error || eventsR.error || blocksR.error) {
         setError(
           mineR.error?.message ??
             allR.error?.message ??
             profilesR.error?.message ??
             eventsR.error?.message ??
+            blocksR.error?.message ??
             'Failed to load.',
         );
         setLoading(false);
@@ -151,6 +157,7 @@ function Minister() {
         ),
       );
       setEvents(eventsR.data ?? []);
+      setBlocksById(new Map((blocksR.data ?? []).map((b) => [b.id, b])));
     } else {
       const [mineR, slotsR] = await Promise.all([
         mineP,
@@ -216,16 +223,25 @@ function Minister() {
       return bookings
         .filter((b) => b.status === 'requested' || b.status === 'approved')
         .map((b) => {
-          const prefix = b.confidential ? '🔒 ' : '';
+          const confLock = b.confidential ? '🔒 ' : '';
           const label = engagementLabel(b.engagement_type);
           const purpose = (b.purpose ?? '').trim();
-          const title = purpose ? `${prefix}${label} — ${purpose}` : `${prefix}${label}`;
+          let title = purpose ? `${confLock}${label} — ${purpose}` : `${confLock}${label}`;
+
+          // Attendee count — canonical meeting (self) + every absorbed meeting.
+          const absorbed = bookings.filter((other) => other.merged_into === b.id).length;
+          if (absorbed > 0) title = `${title} · ${absorbed + 1} attendees`;
+
+          // Block prefix + shared tint, so grouped meetings read as one programme.
+          const block = b.block_id ? blocksById.get(b.block_id) : undefined;
+          if (block) title = `▸ ${block.label} · ${title}`;
+
           return {
             id: b.id,
             title,
             start: b.start_at,
             end: b.end_at,
-            colour: engagementColour(b.engagement_type),
+            colour: block ? '#475569' : engagementColour(b.engagement_type),
             editable: true,
           };
         });
@@ -238,7 +254,7 @@ function Minister() {
       colour: s.confidential ? '#94a3b8' : engagementColour(s.engagement_type),
       editable: false,
     }));
-  }, [isManager, bookings, publicSlots]);
+  }, [isManager, bookings, publicSlots, blocksById]);
 
   const selected = useMemo(
     () => bookings.find((b) => b.id === selectedId) ?? null,
@@ -340,6 +356,7 @@ function Minister() {
               <ManagerRail
                 selected={selected}
                 events={events}
+                bookings={bookings}
                 actorId={userId}
                 profilesById={profilesById}
                 onChanged={load}
