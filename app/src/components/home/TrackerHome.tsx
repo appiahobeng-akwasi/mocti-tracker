@@ -6,6 +6,7 @@ import type { ActivityItem, ScoreboardData } from '../../lib/home/loaders';
 import {
   loadDraftCards,
   loadBookingCards,
+  loadMyMinisterUpdates,
   loadDecisionCards,
   loadRiskCards,
   loadDayCards,
@@ -56,6 +57,7 @@ function TrackerHome() {
 
   const [drafts, setDrafts] = useState<LoaderState<Card[]>>({ data: [] });
   const [bookings, setBookings] = useState<LoaderState<Card[]>>({ data: [] });
+  const [bookingUpdates, setBookingUpdates] = useState<LoaderState<Card[]>>({ data: [] });
   const [decisions, setDecisions] = useState<LoaderState<Card[]>>({ data: [] });
   const [risks, setRisks] = useState<LoaderState<Card[]>>({ data: [] });
   const [days, setDays] = useState<LoaderState<Card[]>>({ data: [] });
@@ -79,6 +81,13 @@ function TrackerHome() {
       setBookings({ data: [], error: errMsg(e, "Couldn't load bookings") });
     }
   }, []);
+  const refreshBookingUpdates = useCallback(async () => {
+    try {
+      setBookingUpdates({ data: await loadMyMinisterUpdates(userId) });
+    } catch (e) {
+      setBookingUpdates({ data: [], error: errMsg(e, "Couldn't load booking updates") });
+    }
+  }, [userId]);
   const refreshDecisions = useCallback(async () => {
     try {
       setDecisions({ data: await loadDecisionCards() });
@@ -136,6 +145,7 @@ function TrackerHome() {
       await Promise.all([
         refreshDrafts(),
         refreshBookings(),
+        refreshBookingUpdates(),
         refreshDecisions(),
         refreshRisks(),
         refreshDays(),
@@ -150,7 +160,7 @@ function TrackerHome() {
       cancelled = true;
     };
   }, [
-    refreshDrafts, refreshBookings, refreshDecisions, refreshRisks,
+    refreshDrafts, refreshBookings, refreshBookingUpdates, refreshDecisions, refreshRisks,
     refreshDays, refreshMentions, refreshPipeline, refreshActivity, refreshScoreboard,
   ]);
 
@@ -170,6 +180,7 @@ function TrackerHome() {
   useEffect(() => {
     function pollOthers() {
       void refreshDrafts();
+      void refreshBookingUpdates();
       void refreshDecisions();
       void refreshRisks();
       void refreshDays();
@@ -182,14 +193,14 @@ function TrackerHome() {
       window.removeEventListener('focus', pollOthers);
       window.clearInterval(id);
     };
-  }, [refreshDrafts, refreshDecisions, refreshRisks, refreshDays, refreshPipeline, refreshScoreboard]);
+  }, [refreshDrafts, refreshBookingUpdates, refreshDecisions, refreshRisks, refreshDays, refreshPipeline, refreshScoreboard]);
 
   const allCards: Card[] = [
-    ...drafts.data, ...bookings.data, ...decisions.data, ...risks.data,
+    ...drafts.data, ...bookings.data, ...bookingUpdates.data, ...decisions.data, ...risks.data,
     ...days.data, ...mentions.data, ...pipeline.data,
   ];
   const errorMessages = [
-    drafts.error, bookings.error, decisions.error, risks.error,
+    drafts.error, bookings.error, bookingUpdates.error, decisions.error, risks.error,
     days.error, mentions.error, pipeline.error,
   ].filter((m): m is string => Boolean(m));
 

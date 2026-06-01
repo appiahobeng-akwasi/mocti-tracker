@@ -1400,14 +1400,103 @@ export type Database = {
           },
         ]
       }
+      minister_blocks: {
+        Row: {
+          created_at: string
+          created_by: string
+          end_at: string
+          id: string
+          label: string
+          start_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          end_at: string
+          id?: string
+          label: string
+          start_at: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          end_at?: string
+          id?: string
+          label?: string
+          start_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "minister_blocks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      minister_booking_events: {
+        Row: {
+          action: string
+          actor_id: string
+          booking_id: string
+          created_at: string
+          detail: string | null
+          id: string
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          booking_id: string
+          created_at?: string
+          detail?: string | null
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          booking_id?: string
+          created_at?: string
+          detail?: string | null
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "minister_booking_events_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "minister_booking_events_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "minister_bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "minister_booking_events_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "minister_calendar_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       minister_bookings: {
         Row: {
+          block_id: string | null
+          confidential: boolean
           created_at: string
           decided_at: string | null
           decided_by: string | null
           decision_note: string | null
           end_at: string
+          engagement_type: string | null
           id: string
+          location: string | null
+          merged_into: string | null
           notes: string | null
           purpose: string
           requested_by: string
@@ -1415,12 +1504,17 @@ export type Database = {
           status: string
         }
         Insert: {
+          block_id?: string | null
+          confidential?: boolean
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
           decision_note?: string | null
           end_at: string
+          engagement_type?: string | null
           id?: string
+          location?: string | null
+          merged_into?: string | null
           notes?: string | null
           purpose: string
           requested_by: string
@@ -1428,12 +1522,17 @@ export type Database = {
           status?: string
         }
         Update: {
+          block_id?: string | null
+          confidential?: boolean
           created_at?: string
           decided_at?: string | null
           decided_by?: string | null
           decision_note?: string | null
           end_at?: string
+          engagement_type?: string | null
           id?: string
+          location?: string | null
+          merged_into?: string | null
           notes?: string | null
           purpose?: string
           requested_by?: string
@@ -1442,10 +1541,31 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "minister_bookings_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: false
+            referencedRelation: "minister_blocks"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "minister_bookings_decided_by_fkey"
             columns: ["decided_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "minister_bookings_merged_into_fkey"
+            columns: ["merged_into"]
+            isOneToOne: false
+            referencedRelation: "minister_bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "minister_bookings_merged_into_fkey"
+            columns: ["merged_into"]
+            isOneToOne: false
+            referencedRelation: "minister_calendar_public"
             referencedColumns: ["id"]
           },
           {
@@ -2836,21 +2956,38 @@ export type Database = {
     Views: {
       minister_calendar_public: {
         Row: {
+          block_id: string | null
+          confidential: boolean | null
           end_at: string | null
+          engagement_type: string | null
           id: string | null
           start_at: string | null
         }
         Insert: {
+          block_id?: string | null
+          confidential?: boolean | null
           end_at?: string | null
+          engagement_type?: never
           id?: string | null
           start_at?: string | null
         }
         Update: {
+          block_id?: string | null
+          confidential?: boolean | null
           end_at?: string | null
+          engagement_type?: never
           id?: string | null
           start_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "minister_bookings_block_id_fkey"
+            columns: ["block_id"]
+            isOneToOne: false
+            referencedRelation: "minister_blocks"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {

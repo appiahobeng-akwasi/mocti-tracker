@@ -84,8 +84,8 @@ function labelForTable(table: ProposableTable): string {
 }
 
 /*
-  Pending minister bookings — RLS only returns rows to managers +
-  admins (manages_minister_calendar=true OR role in admin/super_admin).
+  Pending minister bookings — RLS only returns rows to users with the
+  manages_minister_calendar=true capability (the calendar-manager gate).
 */
 export async function loadBookingCards(): Promise<Card[]> {
   const { data, error } = await supabase
@@ -113,6 +113,52 @@ export async function loadBookingCards(): Promise<Card[]> {
       ctaContext: { bookingId: b.id },
     };
   });
+}
+
+/*
+  Updates to Minister-bookings *I* requested — surfaces when a manager
+  approved/declined/rescheduled/changed/merged my request. Reads the
+  minister_booking_events log, keeping only the newest event per booking
+  and excluding my own actions, within the last 14 days.
+*/
+export async function loadMyMinisterUpdates(userId: string): Promise<Card[]> {
+  const since = new Date(Date.now() - 14 * 86400000).toISOString();
+  const { data: mine } = await supabase
+    .from('minister_bookings')
+    .select('id, purpose, start_at, status')
+    .eq('requested_by', userId);
+  if (!mine || mine.length === 0) return [];
+  const ids = mine.map((b) => b.id);
+  const { data: events } = await supabase
+    .from('minister_booking_events')
+    .select('booking_id, action, detail, created_at, actor_id')
+    .in('booking_id', ids)
+    .neq('actor_id', userId)
+    .gte('created_at', since)
+    .order('created_at', { ascending: false });
+  if (!events || events.length === 0) return [];
+  const seen = new Set<string>();
+  const byId = new Map(mine.map((b) => [b.id, b]));
+  const cards: Card[] = [];
+  for (const e of events) {
+    if (seen.has(e.booking_id)) continue;      // newest event per booking only
+    seen.add(e.booking_id);
+    const b = byId.get(e.booking_id);
+    if (!b) continue;
+    cards.push({
+      kind: 'booking_update',
+      recordId: e.booking_id,
+      title: `Meeting ${e.action}: ${String(b.purpose ?? '').slice(0, 60)}`,
+      subtitle: e.detail ? String(e.detail).slice(0, 80) : 'Minister’s diary',
+      pillarId: null,
+      urgencyScore: urgencyScore('booking_update', e.created_at as string, {}),
+      createdAt: e.created_at as string,
+      targetUrl: '/minister',
+      primaryCtaLabel: 'View →',
+      ctaContext: { bookingId: e.booking_id },
+    });
+  }
+  return cards.slice(0, 25);
 }
 
 /*
