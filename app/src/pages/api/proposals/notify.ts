@@ -1,9 +1,8 @@
 import type { APIRoute } from 'astro';
 import { Resend } from 'resend';
-import { createClient } from '@supabase/supabase-js';
 import { supabaseAdmin } from '../../../lib/supabase-admin';
 import { rateLimitOrReject } from '../../../lib/rate-limit';
-import type { Database } from '../../../lib/database.types';
+import { verifyCaller } from '../../../lib/drafters/route-helpers';
 
 /*
   POST /api/proposals/notify
@@ -101,22 +100,8 @@ export const POST: APIRoute = async ({ request }) => {
   });
   if (limited) return limited;
 
-  const authHeader = request.headers.get('authorization') ?? '';
-  const jwt = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-  if (!jwt) return json({ ok: false, error: 'unauthorized' }, 401);
-
-  const supabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
-  const supabaseAnon = import.meta.env.PUBLIC_SUPABASE_ANON_KEY;
-  if (!supabaseUrl || !supabaseAnon) {
-    return json({ ok: false, error: 'server misconfigured' }, 500);
-  }
-
-  // Use the caller's JWT to verify identity.
-  const supabaseUser = createClient<Database>(supabaseUrl, supabaseAnon, {
-    global: { headers: { Authorization: `Bearer ${jwt}` } },
-  });
-  const { data: userData } = await supabaseUser.auth.getUser(jwt);
-  if (!userData.user) return json({ ok: false, error: 'unauthorized' }, 401);
+  const caller = await verifyCaller(request);
+  if (!caller) return json({ ok: false, error: 'unauthorized' }, 401);
 
   let body: { table?: string; recordId?: string };
   try {
