@@ -139,7 +139,8 @@ export const diaryMergeSuggestDrafter: Drafter<MergeSuggestGround, MergeSuggestR
       return {
         pairs: parsed.pairs
           .filter((p): p is { aId: string; bId: string; why: string } =>
-            !!p && typeof p.aId === 'string' && typeof p.bId === 'string' && typeof p.why === 'string')
+            !!p && typeof p.aId === 'string' && typeof p.bId === 'string' &&
+            p.aId !== p.bId && typeof p.why === 'string')
           .map((p) => ({ aId: p.aId, bId: p.bId, why: p.why })),
       };
     } catch {
