@@ -48,7 +48,7 @@ export async function notifyProposers(table: ProposableTable, recordId: string):
 */
 export async function notifyMinisterBooking(
   bookingId: string,
-  kind: 'submitted' | 'decided',
+  kind: 'submitted' | 'decided' | 'rescheduled' | 'changed' | 'merged',
 ): Promise<void> {
   try {
     const { data: sessionRes } = await supabase.auth.getSession();
