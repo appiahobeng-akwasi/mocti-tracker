@@ -4,6 +4,8 @@ import { PageShell } from '../PageShell';
 import { supabase } from '../../lib/supabase';
 import type { Tables } from '../../lib/database.types';
 import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
+import { AiDraftButton, AiDraftNotice } from '../ui/AiDraftButton';
+import type { HighlightDraft } from '../../lib/drafters/weekly-highlights';
 
 type Pillar = Tables<'pillars'>;
 type Outcome = Tables<'outcomes'>;
@@ -866,10 +868,29 @@ function DecisionModal({
 
 const HIGHLIGHT_KINDS = ['win', 'milestone', 'external_event'] as const;
 
+async function attributeRun(runId: string, recordId: string): Promise<void> {
+  try {
+    const { data: sessionRes } = await supabase.auth.getSession();
+    const token = sessionRes.session?.access_token;
+    if (!token) return;
+    await fetch('/api/drafts/attribute', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ runId, recordId }),
+    });
+  } catch {
+    // best-effort provenance
+  }
+}
+
 function HighlightsTab({ pillars }: { pillars: Pillar[] }) {
   const [rows, setRows] = useState<Highlight[]>([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState<{ open: boolean; row?: Highlight }>({ open: false });
+  const [aiPrefill, setAiPrefill] = useState<HighlightDraft | null>(null);
+  const [aiQueue, setAiQueue] = useState<HighlightDraft[]>([]);
+  const [aiSource, setAiSource] = useState<'gemini' | 'fallback' | null>(null);
+  const [aiRunId, setAiRunId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -888,7 +909,26 @@ function HighlightsTab({ pillars }: { pillars: Pillar[] }) {
     <div>
       <div className="mb-3 flex items-center justify-between gap-3">
         <p className="font-mono text-[11px] text-muted">{rows.length} highlights</p>
-        <Button onClick={() => setModal({ open: true })}>+ New highlight</Button>
+        <div className="flex items-center gap-2">
+          <AiDraftButton<HighlightDraft[]>
+            kind="weekly-highlights"
+            input={{}}
+            label="Suggest highlights"
+            onDraft={(drafts, meta) => {
+              setAiSource(meta.source);
+              setAiRunId(meta.runId);
+              if (drafts.length === 0) {
+                window.alert('Nothing moved this week — no highlights to suggest.');
+                return;
+              }
+              const [first, ...rest] = drafts;
+              setAiQueue(rest);
+              setAiPrefill(first);
+              setModal({ open: true });
+            }}
+          />
+          <Button onClick={() => { setAiPrefill(null); setModal({ open: true }); }}>+ New highlight</Button>
+        </div>
       </div>
 
       <div className="card overflow-hidden">
@@ -936,29 +976,41 @@ function HighlightsTab({ pillars }: { pillars: Pillar[] }) {
       <HighlightModal
         open={modal.open}
         row={modal.row}
+        prefill={modal.row ? null : aiPrefill}
+        aiNoticeSource={modal.row ? null : (aiPrefill ? aiSource : null)}
         pillars={pillars}
-        onClose={() => setModal({ open: false })}
-        onSaved={() => {
-          setModal({ open: false });
+        onClose={() => { setModal({ open: false }); setAiPrefill(null); setAiQueue([]); }}
+        onSaved={(savedId?: string) => {
           load();
+          // Attribute the AI run to the first saved suggestion in the batch.
+          if (aiRunId && savedId) {
+            void attributeRun(aiRunId, savedId);
+            setAiRunId(null);
+          }
+          if (aiQueue.length > 0) {
+            const [next, ...rest] = aiQueue;
+            setAiQueue(rest);
+            setAiPrefill(next);
+            setModal({ open: true });
+          } else {
+            setModal({ open: false });
+            setAiPrefill(null);
+            setAiSource(null);
+          }
         }}
       />
     </div>
   );
 }
 
-function HighlightModal({
-  open,
-  row,
-  pillars,
-  onClose,
-  onSaved,
-}: {
+function HighlightModal({ open, row, prefill, aiNoticeSource, pillars, onClose, onSaved }: {
   open: boolean;
   row?: Highlight;
+  prefill?: HighlightDraft | null;
+  aiNoticeSource?: 'gemini' | 'fallback' | null;
   pillars: Pillar[];
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (savedId?: string) => void;
 }) {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -978,6 +1030,15 @@ function HighlightModal({
       setKind(row.kind as (typeof HIGHLIGHT_KINDS)[number]);
       setFrom(row.featured_from);
       setUntil(row.featured_until);
+    } else if (prefill) {
+      const today = format(new Date(), 'yyyy-MM-dd');
+      const inSeven = format(new Date(Date.now() + 7 * 86_400_000), 'yyyy-MM-dd');
+      setTitle(prefill.title);
+      setBody(prefill.body);
+      setPillarId(prefill.pillar_id ?? '');
+      setKind((prefill.kind as (typeof HIGHLIGHT_KINDS)[number]) ?? 'win');
+      setFrom(prefill.featured_from || today);
+      setUntil(prefill.featured_until || inSeven);
     } else {
       const today = format(new Date(), 'yyyy-MM-dd');
       const inSeven = format(new Date(Date.now() + 7 * 86_400_000), 'yyyy-MM-dd');
@@ -990,7 +1051,7 @@ function HighlightModal({
     }
     setError(null);
     setBusy(false);
-  }, [open, row]);
+  }, [open, row, prefill]);
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -1007,15 +1068,17 @@ function HighlightModal({
       featured_from: from,
       featured_until: until,
     };
-    const { error: dbError } = row
-      ? await supabase.from('weekly_highlights').update(payload).eq('id', row.id)
-      : await supabase.from('weekly_highlights').insert(payload);
-    setBusy(false);
-    if (dbError) {
-      setError(dbError.message);
-      return;
+    let savedId: string | undefined = row?.id;
+    if (row) {
+      const { error: dbError } = await supabase.from('weekly_highlights').update(payload).eq('id', row.id);
+      if (dbError) { setBusy(false); setError(dbError.message); return; }
+    } else {
+      const { data: ins, error: dbError } = await supabase.from('weekly_highlights').insert(payload).select('id').maybeSingle();
+      if (dbError) { setBusy(false); setError(dbError.message); return; }
+      savedId = ins?.id;
     }
-    onSaved();
+    setBusy(false);
+    onSaved(savedId);
   }
 
   async function remove() {
@@ -1034,6 +1097,7 @@ function HighlightModal({
   return (
     <Modal open={open} onClose={onClose} title={row ? 'Edit highlight' : 'New highlight'} subtitle="Curated win or milestone for the Minister's Monday board." size="md">
       <form onSubmit={save} className="space-y-4">
+        {aiNoticeSource && <AiDraftNotice source={aiNoticeSource} />}
         <Field label="Title" required>
           <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required className={inputClass} placeholder="e.g. UNDP committed $2M to Phase 2" />
         </Field>
