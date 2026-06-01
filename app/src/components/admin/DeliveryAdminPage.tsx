@@ -6,6 +6,12 @@ import type { Tables } from '../../lib/database.types';
 import { Modal, Field, Button, inputClass, textareaClass } from './Modal';
 import { AiDraftButton, AiDraftNotice } from '../ui/AiDraftButton';
 import type { HighlightDraft } from '../../lib/drafters/weekly-highlights';
+import {
+  HIGHLIGHT_KINDS,
+  buildHighlightInsert,
+  type HighlightFields,
+  type HighlightOrigin,
+} from '../../lib/drafters/highlight-insert';
 
 type Pillar = Tables<'pillars'>;
 type Outcome = Tables<'outcomes'>;
@@ -866,7 +872,8 @@ function DecisionModal({
 // Highlights tab
 // -----------------------------------------------------------------------------
 
-const HIGHLIGHT_KINDS = ['win', 'milestone', 'external_event'] as const;
+// HIGHLIGHT_KINDS + HighlightKind are imported from lib/drafters/highlight-insert.ts
+// (single source of truth shared with the typed insert contract).
 
 async function attributeRun(runId: string, recordId: string): Promise<void> {
   try {
@@ -1069,7 +1076,7 @@ function HighlightModal({ open, row, prefill, aiNoticeSource, aiOrigin, pillars,
       return;
     }
     setBusy(true);
-    const payload = {
+    const payload: HighlightFields = {
       title: title.trim(),
       body: body.trim() || null,
       pillar_id: pillarId || null,
@@ -1082,15 +1089,27 @@ function HighlightModal({ open, row, prefill, aiNoticeSource, aiOrigin, pillars,
       const { error: dbError } = await supabase.from('weekly_highlights').update(payload).eq('id', row.id);
       if (dbError) { setBusy(false); setError(dbError.message); return; }
     } else {
-      // AI-origin inserts go in as a draft owned by the current user so a
-      // publisher approves them in /admin/proposals before they reach the
-      // board. Manual admin inserts keep the table's publish default.
-      let insertPayload: Record<string, unknown> = payload;
+      // AI-origin inserts MUST land as a draft owned by a human, who approves
+      // them in /admin/proposals before they reach the board; manual admin
+      // inserts keep the table's publish default. buildHighlightInsert's typed
+      // contract enforces this — see lib/drafters/highlight-insert.ts.
+      let origin: HighlightOrigin = { aiOrigin: false };
       if (aiOrigin) {
         const { data: userRes } = await supabase.auth.getUser();
-        insertPayload = { ...payload, publish_status: 'draft', proposed_by: userRes.user?.id ?? null };
+        const proposedBy = userRes.user?.id;
+        if (!proposedBy) {
+          // Fail loud rather than insert a proposer-less / auto-published draft.
+          setBusy(false);
+          setError('Could not confirm your account to attribute the AI draft. Please sign in again.');
+          return;
+        }
+        origin = { aiOrigin: true, proposedBy };
       }
-      const { data: ins, error: dbError } = await supabase.from('weekly_highlights').insert(insertPayload).select('id').maybeSingle();
+      const { data: ins, error: dbError } = await supabase
+        .from('weekly_highlights')
+        .insert(buildHighlightInsert(payload, origin))
+        .select('id')
+        .maybeSingle();
       if (dbError) { setBusy(false); setError(dbError.message); return; }
       savedId = ins?.id;
     }
