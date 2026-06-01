@@ -18,6 +18,7 @@ interface Props {
 const KIND_LABEL: Record<Card['kind'], string> = {
   draft: 'Proposal',
   booking: "Minister booking",
+  booking_update: 'Booking update',
   decision: 'Decision',
   risk: 'Risk',
   day: 'Recognised day',
