@@ -169,10 +169,11 @@ function TrackerHome() {
     return subscribeHomeRealtime({
       userId,
       refreshBookings,
+      refreshBookingUpdates,
       refreshMentions,
       refreshActivity,
     });
-  }, [userId, refreshBookings, refreshMentions, refreshActivity]);
+  }, [userId, refreshBookings, refreshBookingUpdates, refreshMentions, refreshActivity]);
 
   // Window-focus + 60s polling for the cards Realtime doesn't cover, plus
   // the scoreboard so the empty-state tiles refresh as the team's week

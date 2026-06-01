@@ -93,6 +93,22 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ ok: false, error: 'missing bookingId or invalid kind' }, 400);
   }
 
+  // Non-'submitted' kinds are manager actions (decided / rescheduled / changed
+  // / merged) that notify the requester. Only a calendar manager may trigger
+  // those — otherwise any authenticated user could spam a requester with false
+  // "your meeting was approved/rescheduled" emails + DMs. 'submitted' stays
+  // open so a requester can notify the managers of their own new request.
+  if (kind !== 'submitted') {
+    const { data: callerProfile } = await supabaseAdmin
+      .from('profiles')
+      .select('manages_minister_calendar')
+      .eq('id', userData.user.id)
+      .maybeSingle();
+    if (callerProfile?.manages_minister_calendar !== true) {
+      return json({ ok: false, error: 'forbidden' }, 403);
+    }
+  }
+
   // Service-role read so we can also fetch requester + manager profiles.
   const bookingR = await supabaseAdmin
     .from('minister_bookings')
