@@ -978,6 +978,7 @@ function HighlightsTab({ pillars }: { pillars: Pillar[] }) {
         row={modal.row}
         prefill={modal.row ? null : aiPrefill}
         aiNoticeSource={modal.row ? null : (aiPrefill ? aiSource : null)}
+        aiOrigin={modal.row ? false : !!aiPrefill}
         pillars={pillars}
         onClose={() => { setModal({ open: false }); setAiPrefill(null); setAiQueue([]); }}
         onSaved={(savedId?: string) => {
@@ -1003,11 +1004,19 @@ function HighlightsTab({ pillars }: { pillars: Pillar[] }) {
   );
 }
 
-function HighlightModal({ open, row, prefill, aiNoticeSource, pillars, onClose, onSaved }: {
+function HighlightModal({ open, row, prefill, aiNoticeSource, aiOrigin, pillars, onClose, onSaved }: {
   open: boolean;
   row?: Highlight;
   prefill?: HighlightDraft | null;
   aiNoticeSource?: 'gemini' | 'fallback' | null;
+  /*
+    True when this is a new highlight seeded by the AI drafter. Such a
+    save is inserted as publish_status='draft' + proposed_by so it lands
+    in /admin/proposals for an explicit publish gate (AI proposes, human
+    approves) rather than auto-publishing to the Minister's board. A
+    manual "+ New highlight" by an admin keeps the direct-publish default.
+  */
+  aiOrigin?: boolean;
   pillars: Pillar[];
   onClose: () => void;
   onSaved: (savedId?: string) => void;
@@ -1073,7 +1082,15 @@ function HighlightModal({ open, row, prefill, aiNoticeSource, pillars, onClose, 
       const { error: dbError } = await supabase.from('weekly_highlights').update(payload).eq('id', row.id);
       if (dbError) { setBusy(false); setError(dbError.message); return; }
     } else {
-      const { data: ins, error: dbError } = await supabase.from('weekly_highlights').insert(payload).select('id').maybeSingle();
+      // AI-origin inserts go in as a draft owned by the current user so a
+      // publisher approves them in /admin/proposals before they reach the
+      // board. Manual admin inserts keep the table's publish default.
+      let insertPayload: Record<string, unknown> = payload;
+      if (aiOrigin) {
+        const { data: userRes } = await supabase.auth.getUser();
+        insertPayload = { ...payload, publish_status: 'draft', proposed_by: userRes.user?.id ?? null };
+      }
+      const { data: ins, error: dbError } = await supabase.from('weekly_highlights').insert(insertPayload).select('id').maybeSingle();
       if (dbError) { setBusy(false); setError(dbError.message); return; }
       savedId = ins?.id;
     }
