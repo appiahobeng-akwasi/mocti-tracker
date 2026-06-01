@@ -3,6 +3,8 @@ import { format, parseISO } from 'date-fns';
 import { PageShell } from '../PageShell';
 import { useAuth } from '../AuthGate';
 import { supabase } from '../../lib/supabase';
+import { AiDraftButton, AiDraftNotice } from '../ui/AiDraftButton';
+import type { ReviewDraft } from '../../lib/drafters/proposals-review';
 
 /*
   Admin · proposals review queue.
@@ -76,6 +78,8 @@ function Proposals() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [tableFilter, setTableFilter] = useState<ProposableTable | ''>('');
+  const [aiRecordIds, setAiRecordIds] = useState<Set<string>>(new Set());
+  const [brief, setBrief] = useState<{ id: string; data: ReviewDraft; source: 'gemini' | 'fallback' } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -154,7 +158,7 @@ function Proposals() {
           pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
         ...(whR.data ?? []).map((r): Proposal => ({
-          table: 'weekly_highlights', id: r.id, title: r.body.slice(0, 80),
+          table: 'weekly_highlights', id: r.id, title: (r.body ?? '').slice(0, 80),
           pillarId: r.pillar_id, proposedBy: r.proposed_by, proposedAt: r.created_at,
         })),
       ];
@@ -163,6 +167,14 @@ function Proposals() {
       merged.sort((a, b) => (b.proposedAt ?? '').localeCompare(a.proposedAt ?? ''));
       setProposals(merged);
       setProfilesById(new Map((profR.data ?? []).map((p) => [p.id, p])));
+
+      const since = new Date(Date.now() - 30 * 86400000).toISOString();
+      const { data: runs } = await supabase
+        .from('agent_runs')
+        .select('record_id')
+        .not('record_id', 'is', null)
+        .gte('created_at', since);
+      setAiRecordIds(new Set((runs ?? []).map((r) => r.record_id as string)));
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Failed to load proposals.');
     } finally {
@@ -193,15 +205,15 @@ function Proposals() {
 
   async function reject(p: Proposal) {
     if (busyId) return;
-    if (!window.confirm(`Reject "${p.title}"? The proposer keeps the row but it stays out of the public view.`)) {
-      return;
-    }
+    const suggested = brief?.id === p.id ? brief.data.suggestion : '';
+    const reason = window.prompt(`Reject "${p.title}"? Optional reason for the proposer:`, suggested);
+    if (reason === null) return; // cancelled
     setBusyId(p.id);
     setError(null);
     const { error: dbError } = await supabase
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       .from(p.table as any)
-      .update({ publish_status: 'rejected' })
+      .update({ publish_status: 'rejected', rejection_reason: reason.trim() || null })
       .eq('id', p.id);
     setBusyId(null);
     if (dbError) {
@@ -281,7 +293,7 @@ function Proposals() {
       <div className="card mt-8 overflow-hidden">
         <div className="overflow-x-auto">
           <div className="min-w-[920px]">
-            <div className="grid grid-cols-[1.3fr_2.2fr_1.4fr_1fr_160px] items-center gap-4 border-b border-border bg-surface-2 px-5 py-3 font-mono text-[10.5px] uppercase tracking-[0.1em] text-text-2">
+            <div className="grid grid-cols-[1.3fr_2.2fr_1.4fr_1fr_220px] items-center gap-4 border-b border-border bg-surface-2 px-5 py-3 font-mono text-[10.5px] uppercase tracking-[0.1em] text-text-2">
               <div>Kind</div>
               <div>Title</div>
               <div>Proposer</div>
@@ -304,7 +316,7 @@ function Proposals() {
                 return (
                   <div
                     key={`${p.table}:${p.id}`}
-                    className="grid grid-cols-[1.3fr_2.2fr_1.4fr_1fr_160px] items-center gap-4 border-b border-border-soft px-5 py-3 last:border-b-0"
+                    className="grid grid-cols-[1.3fr_2.2fr_1.4fr_1fr_220px] items-center gap-4 border-b border-border-soft px-5 py-3 last:border-b-0"
                   >
                     <div className="min-w-0">
                       <span className="inline-block rounded-sm bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-text-2">
@@ -317,7 +329,14 @@ function Proposals() {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate text-[13.5px] font-bold text-text">{p.title || '(untitled)'}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate text-[13.5px] font-bold text-text">{p.title || '(untitled)'}</p>
+                        {aiRecordIds.has(p.id) && (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-surface-2 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-text-2" title="AI-assisted draft">
+                            <span aria-hidden>✨</span> AI
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-[12.5px] text-text">
@@ -328,24 +347,47 @@ function Proposals() {
                       )}
                     </div>
                     <div className="font-mono text-[11px] text-text-2">{subDate}</div>
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => reject(p)}
-                        disabled={busyId === p.id}
-                        className="rounded-md border border-border bg-surface px-3 py-1.5 text-[11.5px] font-semibold text-text-2 transition-colors hover:border-status-blocked hover:text-status-blocked disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        Reject
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => approve(p)}
-                        disabled={busyId === p.id}
-                        className="rounded-md bg-text px-3 py-1.5 text-[11.5px] font-semibold text-surface transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {busyId === p.id ? '…' : 'Approve'}
-                      </button>
+                    <div className="flex flex-col items-end gap-1.5">
+                      <AiDraftButton<ReviewDraft>
+                        kind="proposals-review"
+                        input={{ table: p.table, recordId: p.id }}
+                        label="Brief me"
+                        onDraft={(data, meta) => setBrief({ id: p.id, data, source: meta.source })}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-[11.5px] font-semibold text-text-2 transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+                      />
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => reject(p)}
+                          disabled={busyId === p.id}
+                          className="rounded-md border border-border bg-surface px-3 py-1.5 text-[11.5px] font-semibold text-text-2 transition-colors hover:border-status-blocked hover:text-status-blocked disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          Reject
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => approve(p)}
+                          disabled={busyId === p.id}
+                          className="rounded-md bg-text px-3 py-1.5 text-[11.5px] font-semibold text-surface transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {busyId === p.id ? '…' : 'Approve'}
+                        </button>
+                      </div>
                     </div>
+                    {brief?.id === p.id && (
+                      <div className="col-span-full mt-2 rounded-md border border-border bg-surface-2 px-3 py-2.5">
+                        <AiDraftNotice source={brief.source} />
+                        <p className="text-[12.5px] text-text">{brief.data.summary}</p>
+                        {brief.data.checklist.length > 0 && (
+                          <ul className="mt-1.5 list-disc pl-4 text-[11.5px] text-text-2">
+                            {brief.data.checklist.map((c, i) => <li key={i}>{c}</li>)}
+                          </ul>
+                        )}
+                        {brief.data.suggestion && (
+                          <p className="mt-1.5 font-mono text-[11px] text-text-2">{brief.data.suggestion}</p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })
